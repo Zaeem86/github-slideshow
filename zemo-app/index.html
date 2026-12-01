@@ -163,7 +163,18 @@ iframe.page.active{display:block}
     var d = DEST[o && o.destType === 'dealer' ? 'dealer' : 'home'];
     return '<span class="pill dest dest-' + (o && o.destType === 'dealer' ? 'dealer' : 'home') + '">' + d.icon + (lang === 'en' ? d.en : d.fi) + '</span>';
   }
-  window.ZemoStore = { get: get, save: save, reset: reset, fmtEur: fmtEur, fmtDate: fmtDate, startTime: startTime, isExpired: isExpired, cities: CITIES, destPill: destPill };
+  // Cancellation fees: the part not yet deducted, and the driver's open fees (oldest first).
+  function feeLeft(f) { return f.status === 'open' || !f.status ? (f.remaining != null ? f.remaining : f.amount) : 0; }
+  function openFees(state, driver) {
+    return (state.fees || []).filter(function (f) { return f.driver === driver && feeLeft(f) > 0; })
+      .sort(function (x, y) { return String(x.at).localeCompare(String(y.at)); });
+  }
+  // How much of the open fees would be taken from a payout of `amount` for this driver.
+  function feeDeduction(state, driver, amount) {
+    var total = openFees(state, driver).reduce(function (t, f) { return t + feeLeft(f); }, 0);
+    return Math.min(amount, total);
+  }
+  window.ZemoStore = { get: get, save: save, reset: reset, fmtEur: fmtEur, fmtDate: fmtDate, startTime: startTime, isExpired: isExpired, cities: CITIES, destPill: destPill, feeLeft: feeLeft, openFees: openFees, feeDeduction: feeDeduction };
 })();
 </script>
 <script type="text/plain" id="links-js">
@@ -1898,7 +1909,9 @@ function renderAll() {
     <tr class="fee-row">
       <td>#${f.orderId}</td>
       <td>${f.driver}</td>
-      <td><span class="pill ${f.status === 'waived' ? '' : 'red'}">${lang === 'fi' ? 'Peruutusmaksu' : 'Cancellation fee'}${f.status === 'collected' ? (lang === 'fi' ? ' · peritty' : ' · collected') : f.status === 'waived' ? (lang === 'fi' ? ' · poistettu' : ' · waived') : ''}</span></td>
+      <td><span class="pill ${f.status === 'waived' ? '' : 'red'}">${lang === 'fi' ? 'Peruutusmaksu' : 'Cancellation fee'}${f.status === 'collected' ? (lang === 'fi' ? ' · peritty' : ' · collected') : f.status === 'waived' ? (lang === 'fi' ? ' · poistettu' : ' · waived') : ''}</span>${
+        f.collectedFrom ? `<div class="job-meta">${lang === 'fi' ? 'Vähennetty tilityksestä' : 'Deducted from payout'} #${f.collectedFrom}</div>`
+        : ZemoStore.feeLeft(f) > 0 ? `<div class="job-meta">${lang === 'fi' ? 'Vähennetään seuraavasta tilityksestä' : 'Deducted from your next payout'}${f.remaining != null && f.remaining < f.amount ? ` (${lang === 'fi' ? 'jäljellä' : 'left'} ${ZemoStore.fmtEur(f.remaining)})` : ''}</div>` : ''}</td>
       <td><b style="${f.status === 'waived' ? 'text-decoration:line-through;color:var(--muted)' : 'color:var(--red)'}">−${ZemoStore.fmtEur(f.amount)}</b></td>
     </tr>
   `).join('') + state.payouts.map(p => `
@@ -1906,7 +1919,7 @@ function renderAll() {
       <td>#${p.id}</td>
       <td>${p.driver}</td>
       <td>${p.status === 'paid' ? '<span class="pill green">Maksettu</span>' : '<span class="pill orange">Odottaa tilitystä</span>'}</td>
-      <td><b>${ZemoStore.fmtEur(p.amount)}</b></td>
+      <td><b>${ZemoStore.fmtEur(p.status === 'paid' ? p.amount - (p.deducted || 0) : p.amount)}</b>${p.deducted ? `<div class="job-meta">${ZemoStore.fmtEur(p.amount)} − ${ZemoStore.fmtEur(p.deducted)} ${lang === 'fi' ? 'peruutusmaksu' : 'fee'}</div>` : ''}</td>
     </tr>
   `).join('');
 }
@@ -2622,6 +2635,7 @@ button{cursor:pointer}
 .btn.green{background:var(--green);color:#0b2217}
 .btn.red{background:var(--red);color:#260b0b}
 .btn.outline{background:transparent;border:1px solid var(--line);color:var(--ink)}
+.fee-note{font-size:11px;color:var(--muted);margin-top:3px;white-space:nowrap}
 
 .tablewrap{overflow-x:auto}
 table{width:100%;border-collapse:collapse;min-width:620px}
@@ -2962,7 +2976,7 @@ function renderAll() {
       <td>#${pay.id}</td>
       <td>${pay.driver}</td>
       <td><code>${pay.iban}</code></td>
-      <td><b>${ZemoStore.fmtEur(pay.amount)}</b></td>
+      <td>${payAmountCell(state, pay)}</td>
       <td>${pay.status === 'paid' ? '<span class="pill green">Maksettu</span>' : '<span class="pill orange">Odottaa</span>'}</td>
       <td>
         ${pay.status === 'pending'
@@ -2979,16 +2993,17 @@ function renderFees(state) {
   const fi = lang === 'fi', fees = state.fees || [];
   const label = { open: fi ? 'Avoin' : 'Open', collected: fi ? 'Peritty' : 'Collected', waived: fi ? 'Poistettu' : 'Waived' };
   const tone = { open: 'red', collected: 'green', waived: '' };
-  const open = fees.filter(f => (f.status || 'open') === 'open');
-  $('feesOpenTotal').textContent = open.length ? (fi ? `Avoimia: ${ZemoStore.fmtEur(open.reduce((t, f) => t + f.amount, 0))}` : `Open: ${ZemoStore.fmtEur(open.reduce((t, f) => t + f.amount, 0))}`) : '';
+  const open = fees.filter(f => ZemoStore.feeLeft(f) > 0);
+  const openSum = open.reduce((t, f) => t + ZemoStore.feeLeft(f), 0);
+  $('feesOpenTotal').textContent = open.length ? (fi ? `Avoimia: ${ZemoStore.fmtEur(openSum)} – vähennetään automaattisesti seuraavasta tilityksestä.` : `Open: ${ZemoStore.fmtEur(openSum)} – deducted automatically from the next payout.`) : '';
   $('feesTable').innerHTML = fees.length ? fees.map((f, i) => {
     const st = f.status || 'open';
     return `<tr>
       <td>#${f.orderId}</td>
       <td>${f.driver}</td>
       <td>${f.at ? new Intl.DateTimeFormat('fi-FI', { timeZone: 'Europe/Helsinki', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(f.at)) : ''}</td>
-      <td><b>${ZemoStore.fmtEur(f.amount)}</b></td>
-      <td><span class="pill ${tone[st]}">${label[st]}</span></td>
+      <td><b>${ZemoStore.fmtEur(f.amount)}</b>${st === 'open' && f.remaining != null && f.remaining < f.amount ? `<div class="fee-note">${fi ? 'jäljellä' : 'left'} ${ZemoStore.fmtEur(f.remaining)}</div>` : ''}</td>
+      <td><span class="pill ${tone[st]}">${label[st]}</span>${f.collectedFrom ? `<div class="fee-note">${fi ? 'vähennetty tilityksestä' : 'deducted from payout'} #${f.collectedFrom}</div>` : ''}</td>
       <td>${st === 'open'
         ? `<button class="btn sm green" onclick="setFeeStatus(${i}, 'collected')">${fi ? 'Merkitse perityksi' : 'Mark collected'}</button>
            <button class="btn sm outline" onclick="setFeeStatus(${i}, 'waived')">${fi ? 'Poista maksu' : 'Waive'}</button>`
@@ -3065,12 +3080,35 @@ window.toggleDriver = function(i, st) {
   toast(lang === 'fi' ? 'Kuljettajan tila päivitetty.' : 'Driver status updated.');
 };
 
+// Amount to pay: the driver's open cancellation fees are taken off automatically (shown before paying).
+function payAmountCell(state, pay) {
+  const fi = lang === 'fi';
+  const ded = pay.status === 'paid' ? (pay.deducted || 0) : ZemoStore.feeDeduction(state, pay.driver, pay.amount);
+  if (!ded) return `<b>${ZemoStore.fmtEur(pay.amount)}</b>`;
+  return `<b>${ZemoStore.fmtEur(pay.amount - ded)}</b><div class="fee-note">${ZemoStore.fmtEur(pay.amount)} − ${ZemoStore.fmtEur(ded)} ${fi ? 'peruutusmaksu' : 'cancellation fee'}</div>`;
+}
+
 window.payDriver = function(i) {
   const state = ZemoStore.get();
-  state.payouts[i].status = 'paid';
+  const pay = state.payouts[i];
+  if (!pay || pay.status === 'paid') return;
+  // Take the open fees (oldest first) off this payout; what does not fit stays open for the next payout.
+  let room = pay.amount;
+  pay.deducted = 0; pay.feeOrders = [];
+  ZemoStore.openFees(state, pay.driver).forEach(f => {
+    if (room <= 0) return;
+    const take = Math.min(room, ZemoStore.feeLeft(f));
+    f.remaining = ZemoStore.feeLeft(f) - take;
+    room -= take; pay.deducted += take; pay.feeOrders.push(f.orderId);
+    if (f.remaining <= 0) { f.status = 'collected'; f.collectedFrom = pay.id; f.handledAt = new Date().toISOString(); }
+  });
+  pay.status = 'paid';
+  pay.paidAmount = pay.amount - pay.deducted;
   ZemoStore.save(state);
   renderAll();
-  toast(lang === 'fi' ? 'Tilitys merkitty maksetuksi.' : 'Payout marked paid.');
+  toast(pay.deducted
+    ? (lang === 'fi' ? `Tilitys maksettu: ${ZemoStore.fmtEur(pay.paidAmount)} (peruutusmaksu ${ZemoStore.fmtEur(pay.deducted)} vähennetty).` : `Paid ${ZemoStore.fmtEur(pay.paidAmount)} (fee ${ZemoStore.fmtEur(pay.deducted)} deducted).`)
+    : (lang === 'fi' ? 'Tilitys merkitty maksetuksi.' : 'Payout marked paid.'));
 };
 
 window.resetDemoData = function() {
