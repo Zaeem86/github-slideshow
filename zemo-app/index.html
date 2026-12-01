@@ -1284,6 +1284,13 @@ $('logoutBtn').addEventListener('click', () => {
 
 document.querySelectorAll('#custNav button').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
 
+// Date field: starts with tomorrow (Helsinki time); past days cannot be picked.
+{
+  const fiDay = n => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Helsinki' }).format(new Date(Date.now() + n * 864e5));
+  $('inDate').min = fiDay(0);
+  $('inDate').value = fiDay(1);
+}
+
 // Phone field: start with the customer's saved number (they can change it).
 {
   const me = (ZemoStore.get().customers || []).find(x => x.name === 'Aino Korhonen');
