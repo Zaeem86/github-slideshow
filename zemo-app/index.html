@@ -22,7 +22,7 @@ iframe.page.active{display:block}
    Shared state for all pages, stored in localStorage: pricing, orders, drivers, payouts, inspections. */
 (function () {
   var KEY = 'zemoSiirtoState';
-  var SEED_VERSION = 7; // v7: destination type (home / car dealership) · v2: more open jobs across Finland's regions · v3: pickup times · v4: driver news · v5: customer contacts · v6: demo dates follow today, more jobs
+  var SEED_VERSION = 8; // v8: delivered demo transfers with customer ratings · v7: destination type (home / car dealership) · v2: more open jobs across Finland's regions · v3: pickup times · v4: driver news · v5: customer contacts · v6: demo dates follow today, more jobs
   // Where the car is delivered: a home address or a car dealership (demo: dealership customers → dealership).
   function defaultDest(customer) { return /\bOy\b/.test(customer || '') ? 'dealer' : 'home'; }
   function defaults() {
@@ -32,6 +32,14 @@ iframe.page.active{display:block}
     function day(n) { return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Helsinki' }).format(new Date(Date.now() + n * 864e5)); }
     function job(id, from, to, region, car, km, date, time, customer) {
       return { id: id, from: from, to: to, region: region, car: car, km: km, price: price(km), driverPay: Math.round(price(km) * 0.75), status: 'new', date: date, time: time, customer: customer, destType: defaultDest(customer), driver: '', inspected: false };
+    }
+    // A delivered demo transfer with the customer's rating (days ago, so the dates stay realistic).
+    function done(id, from, to, region, car, km, daysAgo, time, customer, driver, stars, reason) {
+      var o = job(id, from, to, region, car, km, day(-daysAgo), time, customer);
+      o.status = 'delivered'; o.driver = driver; o.inspected = true; o.pickupDone = true; o.tripStarted = true;
+      o.acceptedAt = Date.now() - (daysAgo + 1) * 864e5;
+      o.rating = { stars: stars, reason: reason, at: new Date(Date.now() - daysAgo * 864e5 + 5 * 3600e3).toISOString() };
+      return o;
     }
     var data = {
       seedVersion: SEED_VERSION,
@@ -61,11 +69,20 @@ iframe.page.active{display:block}
         job('ZS-1044', 'Espoo', 'Turku', 'Uusimaa', 'VW Passat (EPS-412)', 165, day(2), '15:30', 'Aino Korhonen'),
         { id: 'ZS-1043', from: 'Lahti', to: 'Jyväskylä', region: 'Päijät-Häme', car: 'Skoda Octavia (XYZ-987)', km: 170, price: price(170), driverPay: 165, status: 'new', date: day(1), time: '10:00', customer: 'Matti Meikäläinen', driver: '', inspected: false },
         { id: 'ZS-1042', from: 'Helsinki', to: 'Tampere', region: 'Uusimaa', car: 'Toyota Corolla (ABC-123)', km: 180, price: price(180), driverPay: 175, status: 'new', date: day(1), time: '08:30', customer: 'Aino Korhonen', driver: '', inspected: false },
+        done('ZS-1038', 'Helsinki', 'Espoo', 'Uusimaa', 'Toyota C-HR (HEL-552)', 25, 2, '10:00', 'Aino Korhonen', 'Mikko Virtanen', 5, 'Auto tuli täsmälleen sovittuun aikaan ja kuljettaja lähetti viestin ennen saapumista. Erinomainen palvelu!'),
+        done('ZS-1037', 'Tampere', 'Lahti', 'Pirkanmaa', 'Skoda Karoq (TRE-731)', 130, 4, '08:30', 'Autoliike Laakkonen Oy', 'Sanna Korpela', 5, 'Huolellinen kuljettaja, auto luovutettiin puhtaana ja kuvat olivat selkeät.'),
+        done('ZS-1036', 'Turku', 'Tampere', 'Varsinais-Suomi', 'Kia Sportage (TKU-118)', 160, 6, '13:00', 'Matti Meikäläinen', 'Mikko Virtanen', 4, 'Hyvä ja ystävällinen kuljettaja. Saapui noin 15 minuuttia myöhässä, mutta ilmoitti siitä etukäteen.'),
+        done('ZS-1035', 'Oulu', 'Kajaani', 'Pohjois-Pohjanmaa', 'Ford Ranger (OUL-904)', 180, 9, '07:00', 'Autoliike Laakkonen Oy', 'Sanna Korpela', 4, 'Siirto sujui hyvin. Polttoainetta oli vähemmän kuin sovittiin.'),
+        done('ZS-1034', 'Espoo', 'Porvoo', 'Uusimaa', 'BMW X3 (EPS-260)', 70, 12, '15:30', 'Aino Korhonen', 'Mikko Virtanen', 3, 'Auto tuli perille kunnossa, mutta kuljettaja oli yli tunnin myöhässä eikä vastannut puhelimeen.'),
+        done('ZS-1033', 'Jyväskylä', 'Kuopio', 'Keski-Suomi', 'Volvo V60 (JKL-415)', 145, 15, '09:15', 'Matti Meikäläinen', 'Sanna Korpela', 5, 'Nopea ja ammattitaitoinen. Kaikki sujui täydellisesti.'),
+        done('ZS-1032', 'Vantaa', 'Hämeenlinna', 'Uusimaa', 'Audi Q5 (VAN-377)', 95, 20, '11:00', 'Autoliike Laakkonen Oy', 'Mikko Virtanen', 2, 'Autossa oli luovutuksessa tupakan hajua, vaikka tupakointi on kielletty. Tästä on tehty reklamaatio.'),
+        done('ZS-1031', 'Lahti', 'Helsinki', 'Päijät-Häme', 'Nissan Qashqai (LHT-208)', 105, 25, '14:45', 'Aino Korhonen', 'Mikko Virtanen', 5, 'Luotettava kuljettaja, käytän palvelua uudelleen.'),
         { id: 'ZS-1041', from: 'Turku', to: 'Pori', region: 'Varsinais-Suomi', car: 'VW Golf (GOLF-1)', km: 140, price: price(140), driverPay: Math.round(price(140) * 0.75), status: 'transit', date: day(0), time: '09:15', customer: 'Autoliike Laakkonen Oy', driver: 'Mikko Virtanen', inspected: false }
       ],
       drivers: [
         { name: 'Mikko Virtanen', contact: '+358 40 123 4567', licence: 'B', trips: 9, status: 'active' },
-        { name: 'Laura Nieminen', contact: 'laura.nieminen@esimerkki.fi', licence: 'B', trips: 0, status: 'pending' }
+        { name: 'Laura Nieminen', contact: 'laura.nieminen@esimerkki.fi', licence: 'B', trips: 0, status: 'pending' },
+        { name: 'Sanna Korpela', contact: '+358 50 456 7890', licence: 'C1', trips: 14, status: 'active' }
       ],
       // Customer contact details (shown to the driver of an accepted job). Demo data.
       customers: [
@@ -116,6 +133,7 @@ iframe.page.active{display:block}
       byId[o.id] = o;
     });
     if (!s.news) s.news = defaults().news;
+    defaults().drivers.forEach(function (d) { if (!(s.drivers || []).some(function (x) { return x.name === d.name; })) (s.drivers = s.drivers || []).push(d); });
     if (!s.customers) s.customers = defaults().customers;
     s.orders.forEach(function (o) { if (!o.destType) o.destType = defaultDest(o.customer); });
     s.seedVersion = SEED_VERSION;
