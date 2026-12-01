@@ -1898,8 +1898,8 @@ function renderAll() {
     <tr class="fee-row">
       <td>#${f.orderId}</td>
       <td>${f.driver}</td>
-      <td><span class="pill red">${lang === 'fi' ? 'Peruutusmaksu' : 'Cancellation fee'}</span></td>
-      <td><b style="color:var(--red)">−${ZemoStore.fmtEur(f.amount)}</b></td>
+      <td><span class="pill ${f.status === 'waived' ? '' : 'red'}">${lang === 'fi' ? 'Peruutusmaksu' : 'Cancellation fee'}${f.status === 'collected' ? (lang === 'fi' ? ' · peritty' : ' · collected') : f.status === 'waived' ? (lang === 'fi' ? ' · poistettu' : ' · waived') : ''}</span></td>
+      <td><b style="${f.status === 'waived' ? 'text-decoration:line-through;color:var(--muted)' : 'color:var(--red)'}">−${ZemoStore.fmtEur(f.amount)}</b></td>
     </tr>
   `).join('') + state.payouts.map(p => `
     <tr>
@@ -2832,6 +2832,18 @@ th{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.06
         </table>
       </div>
     </div>
+    <div class="card" id="feesCard">
+      <h2 data-fi="Peruutusmaksut" data-en="Cancellation fees">Peruutusmaksut</h2>
+      <p class="sub"><span data-fi="Kuljettaja perui hyväksytyn tehtävän yli 3 minuutin jälkeen (150 €)." data-en="A driver cancelled an accepted job after more than 3 minutes (150 €).">Kuljettaja perui hyväksytyn tehtävän yli 3 minuutin jälkeen (150 €).</span> <b id="feesOpenTotal"></b></p>
+      <div class="tablewrap">
+        <table>
+          <thead>
+            <tr><th>Tilaus</th><th data-fi="Kuljettaja" data-en="Driver">Kuljettaja</th><th data-fi="Peruttu" data-en="Cancelled">Peruttu</th><th data-fi="Summa" data-en="Amount">Summa</th><th>Status</th><th data-fi="Toiminto" data-en="Action">Toiminto</th></tr>
+          </thead>
+          <tbody id="feesTable"></tbody>
+        </table>
+      </div>
+    </div>
   </section>
 
   <section id="settings" class="tab-panel hidden">
@@ -2959,7 +2971,43 @@ function renderAll() {
       </td>
     </tr>
   `).join('');
+  renderFees(state);
 }
+
+// Cancellation fees (driver cancelled an accepted job after the free 3 minutes).
+function renderFees(state) {
+  const fi = lang === 'fi', fees = state.fees || [];
+  const label = { open: fi ? 'Avoin' : 'Open', collected: fi ? 'Peritty' : 'Collected', waived: fi ? 'Poistettu' : 'Waived' };
+  const tone = { open: 'red', collected: 'green', waived: '' };
+  const open = fees.filter(f => (f.status || 'open') === 'open');
+  $('feesOpenTotal').textContent = open.length ? (fi ? `Avoimia: ${ZemoStore.fmtEur(open.reduce((t, f) => t + f.amount, 0))}` : `Open: ${ZemoStore.fmtEur(open.reduce((t, f) => t + f.amount, 0))}`) : '';
+  $('feesTable').innerHTML = fees.length ? fees.map((f, i) => {
+    const st = f.status || 'open';
+    return `<tr>
+      <td>#${f.orderId}</td>
+      <td>${f.driver}</td>
+      <td>${f.at ? new Intl.DateTimeFormat('fi-FI', { timeZone: 'Europe/Helsinki', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(f.at)) : ''}</td>
+      <td><b>${ZemoStore.fmtEur(f.amount)}</b></td>
+      <td><span class="pill ${tone[st]}">${label[st]}</span></td>
+      <td>${st === 'open'
+        ? `<button class="btn sm green" onclick="setFeeStatus(${i}, 'collected')">${fi ? 'Merkitse perityksi' : 'Mark collected'}</button>
+           <button class="btn sm outline" onclick="setFeeStatus(${i}, 'waived')">${fi ? 'Poista maksu' : 'Waive'}</button>`
+        : '✓'}</td>
+    </tr>`;
+  }).join('') : `<tr><td colspan="6" class="sub">${fi ? 'Ei peruutusmaksuja.' : 'No cancellation fees.'}</td></tr>`;
+}
+
+window.setFeeStatus = function(i, status) {
+  const state = ZemoStore.get();
+  const f = (state.fees || [])[i];
+  if (!f || (f.status || 'open') !== 'open') return;
+  if (status === 'waived' && !confirm(lang === 'fi' ? `Poistetaanko ${f.driver}:n peruutusmaksu (${ZemoStore.fmtEur(f.amount)})?` : `Waive the fee of ${f.driver}?`)) return;
+  f.status = status;
+  f.handledAt = new Date().toISOString();
+  ZemoStore.save(state);
+  renderAll();
+  toast(status === 'collected' ? (lang === 'fi' ? 'Peruutusmaksu merkitty perityksi.' : 'Fee marked collected.') : (lang === 'fi' ? 'Peruutusmaksu poistettu.' : 'Fee waived.'));
+};
 
 // Expired job: publish again to drivers with a new date and time.
 window.rescheduleOrder = function(i) {
