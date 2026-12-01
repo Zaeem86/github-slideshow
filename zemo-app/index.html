@@ -1533,6 +1533,9 @@ button{cursor:pointer}
 .pill.dest{display:inline-flex;align-items:center;gap:4px;background:#24303c;color:#e6edf3}
 .pill.dest svg{width:13px;height:13px}
 .pill.dest-dealer{background:#2d2a1c;color:#f5d58a}
+.pill.red{background:#3a1f22;color:#ffb4b4}
+.cancel-btn{color:var(--red)!important;border-color:rgba(242,107,107,.55)!important}
+.free-left{font-weight:700;color:var(--muted)}
 .pill.orange{background:#4a3021;color:#ffbd8e}
 .pill.green{background:#1c3a30;color:#a8f0ce}
 
@@ -1891,7 +1894,14 @@ function renderAll() {
     </div>
   `).join('');
 
-  $('earningsTable').innerHTML = state.payouts.map(p => `
+  $('earningsTable').innerHTML = (state.fees || []).filter(f => f.driver === DRIVER_NAME).map(f => `
+    <tr class="fee-row">
+      <td>#${f.orderId}</td>
+      <td>${f.driver}</td>
+      <td><span class="pill red">${lang === 'fi' ? 'Peruutusmaksu' : 'Cancellation fee'}</span></td>
+      <td><b style="color:var(--red)">−${ZemoStore.fmtEur(f.amount)}</b></td>
+    </tr>
+  `).join('') + state.payouts.map(p => `
     <tr>
       <td>#${p.id}</td>
       <td>${p.driver}</td>
@@ -2161,11 +2171,22 @@ function tripButtons(j) {
   const map = `<button class="btn outline" onclick="openTripMap('${j.id}')">${fi ? 'Kartta' : 'Map'}</button>`;
   if (j.tripStarted) return map + `<button class="btn green" onclick="openInspection('${j.id}')">${fi ? 'Olen perillä' : 'I have arrived'}</button>`;
   if (j.pickupDone) return map + `<button class="btn" onclick="beginDrive('${j.id}')">${fi ? 'Ota GPS käyttöön ja aja' : 'Turn on GPS and drive'}</button>`;
-  return map + `<button class="btn" onclick="openInspection('${j.id}')">${fi ? 'Aloita ajo' : 'Start trip'}</button>`;
+  const left = freeLeft(j);
+  const cancel = `<button class="btn outline cancel-btn" onclick="cancelJob('${j.id}')">${fi ? 'Peru tehtävä' : 'Cancel job'}${left > 0
+    ? ` <span class="free-left" data-accepted="${j.acceptedAt}">(${fi ? 'maksuton' : 'free'} ${mmss(left)})</span>` : ''}</button>`;
+  return map + cancel + `<button class="btn" onclick="openInspection('${j.id}')">${fi ? 'Aloita ajo' : 'Start trip'}</button>`;
 }
+// The free-cancellation countdown on the "Peru tehtävä" buttons.
+setInterval(() => {
+  document.querySelectorAll('.free-left').forEach(el => {
+    const left = Number(el.dataset.accepted) + FREE_CANCEL_MS - Date.now();
+    if (left <= 0) el.remove(); else el.textContent = `(${lang === 'fi' ? 'maksuton' : 'free'} ${mmss(left)})`;
+  });
+}, 1000);
 
 // ---- Dialog (confirmations and the GPS step) ----
 const ICONS = {
+  alert: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>',
   check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>',
   gps: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.6"/></svg>',
   flag: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>'
@@ -2350,20 +2371,66 @@ window.openInspection = function(id) {
   switchTab('inspection');
 };
 
-window.acceptJob = function(id) {
+// Cancelling an accepted job: free for 3 minutes after accepting, then a 150 € fee.
+const FREE_CANCEL_MS = 3 * 60 * 1000, CANCEL_FEE = 150;
+const freeLeft = j => Math.max(0, (j.acceptedAt || 0) + FREE_CANCEL_MS - Date.now());
+const mmss = ms => { const t = Math.ceil(ms / 1000); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
+
+window.acceptJob = async function(id) {
+  const fi = lang === 'fi';
+  const pre = ZemoStore.get().orders.find(o => o.id === id);
+  if (!pre) return;
+  const ok = await confirmDialog({
+    icon: 'alert', warn: true,
+    title: fi ? 'Hyväksytäänkö tehtävä?' : 'Accept this job?',
+    text: (fi ? `#${pre.id} · ${pre.from} → ${pre.to} · ${when(pre)}. ` : `#${pre.id} · ${pre.from} → ${pre.to} · ${when(pre)}. `) +
+      (fi ? `Muista: voit perua tehtävän maksutta vain 3 minuutin ajan hyväksymisestä. Sen jälkeen peruutuksesta peritään ${CANCEL_FEE} € maksu.`
+          : `Remember: you can cancel for free only within 3 minutes of accepting. After that, cancelling costs ${CANCEL_FEE} €.`),
+    ok: fi ? 'Hyväksy tehtävä ✓' : 'Accept job ✓', cancel: fi ? 'Peruuta' : 'Cancel'
+  });
+  if (!ok) return;
   const state = ZemoStore.get();
   const job = state.orders.find(o => o.id === id);
   if (!job) return;
   if (job.status !== 'new' || ZemoStore.isExpired(job)) {
     renderAll();
-    showToast(lang === 'fi' ? 'Tehtävän aika on umpeutunut.' : 'This job has expired.');
+    showToast(fi ? 'Tehtävän aika on umpeutunut.' : 'This job has expired.');
     return;
   }
   job.driver = DRIVER_NAME;
   job.status = 'transit';
+  job.acceptedAt = Date.now();
   ZemoStore.save(state);
   renderAll();
-  showToast(lang === 'fi' ? `Tehtävä #${id} hyväksytty!` : `Job #${id} accepted!`);
+  showToast(fi ? `Tehtävä #${id} hyväksytty! Maksuton peruutus 3 minuutin ajan.` : `Job #${id} accepted! Free cancellation for 3 minutes.`);
+};
+
+// Cancel an accepted job that has not started: back to the open jobs; after 3 minutes a 150 € fee is recorded.
+window.cancelJob = async function(id) {
+  const fi = lang === 'fi';
+  const j = ZemoStore.get().orders.find(o => o.id === id);
+  if (!j || j.pickupDone) return;
+  const left = freeLeft(j), free = left > 0;
+  const ok = await confirmDialog({
+    icon: 'alert', warn: true,
+    title: fi ? 'Perutaanko tehtävä?' : 'Cancel this job?',
+    text: free
+      ? (fi ? `Peruutus on vielä maksuton (aikaa jäljellä ${mmss(left)}). Tehtävä palaa avoimiin tehtäviin.` : `Cancelling is still free (${mmss(left)} left). The job goes back to the open jobs.`)
+      : (fi ? `Hyväksymisestä on kulunut yli 3 minuuttia. Peruutuksesta peritään ${CANCEL_FEE} € maksu, joka vähennetään tilityksestäsi.` : `More than 3 minutes have passed since you accepted. Cancelling costs ${CANCEL_FEE} €, deducted from your payout.`),
+    ok: free ? (fi ? 'Peru tehtävä' : 'Cancel job') : (fi ? `Peru ja maksa ${CANCEL_FEE} €` : `Cancel and pay ${CANCEL_FEE} €`),
+    cancel: fi ? 'Pidä tehtävä' : 'Keep the job'
+  });
+  if (!ok) return;
+  const state = ZemoStore.get();
+  const job = state.orders.find(o => o.id === id);
+  if (!job || job.pickupDone || job.driver !== DRIVER_NAME) return;
+  const fee = freeLeft(job) <= 0;                      // checked again at the moment of cancelling
+  job.status = 'new'; job.driver = ''; job.acceptedAt = null; job.inspected = false;
+  if (fee) (state.fees = state.fees || []).unshift({ orderId: job.id, driver: DRIVER_NAME, amount: CANCEL_FEE, at: new Date().toISOString() });
+  ZemoStore.save(state);
+  renderAll();
+  showToast(fee ? (fi ? `Tehtävä peruttu. Peruutusmaksu ${CANCEL_FEE} € kirjattu.` : `Job cancelled. Fee ${CANCEL_FEE} € recorded.`)
+                : (fi ? 'Tehtävä peruttu maksutta.' : 'Job cancelled free of charge.'));
 };
 
 // Arrival: hand over the car (delivery photos are saved first).
