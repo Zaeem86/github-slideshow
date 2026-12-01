@@ -174,7 +174,12 @@ iframe.page.active{display:block}
     var total = openFees(state, driver).reduce(function (t, f) { return t + feeLeft(f); }, 0);
     return Math.min(amount, total);
   }
-  window.ZemoStore = { get: get, save: save, reset: reset, fmtEur: fmtEur, fmtDate: fmtDate, startTime: startTime, isExpired: isExpired, cities: CITIES, destPill: destPill, feeLeft: feeLeft, openFees: openFees, feeDeduction: feeDeduction };
+  // Customers' ratings of a driver (1–5 stars, given after delivery).
+  function driverRating(state, driver) {
+    var r = state.orders.filter(function (o) { return o.driver === driver && o.rating && o.rating.stars; });
+    return { count: r.length, avg: r.length ? r.reduce(function (t, o) { return t + o.rating.stars; }, 0) / r.length : 0 };
+  }
+  window.ZemoStore = { get: get, save: save, reset: reset, fmtEur: fmtEur, fmtDate: fmtDate, startTime: startTime, isExpired: isExpired, cities: CITIES, destPill: destPill, feeLeft: feeLeft, openFees: openFees, feeDeduction: feeDeduction, driverRating: driverRating };
 })();
 </script>
 <script type="text/plain" id="links-js">
@@ -1050,6 +1055,12 @@ button{cursor:pointer}
 
 .driver-card{background:#0e151c;border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:12px;margin-top:16px}
 .drv-head{display:flex;align-items:center;gap:12px}
+.rate-card{display:block;margin-top:16px;background:#0e151c;border:1px solid var(--line);border-radius:12px;padding:16px}
+.stars{display:flex;gap:6px;margin-top:10px}
+.star{font-size:30px;line-height:1;color:#3a4a58;background:none;border:0;padding:0;cursor:pointer}
+span.star{font-size:22px;cursor:default}
+.star.on{color:#f5b942}
+.rate-reason{margin:10px 0 4px;font-style:italic;color:var(--ink);font-size:14px;line-height:1.5}
 .drv-rows{display:grid}
 .drv-row{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid var(--line);font-size:13px}
 .drv-row span{color:var(--muted)}
@@ -1205,6 +1216,7 @@ button{cursor:pointer}
         <h2 data-fi="Määritetty kuljettaja" data-en="Assigned Driver">Määritetty kuljettaja</h2>
         <p class="sub" data-fi="Tarkistettu Zemo Siirto -ammattikuljettaja." data-en="Verified Zemo Siirto professional driver.">Tarkistettu Zemo Siirto -ammattikuljettaja.</p>
         <div class="driver-card" id="driverBox"></div>
+        <div id="rateBox"></div>
       </div>
     </div>
   </section>
@@ -1290,6 +1302,7 @@ window.trackOrder = function(id) {
       <div class="t-step done"><span class="t-dot"></span><strong>${lang === 'fi' ? 'Toimitettu määränpäähän' : 'Delivered to Destination'}</strong><small>${when(o)}</small></div>
     `;
     $('driverBox').innerHTML = driverCard(o, false);
+    renderRating(o);
   } else {
     $('trackTimeline').innerHTML = `
       <div class="t-step done"><span class="t-dot"></span><strong>${lang === 'fi' ? 'Tilaus vahvistettu' : 'Order Confirmed'}</strong><small>${when(o)}</small></div>
@@ -1300,8 +1313,56 @@ window.trackOrder = function(id) {
     `;
     $('driverBox').innerHTML = driverCard(o, true);
   }
+  if (o.status !== 'delivered') $('rateBox').innerHTML = '';
   trackedId = o.id;
   switchTab('tracking');
+};
+
+// After delivery the customer rates the driver (1–5 stars) and says why.
+let pickedStars = 0;
+function renderRating(o) {
+  const fi = lang === 'fi';
+  const starRow = (n, live) => [1, 2, 3, 4, 5].map(i => live
+    ? `<button type="button" class="star${i <= n ? ' on' : ''}" data-star="${i}" aria-label="${i} / 5" onclick="pickStar(${i})">★</button>`
+    : `<span class="star${i <= n ? ' on' : ''}">★</span>`).join('');
+  if (o.rating) {
+    $('rateBox').innerHTML = `<div class="rate-card" id="rateDone">
+      <strong>${fi ? 'Arviosi kuljettajasta' : 'Your rating of the driver'}</strong>
+      <div class="stars">${starRow(o.rating.stars, false)}</div>
+      <p class="rate-reason">”${escapeHtml(o.rating.reason)}”</p>
+      <div class="order-meta">${fi ? 'Kiitos palautteestasi!' : 'Thank you for your feedback!'}</div></div>`;
+    return;
+  }
+  pickedStars = 0;
+  $('rateBox').innerHTML = `<form class="rate-card" id="rateForm" onsubmit="submitRating(event, '${o.id}')">
+    <strong>${fi ? 'Arvioi kuljettaja' : 'Rate the driver'}</strong>
+    <div class="order-meta">${fi ? 'Miten siirto sujui? Valitse tähdet ja kerro syy.' : 'How did the transfer go? Choose the stars and tell us why.'}</div>
+    <div class="stars" id="starPick" role="radiogroup" aria-label="${fi ? 'Tähdet' : 'Stars'}">${starRow(0, true)}</div>
+    <div class="field" style="margin-top:10px">
+      <label for="rateReason">${fi ? 'Syy' : 'Reason'} *</label>
+      <textarea id="rateReason" rows="3" maxlength="500" required placeholder="${fi ? 'Esim. auto tuli ajallaan ja puhtaana, kuljettaja oli ystävällinen.' : 'E.g. the car arrived on time and clean, the driver was friendly.'}"></textarea>
+    </div>
+    <button class="btn" type="submit" style="margin-top:12px;width:100%">${fi ? 'Lähetä arvio' : 'Send rating'}</button>
+  </form>`;
+}
+const escapeHtml = t => String(t).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+window.pickStar = function(n) {
+  pickedStars = n;
+  document.querySelectorAll('#starPick .star').forEach(el => el.classList.toggle('on', Number(el.dataset.star) <= n));
+};
+window.submitRating = function(e, id) {
+  e.preventDefault();
+  const fi = lang === 'fi', reason = $('rateReason').value.trim();
+  if (!pickedStars) { toast(fi ? 'Valitse tähdet (1–5).' : 'Choose the stars (1–5).'); return; }
+  if (reason.length < 3) { toast(fi ? 'Kerro arviosi syy.' : 'Please tell us why.'); return; }
+  const state = ZemoStore.get();
+  const o = state.orders.find(x => x.id === id);
+  if (!o || o.status !== 'delivered' || o.rating) return;
+  o.rating = { stars: pickedStars, reason: reason.slice(0, 500), at: new Date().toISOString() };
+  ZemoStore.save(state);
+  renderRating(o);
+  $('driverBox').innerHTML = driverCard(o, false);
+  toast(fi ? 'Kiitos arviostasi!' : 'Thank you for your rating!');
 };
 
 // The driver who accepted the order: details from the driver register, and ways to contact them.
@@ -1318,6 +1379,7 @@ function driverCard(o, contact) {
   const rows = [
     [fi ? 'Ajokortti' : 'Licence', d.licence ? `${d.licence}-${fi ? 'luokka' : 'class'}` : ''],
     [fi ? 'Suoritetut siirrot' : 'Completed transfers', String(done)],
+    [fi ? 'Arvio' : 'Rating', (r => r.count ? `${r.avg.toFixed(1).replace('.', ',')} ★ (${r.count})` : '')(ZemoStore.driverRating(state, d.name))],
     [fi ? 'Puhelin' : 'Phone', phone],
     [fi ? 'Sähköposti' : 'Email', email],
     [fi ? 'Hyväksyi tehtävän' : 'Accepted the job', o.acceptedAt ? fiTime(o.acceptedAt) : '']
@@ -1661,7 +1723,7 @@ th{color:var(--muted);font-size:11px;text-transform:uppercase}
     <div class="statgrid">
       <div class="stat stat-link" role="button" tabindex="0" onclick="goToAvailable()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();goToAvailable()}"><b id="availCount">0</b><span data-fi="Avoimet siirrot" data-en="Available jobs">Avoimet siirrot</span></div>
       <div class="stat"><b id="myActiveCount">0</b><span data-fi="Omat aktiiviset" data-en="My active jobs">Omat aktiiviset</span></div>
-      <div class="stat"><b style="color:var(--green)">4.9 ★</b><span data-fi="Kuljettaja-arvio" data-en="Driver rating">Kuljettaja-arvio</span></div>
+      <div class="stat"><b style="color:var(--green)" id="ratingStat">–</b><span data-fi="Kuljettaja-arvio" data-en="Driver rating">Kuljettaja-arvio</span></div>
     </div>
     <div class="card" id="newsCard">
       <h2 data-fi="Uutiset ja päätökset" data-en="News and decisions">Uutiset ja päätökset</h2>
@@ -1901,6 +1963,9 @@ function renderAll() {
 
   $('availCount').textContent = avail.length;
   $('myActiveCount').textContent = mine.length;
+  // Average of the customers' ratings (shown once there is at least one).
+  const rt = ZemoStore.driverRating(state, DRIVER_NAME);
+  $('ratingStat').textContent = rt.count ? `${rt.avg.toFixed(1).replace('.', ',')} ★ (${rt.count})` : (lang === 'fi' ? 'Ei vielä' : 'None yet');
 
   // Koti: news and decisions, newest first; items from the last 7 days are marked new.
   const news = (state.news || []).slice().sort((x, y) => y.date.localeCompare(x.date));
