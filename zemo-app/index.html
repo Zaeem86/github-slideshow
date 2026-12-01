@@ -2744,6 +2744,13 @@ button{cursor:pointer}
 .btn.red{background:var(--red);color:#260b0b}
 .btn.outline{background:transparent;border:1px solid var(--line);color:var(--ink)}
 .fee-note{font-size:11px;color:var(--muted);margin-top:3px;white-space:nowrap}
+.rating-avg{color:#f5b942}
+.rating-item{border:1px solid var(--line);background:#0e151c;border-radius:12px;padding:14px;margin-bottom:10px}
+.rating-head{display:flex;align-items:center;gap:10px}
+.r-star{font-size:18px;color:#3a4a58}
+.r-star.on{color:#f5b942}
+.rating-reason{margin:8px 0 6px;font-style:italic;line-height:1.5}
+.rating-item .fee-note{white-space:normal}
 
 .tablewrap{overflow-x:auto}
 table{width:100%;border-collapse:collapse;min-width:620px}
@@ -2883,6 +2890,7 @@ th{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.06
               <th data-fi="Yhteystiedot" data-en="Contact">Yhteystiedot</th>
               <th data-fi="Kortti" data-en="Licence">Kortti</th>
               <th data-fi="Suoritetut" data-en="Trips">Suoritetut</th>
+              <th data-fi="Arvio" data-en="Rating">Arvio</th>
               <th>Status</th>
               <th data-fi="Hallinta" data-en="Control">Hallinta</th>
             </tr>
@@ -2890,6 +2898,12 @@ th{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.06
           <tbody id="driversTable"></tbody>
         </table>
       </div>
+    </div>
+    <div class="card" id="ratingsCard">
+      <h2 data-fi="Asiakasarviot" data-en="Customer ratings">Asiakasarviot</h2>
+      <p class="sub" data-fi="Asiakkaiden arviot kuljettajista toimituksen jälkeen. Arviot näytetään sellaisinaan, eikä niitä voi muokata." data-en="Customers' ratings of drivers after delivery. Ratings are shown as given and cannot be edited.">Asiakkaiden arviot kuljettajista toimituksen jälkeen. Arviot näytetään sellaisinaan, eikä niitä voi muokata.</p>
+      <div class="field" style="max-width:320px;margin-bottom:14px"><select id="ratingFilter" aria-label="Kuljettaja" onchange="renderRatings(ZemoStore.get())"></select></div>
+      <div id="ratingsList"></div>
     </div>
   </section>
 
@@ -3069,6 +3083,7 @@ function renderAll() {
       <td>${d.contact}</td>
       <td>${d.licence}</td>
       <td>${d.trips}</td>
+      <td>${(r => r.count ? `<b class="rating-avg">${r.avg.toFixed(1).replace('.', ',')} ★</b> <span class="fee-note">(${r.count})</span>` : '<span class="fee-note">–</span>')(ZemoStore.driverRating(state, d.name))}</td>
       <td>${d.status === 'active' ? '<span class="pill green">Aktiivinen</span>' : '<span class="pill orange">Odottaa</span>'}</td>
       <td>
         ${d.status === 'pending'
@@ -3094,7 +3109,28 @@ function renderAll() {
     </tr>
   `).join('');
   renderFees(state);
+  renderRatings(state);
 }
+
+// Read-only list of the customers' ratings (newest first). Admins can read them but not change them.
+function renderRatings(state) {
+  const fi = lang === 'fi';
+  const rated = state.orders.filter(o => o.rating && o.rating.stars).sort((x, y) => String(y.rating.at).localeCompare(String(x.rating.at)));
+  const names = [...new Set(rated.map(o => o.driver))].sort((x, y) => x.localeCompare(y, 'fi'));
+  const sel = $('ratingFilter'), chosen = names.includes(sel.value) ? sel.value : '';
+  sel.innerHTML = `<option value="">${fi ? 'Kaikki kuljettajat' : 'All drivers'} (${rated.length})</option>` +
+    names.map(n => `<option value="${esc(n)}" ${n === chosen ? 'selected' : ''}>${esc(n)} (${rated.filter(o => o.driver === n).length})</option>`).join('');
+  const list = rated.filter(o => !chosen || o.driver === chosen);
+  const stars = n => [1, 2, 3, 4, 5].map(i => `<span class="r-star${i <= n ? ' on' : ''}">★</span>`).join('');
+  const when = iso => new Intl.DateTimeFormat('fi-FI', { timeZone: 'Europe/Helsinki', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
+  $('ratingsList').innerHTML = list.length ? list.map(o => `
+    <div class="rating-item">
+      <div class="rating-head"><span class="r-stars" aria-label="${o.rating.stars} / 5">${stars(o.rating.stars)}</span><b>${o.rating.stars}/5</b></div>
+      <div class="rating-reason">”${esc(o.rating.reason)}”</div>
+      <div class="fee-note">#${o.id} · ${esc(o.from)} → ${esc(o.to)} · ${fi ? 'Kuljettaja' : 'Driver'}: <b>${esc(o.driver)}</b> · ${fi ? 'Asiakas' : 'Customer'}: ${esc(o.customer || '')} · ${o.rating.at ? when(o.rating.at) : ''}</div>
+    </div>`).join('') : `<p class="sub" style="margin:0">${fi ? 'Ei vielä arvioita.' : 'No ratings yet.'}</p>`;
+}
+const esc = t => String(t).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 
 // Cancellation fees (driver cancelled an accepted job after the free 3 minutes).
 function renderFees(state) {
