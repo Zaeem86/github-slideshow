@@ -1048,7 +1048,13 @@ button{cursor:pointer}
 .t-step strong{display:block;font-size:14px}
 .t-step small{color:var(--muted);font-size:12px}
 
-.driver-card{background:#0e151c;border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px}
+.driver-card{background:#0e151c;border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:12px;margin-top:16px}
+.drv-head{display:flex;align-items:center;gap:12px}
+.drv-rows{display:grid}
+.drv-row{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid var(--line);font-size:13px}
+.drv-row span{color:var(--muted)}
+.drv-btns{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
+.btn.green{background:var(--green);color:#0b1a13}
 .avatar{width:44px;height:44px;border-radius:50%;background:#243342;display:grid;place-items:center;font-weight:900;color:var(--orange)}
 
 .toast{position:fixed;bottom:20px;right:20px;background:#1c3b30;border:1px solid #34795b;color:#c4f3d9;padding:13px 17px;border-radius:10px;display:none;z-index:50;max-width:340px;font-size:13px}
@@ -1283,18 +1289,51 @@ window.trackOrder = function(id) {
       <div class="t-step done"><span class="t-dot"></span><strong>${lang === 'fi' ? 'Auto noudettu ja tarkastettu' : 'Picked Up & Inspected'}</strong><small>OK</small></div>
       <div class="t-step done"><span class="t-dot"></span><strong>${lang === 'fi' ? 'Toimitettu määränpäähän' : 'Delivered to Destination'}</strong><small>${when(o)}</small></div>
     `;
-    $('driverBox').innerHTML = `<div style="display:flex;align-items:center;gap:12px"><div class="avatar">✓</div><div><strong>${o.driver || 'Mikko Virtanen'}</strong><div class="order-meta">${lang === 'fi' ? 'Kuljetus suoritettu' : 'Completed'}</div></div></div>`;
+    $('driverBox').innerHTML = driverCard(o, false);
   } else {
     $('trackTimeline').innerHTML = `
       <div class="t-step done"><span class="t-dot"></span><strong>${lang === 'fi' ? 'Tilaus vahvistettu' : 'Order Confirmed'}</strong><small>${when(o)}</small></div>
-      <div class="t-step done"><span class="t-dot"></span><strong>${lang === 'fi' ? 'Kuljettaja vahvistettu' : 'Driver Assigned'}</strong><small>${o.driver}</small></div>
-      <div class="t-step active"><span class="t-dot"></span><strong>${lang === 'fi' ? 'Kuljetuksessa' : 'In Transit'}</strong><small>${lang === 'fi' ? 'Reitillä kohteeseen' : 'En route to destination'} ${o.to}</small></div>
+      <div class="t-step done"><span class="t-dot"></span><strong>${lang === 'fi' ? 'Kuljettaja vahvistettu' : 'Driver Assigned'}</strong><small>${o.driver}${o.acceptedAt ? ' · ' + fiTime(o.acceptedAt) : ''}</small></div>
+      <div class="t-step ${o.tripStarted ? 'done' : o.pickupDone ? 'done' : 'active'}"><span class="t-dot"></span><strong>${lang === 'fi' ? 'Auto noudettu ja tarkastettu' : 'Picked Up & Inspected'}</strong><small>${o.pickupDone ? (lang === 'fi' ? 'Kuvat otettu noudossa' : 'Photos taken at pickup') : (lang === 'fi' ? 'Kuljettaja on matkalla noutamaan autoa' : 'The driver is on the way to pick up the car')}</small></div>
+      <div class="t-step ${o.tripStarted ? 'active' : ''}"><span class="t-dot"></span><strong>${lang === 'fi' ? 'Kuljetuksessa' : 'In Transit'}</strong><small>${lang === 'fi' ? 'Reitillä kohteeseen' : 'En route to destination'} ${o.to}</small></div>
       <div class="t-step"><span class="t-dot"></span><strong>${lang === 'fi' ? 'Auto toimitettu' : 'Delivered'}</strong><small>${lang === 'fi' ? 'Odottaa luovutusta' : 'Awaiting drop-off'}</small></div>
     `;
-    $('driverBox').innerHTML = `<div style="display:flex;align-items:center;gap:12px"><div class="avatar">ZS</div><div><strong>${o.driver}</strong><div class="order-meta">4.9 ★ · B-ajokortti</div></div></div><a href="tel:+358401234567" class="btn outline" style="text-decoration:none;padding:9px 12px;font-size:12px">${lang === 'fi' ? 'Soita' : 'Call'}</a>`;
+    $('driverBox').innerHTML = driverCard(o, true);
   }
+  trackedId = o.id;
   switchTab('tracking');
 };
+
+// The driver who accepted the order: details from the driver register, and ways to contact them.
+let trackedId = null;
+const fiTime = iso => new Intl.DateTimeFormat('fi-FI', { timeZone: 'Europe/Helsinki', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
+function driverCard(o, contact) {
+  const fi = lang === 'fi';
+  const state = ZemoStore.get();
+  const d = (state.drivers || []).find(x => x.name === o.driver) || { name: o.driver || '' };
+  const phone = /^\+?[\d\s-]{6,}$/.test(d.contact || '') ? d.contact : '';
+  const email = /@/.test(d.contact || '') ? d.contact : '';
+  const done = state.orders.filter(x => x.driver === d.name && x.status === 'delivered').length + (d.trips || 0);
+  const initials = (d.name || '?').split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
+  const rows = [
+    [fi ? 'Ajokortti' : 'Licence', d.licence ? `${d.licence}-${fi ? 'luokka' : 'class'}` : ''],
+    [fi ? 'Suoritetut siirrot' : 'Completed transfers', String(done)],
+    [fi ? 'Puhelin' : 'Phone', phone],
+    [fi ? 'Sähköposti' : 'Email', email],
+    [fi ? 'Hyväksyi tehtävän' : 'Accepted the job', o.acceptedAt ? fiTime(o.acceptedAt) : '']
+  ].filter(r => r[1]);
+  const tel = phone.replace(/[^+\d]/g, '');
+  const btn = (href, label, cls = 'outline') => `<a class="btn ${cls}" href="${href}" style="text-decoration:none;padding:10px 12px;font-size:13px;text-align:center"${href.startsWith('http') ? ' target="_blank" rel="noopener"' : ''}>${label}</a>`;
+  return `<div class="drv-head"><div class="avatar">${o.status === 'delivered' ? '✓' : initials}</div><div><strong id="driverName">${d.name}</strong>
+      <div class="order-meta">${o.status === 'delivered' ? (fi ? 'Kuljetus suoritettu' : 'Completed') : (fi ? 'Tarkistettu ZEMO-kuljettaja' : 'Verified ZEMO driver')}</div></div></div>
+    <div class="drv-rows">${rows.map(r => `<div class="drv-row"><span>${r[0]}</span><b>${r[1]}</b></div>`).join('')}</div>
+    ${contact && (tel || email) ? `<div class="drv-btns">
+      ${tel ? btn(`tel:${tel}`, fi ? 'Soita' : 'Call', 'green') : ''}
+      ${tel ? btn(`sms:${tel}`, fi ? 'Tekstiviesti' : 'SMS') : ''}
+      ${tel ? btn(`https://wa.me/${tel.replace('+', '')}`, 'WhatsApp') : ''}
+      ${email ? btn(`mailto:${email}?subject=${encodeURIComponent((fi ? 'Auton siirto #' : 'Car transfer #') + o.id)}`, fi ? 'Sähköposti' : 'Email') : ''}
+    </div>` : ''}`;
+}
 
 function switchTab(id) {
   document.querySelectorAll('#custNav button').forEach(b => b.classList.toggle('active', b.dataset.tab === id));
@@ -1384,7 +1423,10 @@ $('orderForm').addEventListener('submit', e => {
   toast(lang === 'fi' ? `Tilaus #${newId} luotu!` : `Order #${newId} created!`);
 });
 
-window.addEventListener('storage', renderOrders);
+window.addEventListener('storage', () => {
+  renderOrders();
+  if (trackedId && !$('tracking').classList.contains('hidden')) trackOrder(trackedId);
+});
 // Re-check every minute so an order shows "Aika umpeutunut" as soon as its time passes.
 setInterval(() => { if (!$('appView').classList.contains('hidden')) renderOrders(); }, 60000);
 
