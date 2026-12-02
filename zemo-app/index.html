@@ -1697,6 +1697,17 @@ button{cursor:pointer}
 .car-pin{display:grid;place-items:center;border-radius:50%;background:#f28a45;border:3px solid #fff;box-shadow:0 2px 10px rgba(0,0,0,.45)}
 .car-pin svg{width:18px;height:18px;color:#17110d}
 .live-est{color:#ffbd8e}
+.trip-card{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;border:1px solid var(--line);background:var(--panel2);border-radius:12px;padding:14px 16px;margin-bottom:10px;display:flex;align-items:center;gap:12px}
+.trip-card:hover{border-color:var(--orange)}
+.trip-card .tc-main{flex:1;min-width:0}
+.trip-card .tc-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.trip-card .tc-step{margin-top:6px;font-size:13px;font-weight:700;display:flex;align-items:center;gap:7px}
+.trip-card .tc-dot{width:9px;height:9px;border-radius:50%;background:var(--muted);flex:none}
+.trip-card .tc-dot.live{background:var(--green);box-shadow:0 0 0 4px rgba(107,209,160,.2)}
+.trip-card .tc-dot.wait{background:var(--orange)}
+.trip-card .tc-go{font-size:24px;color:var(--muted);flex:none}
+.trip-group{margin:18px 0 8px;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.trip-back{margin-bottom:14px}
 .insp{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}
 .insp h3{margin:0 0 4px;font-size:16px}
 .insp-stage{margin-top:12px}
@@ -2437,6 +2448,13 @@ print-color-adjust: exact;
   </section>
 
   <section id="tracking" class="tab-panel hidden">
+    <div class="card" id="tripListView">
+      <h2 data-fi="Siirtosi" data-en="Your transfers">Siirtosi</h2>
+      <p class="sub" data-fi="Jokainen siirto näkyy omana korttinaan. Napauta siirtoa nähdäksesi kartan, kuljettajan ja kuvat." data-en="Each transfer has its own card. Tap a transfer to see the map, the driver and the photos.">Jokainen siirto näkyy omana korttinaan. Napauta siirtoa nähdäksesi kartan, kuljettajan ja kuvat.</p>
+      <div id="tripList"></div>
+    </div>
+    <div id="tripDetail" class="hidden">
+    <button type="button" class="ghost trip-back" id="tripBack" data-fi="← Kaikki siirrot" data-en="← All transfers">← Kaikki siirrot</button>
     <div class="grid">
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
@@ -2461,6 +2479,7 @@ print-color-adjust: exact;
         <div class="driver-card" id="driverBox"></div>
         <div id="rateBox"></div>
       </div>
+    </div>
     </div>
   </section>
 </main>
@@ -2515,6 +2534,7 @@ function renderOrders() {
   const orders = ZemoStore.get().orders;
   $('activeCount').textContent = orders.filter(o => o.status !== 'delivered').length;
   $('totalOrdersCount').textContent = orders.length;
+  renderTripList();
   $('ordersList').innerHTML = orders.map(o => `
     <div class="order-item">
       <div>
@@ -2529,6 +2549,48 @@ function renderOrders() {
   `).join('');
   updateCalc();
 }
+
+// Live-seuranta: one card per transfer; tapping a card opens everything about it.
+function tripStep(o) {
+  const fi = lang === 'fi';
+  if (ZemoStore.isExpired(o)) return ['', fi ? 'Aika umpeutunut' : 'Expired'];
+  if (o.status === 'new') return ['wait', fi ? 'Etsitään kuljettajaa' : 'Finding a driver'];
+  if (o.status === 'delivered') return ['', fi ? 'Toimitettu perille' : 'Delivered'];
+  if (o.tripStarted) {
+    const pos = ZemoStore.carPosition(o);
+    return ['live', (fi ? 'Ajo käynnissä' : 'On the road') + (pos ? (fi ? ' · päivitetty klo ' : ' · updated ') + ZemoStore.fiClock(pos.at) : '')];
+  }
+  return ['wait', (fi ? 'Kuljettaja matkalla noutamaan · ' : 'Driver on the way to pick up · ') + o.driver];
+}
+function renderTripList() {
+  const fi = lang === 'fi';
+  const orders = ZemoStore.get().orders;
+  const card = o => { const [dot, text] = tripStep(o); return `
+    <button type="button" class="trip-card" data-id="${o.id}" onclick="trackOrder('${o.id}')">
+      <span class="tc-main">
+        <span class="tc-top"><span class="order-title">#${o.id} · ${o.from} → ${o.to}</span>${statusBadge(o.status, o)}</span>
+        <span class="order-meta" style="display:block">${o.car} · ${when(o)}</span>
+        <span class="tc-step"><span class="tc-dot ${dot}"></span>${text}</span>
+      </span>
+      <span class="tc-go" aria-hidden="true">›</span>
+    </button>`; };
+  const active = orders.filter(o => o.status !== 'delivered').sort((x, y) => (y.tripStarted ? 1 : 0) - (x.tripStarted ? 1 : 0));
+  const done = orders.filter(o => o.status === 'delivered');
+  $('tripList').innerHTML =
+    `<div class="trip-group">${fi ? 'Käynnissä olevat' : 'Active'} (${active.length})</div>` +
+    (active.length ? active.map(card).join('') : `<div class="order-meta">${fi ? 'Ei käynnissä olevia siirtoja.' : 'No active transfers.'}</div>`) +
+    (done.length ? `<div class="trip-group">${fi ? 'Päättyneet' : 'Completed'} (${done.length})</div>` + done.map(card).join('') : '');
+}
+const detailOpen = () => !$('tracking').classList.contains('hidden') && !$('tripDetail').classList.contains('hidden');
+function showTripList() {
+  trackedId = null;
+  $('lightbox').classList.add('hidden');
+  renderTripList();
+  $('tripDetail').classList.add('hidden');
+  $('tripListView').classList.remove('hidden');
+  switchTab('tracking');
+}
+$('tripBack').addEventListener('click', () => { showTripList(); window.scrollTo(0, 0); });
 
 window.trackOrder = function(id) {
   const orders = ZemoStore.get().orders;
@@ -2565,10 +2627,14 @@ window.trackOrder = function(id) {
     $('driverBox').innerHTML = driverCard(o, true);
   }
   if (o.status !== 'delivered') $('rateBox').innerHTML = '';
+  const opening = trackedId !== o.id || $('tripDetail').classList.contains('hidden');
   trackedId = o.id;
   renderPhotos(o);
+  $('tripListView').classList.add('hidden');
+  $('tripDetail').classList.remove('hidden');
   switchTab('tracking');
   updateLive();
+  if (opening) window.scrollTo(0, 0);
 };
 
 // Pickup and delivery photos taken by the driver (with odometer, fuel and notes).
@@ -2623,7 +2689,10 @@ function updateLive() {
   $('liveInfo').innerHTML = `${fi ? 'Päivitetty klo' : 'Updated'} ${ZemoStore.fiClock(pos.at)} · ${fi ? 'Kuljettaja' : 'Driver'}: ${o.driver}` +
     (pos.estimated ? ` · <span class="live-est">${fi ? 'arvioitu sijainti (testitila)' : 'estimated position (test mode)'}</span>` : '');
 }
-setInterval(() => { if (trackedId && !$('tracking').classList.contains('hidden')) updateLive(); }, 10000);
+setInterval(() => {
+  if (trackedId && detailOpen()) updateLive();
+  else if (!$('tracking').classList.contains('hidden')) renderTripList();
+}, 10000);
 
 // After delivery the customer rates the driver (1–5 stars) and says why.
 let pickedStars = 0;
@@ -2735,7 +2804,7 @@ $('logoutBtn').addEventListener('click', () => {
   $('loginView').classList.remove('hidden');
 });
 
-document.querySelectorAll('#custNav button').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+document.querySelectorAll('#custNav button').forEach(b => b.addEventListener('click', () => b.dataset.tab === 'tracking' ? showTripList() : switchTab(b.dataset.tab)));
 
 // Date field: starts with tomorrow (Helsinki time); past days cannot be picked.
 {
@@ -2794,7 +2863,8 @@ $('orderForm').addEventListener('submit', e => {
 
 window.addEventListener('storage', () => {
   renderOrders();
-  if (trackedId && !$('tracking').classList.contains('hidden')) trackOrder(trackedId);
+  if (trackedId && detailOpen()) trackOrder(trackedId);
+  else renderTripList();
 });
 // Re-check every minute so an order shows "Aika umpeutunut" as soon as its time passes.
 setInterval(() => { if (!$('appView').classList.contains('hidden')) renderOrders(); }, 60000);
@@ -2807,6 +2877,7 @@ $('langBtn').addEventListener('click', () => {
     if (el.dataset[lang]) el.textContent = el.dataset[lang];
   });
   renderOrders();
+  if (trackedId && detailOpen()) trackOrder(trackedId);
 });
 <\/script>
 </body>
