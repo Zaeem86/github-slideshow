@@ -22,7 +22,7 @@ iframe.page.active{display:block}
    Shared state for all pages, stored in localStorage: pricing, orders, drivers, payouts, inspections. */
 (function () {
   var KEY = 'zemoSiirtoState';
-  var SEED_VERSION = 8; // v8: delivered demo transfers with customer ratings · v7: destination type (home / car dealership) · v2: more open jobs across Finland's regions · v3: pickup times · v4: driver news · v5: customer contacts · v6: demo dates follow today, more jobs
+  var SEED_VERSION = 9; // v9: two more transfers in progress (Sanna Korpela) · v8: delivered demo transfers with customer ratings · v7: destination type (home / car dealership) · v2: more open jobs across Finland's regions · v3: pickup times · v4: driver news · v5: customer contacts · v6: demo dates follow today, more jobs
   // Where the car is delivered: a home address or a car dealership (demo: dealership customers → dealership).
   function defaultDest(customer) { return /\bOy\b/.test(customer || '') ? 'dealer' : 'home'; }
   function defaults() {
@@ -77,6 +77,9 @@ iframe.page.active{display:block}
         done('ZS-1033', 'Jyväskylä', 'Kuopio', 'Keski-Suomi', 'Volvo V60 (JKL-415)', 145, 15, '09:15', 'Matti Meikäläinen', 'Sanna Korpela', 5, 'Nopea ja ammattitaitoinen. Kaikki sujui täydellisesti.'),
         done('ZS-1032', 'Vantaa', 'Hämeenlinna', 'Uusimaa', 'Audi Q5 (VAN-377)', 95, 20, '11:00', 'Autoliike Laakkonen Oy', 'Mikko Virtanen', 2, 'Autossa oli luovutuksessa tupakan hajua, vaikka tupakointi on kielletty. Tästä on tehty reklamaatio.'),
         done('ZS-1031', 'Lahti', 'Helsinki', 'Päijät-Häme', 'Nissan Qashqai (LHT-208)', 105, 25, '14:45', 'Aino Korhonen', 'Mikko Virtanen', 5, 'Luotettava kuljettaja, käytän palvelua uudelleen.'),
+        // Another driver's transfers in progress at the same time (one on the road, one waiting for pickup).
+        { id: 'ZS-1040', from: 'Helsinki', to: 'Tampere', region: 'Uusimaa', car: 'Skoda Octavia (HEL-552)', km: 180, price: price(180), driverPay: Math.round(price(180) * 0.75), status: 'transit', date: day(0), time: '08:00', customer: 'Matti Meikäläinen', driver: 'Sanna Korpela', inspected: true, pickupDone: true, tripStarted: true, startedAt: new Date(Date.now() - 55 * 60e3).toISOString() },
+        { id: 'ZS-1039', from: 'Vantaa', to: 'Lahti', region: 'Uusimaa', car: 'Kia Niro (VAN-118)', km: 100, price: price(100), driverPay: Math.round(price(100) * 0.75), status: 'transit', date: day(0), time: '16:30', customer: 'Aino Korhonen', driver: 'Sanna Korpela', inspected: false },
         { id: 'ZS-1041', from: 'Turku', to: 'Pori', region: 'Varsinais-Suomi', car: 'VW Golf (GOLF-1)', km: 140, price: price(140), driverPay: Math.round(price(140) * 0.75), status: 'transit', date: day(0), time: '09:15', customer: 'Autoliike Laakkonen Oy', driver: 'Mikko Virtanen', inspected: false }
       ],
       drivers: [
@@ -4758,6 +4761,36 @@ button{cursor:pointer}
 .car-pin svg{width:18px;height:18px;color:#17110d}
 .live-est{color:#ffbd8e}
 .fee-note{font-size:11px;color:var(--muted);margin-top:3px;white-space:nowrap}
+.trip-card{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;border:1px solid var(--line);background:#0e151c;border-radius:12px;padding:14px 16px;margin-bottom:10px;display:flex;align-items:center;gap:12px}
+.trip-card:hover{border-color:var(--orange)}
+.trip-card .tc-main{flex:1;min-width:0}
+.trip-card .tc-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-weight:800}
+.trip-card .tc-meta{display:block;color:var(--muted);font-size:13px;margin-top:4px}
+.trip-card .tc-step{margin-top:6px;font-size:13px;font-weight:700;display:flex;align-items:center;gap:7px}
+.tc-dot{width:9px;height:9px;border-radius:50%;background:var(--muted);flex:none;display:inline-block}
+.tc-dot.live{background:var(--green);box-shadow:0 0 0 4px rgba(107,209,160,.2)}
+.tc-dot.wait{background:var(--orange)}
+.trip-card .tc-go{font-size:24px;color:var(--muted);flex:none}
+.trip-back{margin-bottom:14px}
+.ld-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.ld-head h3{margin:0;font-size:18px}
+.ld-rows{margin-top:6px}
+.ld-rows div{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--line);font-size:13px}
+.ld-rows span{color:var(--muted)}
+.ld-rows b{text-align:right}
+.ld-rows a{color:var(--orange)}
+.insp-stage{margin-top:14px}
+.insp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.insp-ph{position:relative;padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#0c1319;aspect-ratio:4/3;cursor:zoom-in}
+.insp-ph img{width:100%;height:100%;object-fit:cover;display:block}
+.insp-ph span{position:absolute;left:0;right:0;bottom:0;background:rgba(5,9,12,.72);color:#fff;font-size:10px;font-weight:700;padding:3px 4px;text-align:center}
+.lightbox{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center}
+.lightbox.hidden{display:none}
+.lightbox img{max-width:100%;max-height:80vh;object-fit:contain}
+.lb-close{position:absolute;top:14px;right:14px;width:42px;height:42px;border-radius:50%;border:0;background:rgba(255,255,255,.15);color:#fff;font-size:18px}
+.lb-nav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:64px;border:0;background:rgba(255,255,255,.12);color:#fff;font-size:34px;border-radius:10px}
+.lb-prev{left:8px}.lb-next{right:8px}
+.lb-cap{position:absolute;bottom:calc(18px + env(safe-area-inset-bottom));left:16px;right:16px;text-align:center;color:#fff;font-size:14px;font-weight:700}
 .live-row{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--line);font-size:13px}
 .rating-avg{color:#f5b942}
 .rating-item{border:1px solid var(--line);background:#0e151c;border-radius:12px;padding:14px;margin-bottom:10px}
@@ -5416,10 +5449,18 @@ print-color-adjust: exact;
     </div>
 
     <div class="card" id="liveCard">
-      <h2 data-fi="Siirrot kartalla" data-en="Transfers on the map">Siirrot kartalla</h2>
-      <p class="sub" data-fi="Ajossa olevien autojen sijainti. Päivittyy automaattisesti." data-en="Where the cars on their way are. Updates automatically.">Ajossa olevien autojen sijainti. Päivittyy automaattisesti.</p>
-      <div class="live-map" id="adminLiveMap"></div>
-      <div id="liveList"></div>
+      <div id="liveListView">
+        <h2 data-fi="Käynnissä olevat siirrot" data-en="Transfers in progress">Käynnissä olevat siirrot</h2>
+        <p class="sub" data-fi="Jokainen siirto näkyy omana korttinaan. Napauta siirtoa nähdäksesi kartan, kuljettajan, asiakkaan ja kuvat." data-en="Each transfer has its own card. Tap a transfer to see the map, the driver, the customer and the photos.">Jokainen siirto näkyy omana korttinaan. Napauta siirtoa nähdäksesi kartan, kuljettajan, asiakkaan ja kuvat.</p>
+        <div id="liveList"></div>
+      </div>
+      <div id="liveDetail" class="hidden">
+        <button type="button" class="ghost trip-back" id="liveBack" data-fi="← Kaikki siirrot" data-en="← All transfers">← Kaikki siirrot</button>
+        <div id="liveHead"></div>
+        <div class="live-map" id="adminLiveMap"></div>
+        <div id="liveInfo"></div>
+        <div id="livePhotos"></div>
+      </div>
     </div>
 
     <div class="card">
@@ -5599,6 +5640,13 @@ print-color-adjust: exact;
   </section>
 </main>
 
+<div class="lightbox hidden" id="lightbox" role="dialog" aria-modal="true" aria-label="Kuva">
+  <button type="button" class="lb-close" id="lbClose" aria-label="Sulje">✕</button>
+  <button type="button" class="lb-nav lb-prev" id="lbPrev" aria-label="Edellinen">‹</button>
+  <img id="lbImg" alt="">
+  <button type="button" class="lb-nav lb-next" id="lbNext" aria-label="Seuraava">›</button>
+  <div class="lb-cap" id="lbCap"></div>
+</div>
 <div class="toast" id="toast"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"><\/script>
@@ -5716,17 +5764,101 @@ function renderAll() {
   renderLive(state);
 }
 
-// All cars on their way, on one map (refreshed every 10 seconds).
+// Transfers in progress: one card each; tapping a card opens its map, driver, customer and photos.
+let liveId = null;
+function liveStep(o) {
+  const fi = lang === 'fi';
+  if (o.tripStarted) {
+    const pos = ZemoStore.carPosition(o);
+    return ['live', (fi ? 'Ajo käynnissä' : 'On the road') + (pos ? (fi ? ' · päivitetty klo ' : ' · updated ') + ZemoStore.fiClock(pos.at) : '') +
+      (pos && pos.estimated ? ` · <span class="live-est">${fi ? 'arvioitu (testitila)' : 'estimated (test mode)'}</span>` : '')];
+  }
+  if (o.pickupDone) return ['wait', fi ? 'Auto noudettu, ajo alkamassa' : 'Picked up, about to start'];
+  return ['wait', fi ? 'Kuljettaja matkalla noutamaan' : 'Driver on the way to pick up'];
+}
+const LIVE_SLOTS = { odometer: ['Matkamittari', 'Odometer'], front: ['Edestä', 'Front'], right: ['Oikea kylki', 'Right side'], left: ['Vasen kylki', 'Left side'],
+  rear: ['Takaa', 'Rear'], extra1: ['Lisäkuva 1', 'Extra 1'], extra2: ['Lisäkuva 2', 'Extra 2'] };
+let lbList = [], lbAt = 0;
 function renderLive(state) {
   const fi = lang === 'fi';
-  const trips = state.orders.map(o => ({ o, pos: ZemoStore.carPosition(o) })).filter(t => t.pos)
-    .map(t => ({ ...t, label: `#${t.o.id} · ${t.o.driver}` }));
-  ZemoStore.liveMap($('adminLiveMap'), trips, { route: true, labels: true });
-  $('liveList').innerHTML = trips.length ? trips.map(t => `<div class="live-row">
-      <span><b>#${t.o.id}</b> · ${t.o.from} → ${t.o.to} · ${t.o.driver}</span>
-      <span class="fee-note">${fi ? 'päivitetty' : 'updated'} ${ZemoStore.fiClock(t.pos.at)}${t.pos.estimated ? ` · <span class="live-est">${fi ? 'arvioitu (testitila)' : 'estimated (test mode)'}</span>` : ''}</span>
-    </div>`).join('') : `<p class="sub" style="margin:0">${fi ? 'Ei autoja ajossa juuri nyt.' : 'No cars on their way right now.'}</p>`;
+  if (liveId) return renderLiveDetail(state);
+  const trips = state.orders.filter(o => o.status === 'transit' && o.driver)
+    .sort((x, y) => (y.tripStarted ? 1 : 0) - (x.tripStarted ? 1 : 0));
+  $('liveList').innerHTML = trips.length ? trips.map(o => { const [dot, text] = liveStep(o); return `
+    <button type="button" class="trip-card" data-id="${o.id}" onclick="openLive('${o.id}')">
+      <span class="tc-main">
+        <span class="tc-top"><span>#${o.id} · ${o.from} → ${o.to}</span></span>
+        <span class="tc-meta">${esc(o.driver)} · ${esc(o.customer || '')} · ${o.car}</span>
+        <span class="tc-step"><span class="tc-dot ${dot}"></span><span>${text}</span></span>
+      </span>
+      <span class="tc-go" aria-hidden="true">›</span>
+    </button>`; }).join('') : `<p class="sub" style="margin:0">${fi ? 'Ei käynnissä olevia siirtoja juuri nyt.' : 'No transfers in progress right now.'}</p>`;
 }
+function renderLiveDetail(state) {
+  const fi = lang === 'fi';
+  const o = state.orders.find(x => x.id === liveId);
+  if (!o) { closeLive(); return; }
+  const [dot, text] = o.status === 'delivered' ? ['', fi ? 'Toimitettu perille' : 'Delivered'] : liveStep(o);
+  $('liveHead').innerHTML = `<div class="ld-head"><h3>#${o.id} · ${o.from} → ${o.to}</h3></div>
+    <div class="tc-step" style="display:flex;align-items:center;gap:7px;margin-top:6px;font-weight:700;font-size:13px"><span class="tc-dot ${dot}"></span><span>${text}</span></div>`;
+  const pos = ZemoStore.carPosition(o);
+  $('adminLiveMap').classList.toggle('hidden', !pos);
+  if (pos) ZemoStore.liveMap($('adminLiveMap'), [{ o, pos, label: `#${o.id} · ${o.driver}` }], { route: true, labels: true });
+  const drv = (state.drivers || []).find(d => d.name === o.driver) || {};
+  const cus = (state.customers || []).find(cu => cu.name === o.customer) || {};
+  const link = v => !v ? '—' : v.includes('@') ? `<a href="mailto:${esc(v)}">${esc(v)}</a>` : `<a href="tel:${esc(v.replace(/\s/g, ''))}">${esc(v)}</a>`;
+  $('liveInfo').innerHTML = `<div class="ld-rows">
+    <div><span>${fi ? 'Kuljettaja' : 'Driver'}</span><b>${esc(o.driver)} · ${link(drv.contact)}</b></div>
+    <div><span>${fi ? 'Asiakas' : 'Customer'}</span><b>${esc(o.customer || '—')}${cus.contactPerson ? ' (' + esc(cus.contactPerson) + ')' : ''} · ${link(cus.phone || o.phone)}</b></div>
+    <div><span>${fi ? 'Auto' : 'Car'}</span><b>${esc(o.car)}</b></div>
+    <div><span>${fi ? 'Nouto' : 'Pickup'}</span><b>${ZemoStore.fmtDate(o.date)}${o.time ? ' klo ' + o.time : ''}</b></div>
+    <div><span>${fi ? 'Matka · hinta' : 'Distance · price'}</span><b>${o.km} km · ${ZemoStore.fmtEur(o.price)}</b></div>
+  </div>`;
+  const reports = (state.inspections || []).filter(l => l.jobId === o.id && l.photos && Object.keys(l.photos).length)
+    .sort((x, y) => (x.stage === 'delivery') - (y.stage === 'delivery'));
+  const stageName = st => st === 'delivery' ? (fi ? 'Luovutus perillä' : 'Delivery') : (fi ? 'Nouto' : 'Pickup');
+  lbList = [];
+  $('livePhotos').innerHTML = reports.length ? reports.map(l => `<div class="insp-stage" data-stage="${l.stage}">
+      <b>${stageName(l.stage)}</b>
+      <div class="tc-meta" style="color:var(--muted);font-size:13px">${l.odo} km · ${fi ? 'Polttoaine' : 'Fuel'} ${l.fuel}${l.notes && l.notes !== 'OK' ? ' · ' + esc(l.notes) : ''}</div>
+      <div class="insp-grid">${Object.entries(l.photos).map(([slot, src]) => {
+        const name = (LIVE_SLOTS[slot] || [slot, slot])[fi ? 0 : 1];
+        lbList.push({ src, cap: `${stageName(l.stage)} · ${name}` });
+        return `<button type="button" class="insp-ph" onclick="openLightbox(${lbList.length - 1})"><img src="${src}" alt="${name}"><span>${name}</span></button>`;
+      }).join('')}</div></div>`).join('')
+    : `<p class="sub" style="margin:14px 0 0">${fi ? 'Kuvia ei ole vielä otettu.' : 'No photos taken yet.'}</p>`;
+}
+window.openLive = function(id) {
+  liveId = id;
+  $('liveListView').classList.add('hidden');
+  $('liveDetail').classList.remove('hidden');
+  renderLiveDetail(ZemoStore.get());
+  $('liveCard').scrollIntoView({ block: 'start' });
+};
+function closeLive() {
+  liveId = null;
+  $('lightbox').classList.add('hidden');
+  $('liveDetail').classList.add('hidden');
+  $('liveListView').classList.remove('hidden');
+  renderLive(ZemoStore.get());
+}
+$('liveBack').addEventListener('click', () => { closeLive(); $('liveCard').scrollIntoView({ block: 'start' }); });
+window.openLightbox = function(i) {
+  lbAt = (i + lbList.length) % lbList.length;
+  $('lbImg').src = lbList[lbAt].src;
+  $('lbCap').textContent = `${lbList[lbAt].cap} (${lbAt + 1}/${lbList.length})`;
+  $('lightbox').classList.remove('hidden');
+};
+$('lbClose').addEventListener('click', () => $('lightbox').classList.add('hidden'));
+$('lbPrev').addEventListener('click', () => openLightbox(lbAt - 1));
+$('lbNext').addEventListener('click', () => openLightbox(lbAt + 1));
+$('lightbox').addEventListener('click', e => { if (e.target.id === 'lightbox') $('lightbox').classList.add('hidden'); });
+document.addEventListener('keydown', e => {
+  if ($('lightbox').classList.contains('hidden')) return;
+  if (e.key === 'Escape') $('lightbox').classList.add('hidden');
+  if (e.key === 'ArrowLeft') openLightbox(lbAt - 1);
+  if (e.key === 'ArrowRight') openLightbox(lbAt + 1);
+});
 setInterval(() => { if (!$('appView').classList.contains('hidden')) renderLive(ZemoStore.get()); }, 10000);
 
 // Read-only list of the customers' ratings (newest first). Admins can read them but not change them.
