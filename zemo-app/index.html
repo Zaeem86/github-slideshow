@@ -1638,6 +1638,8 @@ button{cursor:pointer}
 .modal-btns .btn{width:100%;padding:14px 16px;font-size:15px}
 .gps-badge{position:absolute;right:14px;top:50%;transform:translateY(-50%);padding:5px 10px;border-radius:99px;font-size:11px;font-weight:900;letter-spacing:.04em}
 .gps-badge.on,.gps-pill.on{background:#1c3a30;color:#a8f0ce}
+.gps-badge.test,.gps-pill.test{background:#4a3021;color:#ffbd8e}
+.test-btn{border-style:dashed!important;color:#ffbd8e!important;font-size:13px!important}
 .gps-badge.off,.gps-pill.off{background:#3a1f22;color:#ffb4b4}
 .gps-badge::before,.gps-pill::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:currentColor;margin-right:6px;vertical-align:1px}
 .gps-badge.on::before,.gps-pill.on::before{animation:gpsPulse 1.4s infinite}
@@ -1942,6 +1944,7 @@ th{color:var(--muted);font-size:11px;text-transform:uppercase}
     <div class="modal-status hidden" id="modalStatus"></div>
     <div class="modal-btns">
       <button type="button" class="btn outline" id="modalCancel"></button>
+      <button type="button" class="btn outline test-btn hidden" id="modalTest" data-fi="Jatka ilman GPS:ää (testitila)" data-en="Continue without GPS (test mode)">Jatka ilman GPS:ää (testitila)</button>
       <button type="button" class="btn" id="modalOk"></button>
     </div>
   </div>
@@ -2377,6 +2380,7 @@ function openModal(o) {
   $('modalOk').disabled = false;
   $('modalOk').classList.remove('hidden');
   $('modalCancel').textContent = o.cancel;
+  $('modalTest').classList.add('hidden');
   setModalStatus(null);
   $('modal').classList.remove('hidden');
 }
@@ -2400,16 +2404,20 @@ $('modalOk').addEventListener('click', () => {
 
 // ---- GPS: must stay on for the whole trip ----
 let gpsWatch = null, gpsFix = null, gpsAsk = null, gpsSavedAt = 0;
-const gpsOn = () => gpsWatch !== null && gpsFix !== null;
+// TEST MODE (prototype only): where the browser blocks location (e.g. this page inside claude.ai),
+// the driver may continue without GPS to try the rest of the trip. Not in the real app.
+let gpsTest = false;
+const gpsOn = () => gpsTest || (gpsWatch !== null && gpsFix !== null);
 
 function updateGpsBadge() {
   const driving = ZemoStore.get().orders.some(o => o.status === 'transit' && o.driver === DRIVER_NAME && o.tripStarted);
   const on = gpsOn(), fi = lang === 'fi';
   [$('gpsBadge'), $('navGps')].forEach(el => {
     el.classList.toggle('hidden', !driving);
-    el.classList.toggle('on', on);
+    el.classList.toggle('on', on && !gpsTest);
+    el.classList.toggle('test', gpsTest);
     el.classList.toggle('off', !on);
-    el.textContent = on ? (fi ? 'GPS päällä' : 'GPS on') : (fi ? 'GPS pois' : 'GPS off');
+    el.textContent = gpsTest ? (fi ? 'GPS testitila' : 'GPS test mode') : on ? (fi ? 'GPS päällä' : 'GPS on') : (fi ? 'GPS pois' : 'GPS off');
   });
 }
 
@@ -2430,7 +2438,7 @@ function startGps(onFirstFix, onError) {
 }
 function stopGps() {
   if (gpsWatch !== null && navigator.geolocation) navigator.geolocation.clearWatch(gpsWatch);
-  gpsWatch = null; gpsFix = null;
+  gpsWatch = null; gpsFix = null; gpsTest = false;
   updateGpsBadge();
 }
 // Last known position on the order (every 30 s), so the transfer can be followed.
@@ -2480,8 +2488,16 @@ function requestGps() {
     setModalStatus('off', err.code === 1
       ? (fi ? 'Sijainnin käyttö on estetty. Salli sijainti selaimen asetuksista ja yritä uudelleen.' : 'Location is blocked. Allow it in the browser settings and try again.')
       : (fi ? 'Sijaintia ei saatu. Varmista, että puhelimen sijainti on päällä.' : 'No location. Make sure location is on in the phone.'));
+    $('modalTest').classList.remove('hidden');
   });
 }
+$('modalTest').addEventListener('click', () => {
+  gpsTest = true;
+  closeModal();
+  updateGpsBadge();
+  showToast(lang === 'fi' ? 'Testitila: ajo jatkuu ilman GPS:ää.' : 'Test mode: continuing without GPS.');
+  if (gpsAsk) gpsAsk(true);
+});
 
 // After the start photos: GPS on, then the trip starts and the map opens.
 window.beginDrive = async function(id) {
