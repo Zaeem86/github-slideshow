@@ -1647,6 +1647,15 @@ button{cursor:pointer}
 .trip-map{height:340px;border-radius:14px;border:1px solid var(--line);margin:12px 0 16px;background:#0c1319;z-index:1}
 .trip-map.nomap{display:none}
 .pill.blue{background:#1d2c44;color:#b9d3ff}
+/* Photo box: camera or gallery */
+.pick{position:fixed;inset:0;z-index:95;background:rgba(3,6,9,.7);display:flex;align-items:flex-end;justify-content:center}
+.pick-card{width:100%;max-width:480px;background:var(--panel);border:1px solid var(--line);border-radius:18px 18px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom));animation:pickUp .18s ease}
+@keyframes pickUp{from{transform:translateY(30px);opacity:0}to{transform:none;opacity:1}}
+.pick-title{text-align:center;font-weight:800;margin:2px 0 12px}
+.pick-btn{width:100%;display:flex;align-items:center;gap:14px;text-align:left;background:#0c1319;border:1px solid #34414d;color:var(--ink);border-radius:12px;padding:14px;margin-bottom:10px}
+.pick-btn svg{width:28px;height:28px;color:var(--orange);flex:none}
+.pick-btn b{display:block;font-size:15px}
+.pick-btn small{display:block;color:var(--muted);font-size:12px}
 /* In-app camera (opens when a photo box is tapped) */
 .cam{position:fixed;inset:0;z-index:100;background:#000}
 .cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -1937,6 +1946,14 @@ th{color:var(--muted);font-size:11px;text-transform:uppercase}
     </div>
   </div>
 </div>
+<div class="pick hidden" id="pickSheet" role="dialog" aria-modal="true" aria-labelledby="pickTitle">
+  <div class="pick-card">
+    <div class="pick-title" id="pickTitle"></div>
+    <button type="button" class="pick-btn" id="pickCamera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg><span><b data-fi="Ota kuva" data-en="Take a photo">Ota kuva</b><small data-fi="Avaa kamera" data-en="Opens the camera">Avaa kamera</small></span></button>
+    <button type="button" class="pick-btn" id="pickGallery"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg><span><b data-fi="Valitse galleriasta" data-en="Choose from gallery">Valitse galleriasta</b><small data-fi="Puhelimeen tallennetut kuvat" data-en="Photos on your phone">Puhelimeen tallennetut kuvat</small></span></button>
+    <button type="button" class="btn outline" id="pickCancel" style="width:100%;margin-top:6px" data-fi="Peruuta" data-en="Cancel">Peruuta</button>
+  </div>
+</div>
 <div class="cam hidden" id="camView" role="dialog" aria-modal="true">
   <video id="camVideo" playsinline muted autoplay></video>
   <div class="cam-guide" id="camGuide"></div>
@@ -2213,15 +2230,34 @@ function inAppCameraPossible() {
   return camGranted && window.isSecureContext && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) &&
     !(document.featurePolicy && !document.featurePolicy.allowsFeature('camera'));
 }
+// Tapping a photo box asks: take a photo with the camera, or choose one from the gallery.
+// Each choice is a tap of its own, so the phone lets it open the camera / the gallery.
+let pickSlot = null;
 document.querySelectorAll('.photo-slot').forEach(sl => sl.addEventListener('click', e => {
   if (e.target.tagName === 'INPUT') return;
-  if (!inAppCameraPossible()) {
-    sl.querySelector('input').setAttribute('capture', 'environment');   // the box's own tap opens the phone camera
-    return;
-  }
   e.preventDefault();
-  openCamera(sl);
+  pickSlot = sl;
+  $('pickTitle').textContent = sl.querySelector('.cap').textContent;
+  $('pickSheet').classList.remove('hidden');
 }));
+function closePick() { $('pickSheet').classList.add('hidden'); }
+$('pickCamera').addEventListener('click', () => {
+  const sl = pickSlot; closePick();
+  if (!sl) return;
+  if (inAppCameraPossible()) return openCamera(sl);            // camera in the app, with the guide picture
+  const inp = sl.querySelector('input');
+  inp.setAttribute('capture', 'environment');                 // the phone's own camera
+  inp.click();
+});
+$('pickGallery').addEventListener('click', () => {
+  const sl = pickSlot; closePick();
+  if (!sl) return;
+  const inp = sl.querySelector('input');
+  inp.removeAttribute('capture');                             // photos already on the phone
+  inp.click();
+});
+$('pickCancel').addEventListener('click', closePick);
+$('pickSheet').addEventListener('click', e => { if (e.target.id === 'pickSheet') closePick(); });
 
 async function openCamera(sl) {
   camSlot = sl;
