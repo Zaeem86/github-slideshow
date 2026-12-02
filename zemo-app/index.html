@@ -1697,6 +1697,20 @@ button{cursor:pointer}
 .car-pin{display:grid;place-items:center;border-radius:50%;background:#f28a45;border:3px solid #fff;box-shadow:0 2px 10px rgba(0,0,0,.45)}
 .car-pin svg{width:18px;height:18px;color:#17110d}
 .live-est{color:#ffbd8e}
+.insp{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}
+.insp h3{margin:0 0 4px;font-size:16px}
+.insp-stage{margin-top:12px}
+.insp-stage b{font-size:14px}
+.insp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.insp-ph{position:relative;padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#0c1319;aspect-ratio:4/3;cursor:zoom-in}
+.insp-ph img{width:100%;height:100%;object-fit:cover;display:block}
+.insp-ph span{position:absolute;left:0;right:0;bottom:0;background:rgba(5,9,12,.72);color:#fff;font-size:10px;font-weight:700;padding:3px 4px;text-align:center}
+.lightbox{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center}
+.lightbox img{max-width:100%;max-height:80vh;object-fit:contain}
+.lb-close{position:absolute;top:14px;right:14px;width:42px;height:42px;border-radius:50%;border:0;background:rgba(255,255,255,.15);color:#fff;font-size:18px}
+.lb-nav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:64px;border:0;background:rgba(255,255,255,.12);color:#fff;font-size:34px;border-radius:10px}
+.lb-prev{left:8px}.lb-next{right:8px}
+.lb-cap{position:absolute;bottom:calc(18px + env(safe-area-inset-bottom));left:16px;right:16px;text-align:center;color:#fff;font-size:14px;font-weight:700}
 .drv-head{display:flex;align-items:center;gap:12px}
 .rate-card{display:block;margin-top:16px;background:#0e151c;border:1px solid var(--line);border-radius:12px;padding:16px}
 .stars{display:flex;gap:6px;margin-top:10px}
@@ -2438,6 +2452,7 @@ print-color-adjust: exact;
           <div class="live-map" id="custLiveMap"></div>
           <div class="order-meta" id="liveInfo"></div>
         </div>
+        <div id="photosBox"></div>
       </div>
 
       <div class="card">
@@ -2450,6 +2465,13 @@ print-color-adjust: exact;
   </section>
 </main>
 
+<div class="lightbox hidden" id="lightbox" role="dialog" aria-modal="true" aria-label="Kuva">
+  <button type="button" class="lb-close" id="lbClose" aria-label="Sulje">✕</button>
+  <button type="button" class="lb-nav lb-prev" id="lbPrev" aria-label="Edellinen">‹</button>
+  <img id="lbImg" alt="">
+  <button type="button" class="lb-nav lb-next" id="lbNext" aria-label="Seuraava">›</button>
+  <div class="lb-cap" id="lbCap"></div>
+</div>
 <div class="toast" id="toast"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"><\/script>
@@ -2544,9 +2566,51 @@ window.trackOrder = function(id) {
   }
   if (o.status !== 'delivered') $('rateBox').innerHTML = '';
   trackedId = o.id;
+  renderPhotos(o);
   switchTab('tracking');
   updateLive();
 };
+
+// Pickup and delivery photos taken by the driver (with odometer, fuel and notes).
+const SLOT_NAMES = { odometer: ['Matkamittari', 'Odometer'], front: ['Edestä', 'Front'], right: ['Oikea kylki', 'Right side'], left: ['Vasen kylki', 'Left side'],
+  rear: ['Takaa', 'Rear'], extra1: ['Lisäkuva 1', 'Extra 1'], extra2: ['Lisäkuva 2', 'Extra 2'] };
+let lbList = [], lbAt = 0;
+function renderPhotos(o) {
+  const fi = lang === 'fi';
+  const reports = (ZemoStore.get().inspections || []).filter(l => l.jobId === o.id && l.photos && Object.keys(l.photos).length);
+  if (!reports.length) { $('photosBox').innerHTML = ''; lbList = []; return; }
+  lbList = [];
+  const stageName = st => st === 'delivery' ? (fi ? 'Luovutus perillä' : 'Delivery') : (fi ? 'Nouto' : 'Pickup');
+  const order = ['pickup', 'delivery'];
+  reports.sort((x, y) => order.indexOf(x.stage) - order.indexOf(y.stage));
+  $('photosBox').innerHTML = `<div class="insp" id="inspPhotos"><h3>${fi ? 'Tarkastuskuvat' : 'Inspection photos'}</h3>
+    <div class="order-meta">${fi ? 'Kuljettajan ottamat kuvat noudossa ja luovutuksessa. Napauta kuvaa suurentaaksesi.' : 'Photos taken by the driver at pickup and delivery. Tap a photo to enlarge.'}</div>
+    ${reports.map(l => `<div class="insp-stage" data-stage="${l.stage}">
+      <b>${stageName(l.stage)}</b>
+      <div class="order-meta">${l.at ? ZemoStore.fmtDate(l.at.slice(0, 10)) + ' ' + ZemoStore.fiClock(l.at) + ' · ' : ''}${l.odo} km · ${fi ? 'Polttoaine' : 'Fuel'} ${l.fuel}${l.notes && l.notes !== 'OK' ? ' · ' + escapeHtml(l.notes) : ''}</div>
+      <div class="insp-grid">${Object.entries(l.photos).map(([slot, src]) => {
+        const name = (SLOT_NAMES[slot] || [slot, slot])[fi ? 0 : 1];
+        lbList.push({ src, cap: `${stageName(l.stage)} · ${name}` });
+        return `<button type="button" class="insp-ph" onclick="openLightbox(${lbList.length - 1})"><img src="${src}" alt="${name}"><span>${name}</span></button>`;
+      }).join('')}</div>
+    </div>`).join('')}</div>`;
+}
+window.openLightbox = function(i) {
+  lbAt = (i + lbList.length) % lbList.length;
+  $('lbImg').src = lbList[lbAt].src;
+  $('lbCap').textContent = `${lbList[lbAt].cap} (${lbAt + 1}/${lbList.length})`;
+  $('lightbox').classList.remove('hidden');
+};
+$('lbClose').addEventListener('click', () => $('lightbox').classList.add('hidden'));
+$('lbPrev').addEventListener('click', () => openLightbox(lbAt - 1));
+$('lbNext').addEventListener('click', () => openLightbox(lbAt + 1));
+$('lightbox').addEventListener('click', e => { if (e.target.id === 'lightbox') $('lightbox').classList.add('hidden'); });
+document.addEventListener('keydown', e => {
+  if ($('lightbox').classList.contains('hidden')) return;
+  if (e.key === 'Escape') $('lightbox').classList.add('hidden');
+  if (e.key === 'ArrowLeft') openLightbox(lbAt - 1);
+  if (e.key === 'ArrowRight') openLightbox(lbAt + 1);
+});
 
 // The car on the map during the trip (refreshed every 10 seconds).
 function updateLive() {
