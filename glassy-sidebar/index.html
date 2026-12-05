@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glassy Sidebar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, polished product UI.
+   IDEA: a pane of frosted glass laid over a lit, colourful room — the sidebar only reads as glass because something lives behind it.
+   PICTURE: floating frosted sidebar over drifting coral / teal / gold light, with a glass pill that slides to the active item.
+   COLOUR and TYPE: coral #ff7a59, teal #14b8a6, gold #f5b83d over a deep ink or warm white ground. Sora.
+   LAYOUT: sidebar floats 16px from the edges, content beside it; it collapses to an icon rail, and becomes a drawer below 760px. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f6f1ea,#0f1416);--ink:light-dark(#1b1d1f,#eef2f1);--dim:light-dark(#5d6368,#9fb0ae);
+  --glass:light-dark(rgba(255,255,255,.42),rgba(22,30,33,.42));--edge:light-dark(rgba(255,255,255,.75),rgba(255,255,255,.14));
+  --pill:light-dark(rgba(255,255,255,.7),rgba(255,255,255,.12));--card:light-dark(rgba(255,255,255,.55),rgba(255,255,255,.05));
+  --coral:#ff7a59;--teal:#14b8a6;--gold:#f5b83d;--w:272px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.55 Sora,system-ui,sans-serif;overflow-x:clip}
+/* the light behind the glass */
+.blobs{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+.blobs i{position:absolute;border-radius:50%;filter:blur(60px);opacity:.75;animation:drift 18s ease-in-out infinite alternate}
+.blobs i:nth-child(1){width:420px;height:420px;left:-80px;top:-60px;background:var(--coral)}
+.blobs i:nth-child(2){width:380px;height:380px;left:120px;bottom:-120px;background:var(--teal);animation-delay:-6s}
+.blobs i:nth-child(3){width:300px;height:300px;right:8%;top:18%;background:var(--gold);opacity:.5;animation-delay:-12s}
+@keyframes drift{to{transform:translate(60px,40px) scale(1.12)}}
+/* sidebar */
+.side{position:fixed;z-index:3;top:16px;bottom:16px;left:16px;width:var(--w);display:flex;flex-direction:column;padding:18px 14px;border-radius:24px;
+  background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6);
+  border:1px solid var(--edge);box-shadow:0 20px 50px -20px rgba(0,0,0,.35),inset 0 1px 0 var(--edge);transition:width .35s cubic-bezier(.3,.8,.3,1),transform .35s}
+.mini .side{--w:84px}
+.brand{display:flex;align-items:center;gap:12px;padding:4px 8px 18px;white-space:nowrap}
+.logo{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-weight:700;color:#fff;background:linear-gradient(135deg,var(--coral),var(--gold))}
+.brand b{font-size:18px}
+.lbl{transition:opacity .2s}
+.mini .lbl{opacity:0;pointer-events:none}
+.sec{margin:14px 12px 6px;font-size:13px;color:var(--dim);white-space:nowrap}
+.mini .sec{opacity:0}
+nav{position:relative;display:flex;flex-direction:column;gap:2px}
+.pill{position:absolute;left:0;right:0;top:0;height:48px;border-radius:14px;background:var(--pill);border:1px solid var(--edge);box-shadow:0 6px 16px -8px rgba(0,0,0,.3);transition:transform .35s cubic-bezier(.3,.8,.3,1)}
+.item{position:relative;display:flex;align-items:center;gap:14px;height:48px;padding:0 14px;border-radius:14px;color:var(--ink);text-decoration:none;white-space:nowrap;font-size:15px}
+.item svg{flex:none;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:.8}
+.item[aria-current=page]{font-weight:600}.item[aria-current=page] svg{opacity:1;stroke:var(--coral)}
+.item:hover:not([aria-current]){background:light-dark(rgba(255,255,255,.3),rgba(255,255,255,.05))}
+.item:focus-visible,.btn:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.badge{margin-left:auto;min-width:24px;height:22px;padding:0 7px;border-radius:11px;font-size:12px;font-weight:600;display:grid;place-items:center;color:#fff;background:var(--coral)}
+.mini .badge{position:absolute;left:36px;top:6px;min-width:18px;height:18px;padding:0 5px;font-size:11px}
+.tip{position:absolute;left:calc(100% + 14px);top:50%;transform:translateY(-50%);padding:6px 10px;border-radius:8px;font-size:13px;background:var(--ink);color:var(--bg);opacity:0;pointer-events:none;transition:opacity .15s;white-space:nowrap}
+.mini .item:hover .tip,.mini .item:focus-visible .tip{opacity:1}
+.grow{flex:1}
+.me{display:flex;align-items:center;gap:12px;padding:10px;margin-top:10px;border-radius:16px;background:var(--card);border:1px solid var(--edge);white-space:nowrap}
+.av{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;background:linear-gradient(135deg,var(--teal),#0e7490)}
+.me small{display:block;color:var(--dim);font-size:13px}
+.mini .me{padding:10px 12px;background:none;border-color:transparent}
+.btn{all:unset;box-sizing:border-box;cursor:pointer;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:var(--ink);background:var(--pill);border:1px solid var(--edge)}
+.btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;transition:transform .3s}
+.fold{position:absolute;right:-16px;top:30px;width:32px;height:32px;border-radius:50%;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.fold svg{width:16px;height:16px}
+.mini .fold svg{transform:rotate(180deg)}
+.burger{display:none;position:fixed;z-index:2;top:16px;left:16px}
+.scrim{display:none}
+/* content */
+main{position:relative;z-index:1;margin-left:calc(var(--w) + 32px);padding:28px max(4vw,16px) 48px 8px;transition:margin .35s cubic-bezier(.3,.8,.3,1)}
+.mini main{margin-left:116px}
+h1{margin:6px 0 4px;font-size:clamp(32px,4vw,44px);line-height:1.05;text-wrap:balance}
+.lead{margin:0 0 24px;color:var(--dim);max-width:60ch}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:16px}
+.card{padding:20px;border-radius:20px;background:var(--card);border:1px solid var(--edge);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.card h2{margin:0 0 6px;font-size:16px}
+.card p{margin:0;color:var(--dim);font-size:15px}
+.big{font-size:32px;font-weight:700;margin:4px 0 2px}
+.sample{margin-top:20px;font-size:13px;color:var(--dim)}
+@media(max-width:760px){
+  .side{--w:min(290px,84vw);transform:translateX(calc(-100% - 24px))}
+  .mini .side{--w:min(290px,84vw)}.mini .lbl,.mini .sec{opacity:1}.mini .badge{position:static}
+  .open .side{transform:none}
+  .fold{display:none}.burger{display:grid}
+  .scrim{display:block;position:fixed;inset:0;z-index:2;background:rgba(0,0,0,.3);opacity:0;pointer-events:none;transition:opacity .3s}
+  .open .scrim{opacity:1;pointer-events:auto}
+  main,.mini main{margin-left:0;padding:80px 16px 40px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="blobs" aria-hidden="true"><i></i><i></i><i></i></div>
+
+<button class="btn burger" id="burger" aria-label="Open menu" aria-expanded="false" aria-controls="side">
+  <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+</button>
+<div class="scrim" id="scrim"></div>
+
+<aside class="side" id="side" aria-label="Main">
+  <div class="brand"><span class="logo">L</span><b class="lbl">Lumen</b></div>
+  <button class="btn fold" id="fold" aria-label="Collapse sidebar" aria-pressed="false">
+    <svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>
+  </button>
+  <div class="sec">Workspace</div>
+  <nav id="nav"><span class="pill" id="pill" aria-hidden="true"></span></nav>
+  <div class="grow"></div>
+  <div class="me"><span class="av">AM</span><span class="lbl">Alex Morgan<small>Pro plan</small></span></div>
+</aside>
+
+<main>
+  <h1 id="title">Home</h1>
+  <p class="lead" id="lead"></p>
+  <div class="grid" id="cards"></div>
+  <p class="sample">Sample content, to give the glass something to sit over.</p>
+</main>
+
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const I = {
+    home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+    inbox: '<path d="M3 13l3-8h12l3 8v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M3 13h5l1 3h6l1-3h5"/>',
+    cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+    folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+    gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'
+  };
+  const pages = [
+    { id: 'home', name: 'Home', icon: 'home', lead: 'Good evening. Here is where things stand today.',
+      cards: [['Open tasks', '12', '3 due today'], ['Focus time', '4h 20m', 'Up 40 min on last week'], ['Messages', '5', 'From 3 people']] },
+    { id: 'inbox', name: 'Inbox', icon: 'inbox', badge: 5, lead: 'Five unread threads, newest first.',
+      cards: [['Design review', 'Sara', 'Can we try the glass at 40% opacity?'], ['Invoice #2041', 'Billing', 'Paid — receipt attached'], ['Standup notes', 'Omar', 'Moved the demo to Thursday']] },
+    { id: 'calendar', name: 'Calendar', icon: 'cal', lead: 'Three things on the calendar today.',
+      cards: [['10:00', 'Standup', '15 min · Team room'], ['13:30', 'Design review', '45 min · Video call'], ['17:00', 'Gym', '1 h']] },
+    { id: 'reports', name: 'Reports', icon: 'chart', lead: 'Weekly numbers, updated every Monday.',
+      cards: [['Visitors', '18.4k', 'Up 12% on last week'], ['Sign-ups', '642', 'Up 4%'], ['Churn', '1.8%', 'Down 0.3 points']] },
+    { id: 'files', name: 'Files', icon: 'folder', lead: 'Recently opened files.',
+      cards: [['Brand kit.fig', '24 MB', 'Edited 2 h ago'], ['Q4 plan.pdf', '1.2 MB', 'Edited yesterday'], ['Logo final.svg', '18 KB', 'Edited Monday']] },
+    { id: 'settings', name: 'Settings', icon: 'gear', lead: 'Account, notifications and appearance.',
+      cards: [['Profile', 'Alex', 'Name, photo, email'], ['Notifications', 'On', 'Email and push'], ['Appearance', 'Auto', 'Follows your system']] }
+  ];
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const nav = $('nav'), pill = $('pill'), body = document.body;
+
+  nav.insertAdjacentHTML('beforeend', pages.map(p => `
+    <a class="item" href="#${p.id}" data-id="${p.id}">
+      <svg viewBox="0 0 24 24" aria-hidden="true">${I[p.icon]}</svg>
+      <span class="lbl">${esc(p.name)}</span>${p.badge ? `<span class="badge" aria-label="${p.badge} unread">${p.badge}</span>` : ''}
+      <span class="tip" aria-hidden="true">${esc(p.name)}</span>
+    </a>`).join(''));
+
+  function show() {
+    const id = location.hash.slice(1), p = pages.find(x => x.id === id) || pages[0];
+    nav.querySelectorAll('.item').forEach(a => a.dataset.id === p.id ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+    $('title').textContent = p.name; $('lead').textContent = p.lead;
+    $('cards').innerHTML = p.cards.map(c => `<div class="card"><h2>${esc(c[0])}</h2><div class="big">${esc(c[1])}</div><p>${esc(c[2])}</p></div>`).join('');
+    movePill();
+    setOpen(false);
+  }
+  function movePill() {
+    const a = nav.querySelector('[aria-current]');
+    if (a) pill.style.transform = `translateY(${a.offsetTop}px)`;
+  }
+  addEventListener('hashchange', show);
+  addEventListener('resize', movePill);
+
+  // collapse to an icon rail, remembered between visits
+  const fold = $('fold');
+  function setMini(v) {
+    body.classList.toggle('mini', v);
+    fold.setAttribute('aria-pressed', v);
+    fold.setAttribute('aria-label', v ? 'Expand sidebar' : 'Collapse sidebar');
+    try { localStorage.setItem('glass-mini', v ? '1' : '0'); } catch (_) {}
+  }
+  fold.addEventListener('click', () => setMini(!body.classList.contains('mini')));
+  try { setMini(localStorage.getItem('glass-mini') === '1'); } catch (_) {}
+  document.addEventListener('keydown', e => {
+    if (e.key === '[' && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) setMini(!body.classList.contains('mini'));
+    if (e.key === 'Escape') setOpen(false);
+  });
+
+  // drawer on phones
+  const burger = $('burger');
+  function setOpen(v) {
+    body.classList.toggle('open', v);
+    burger.setAttribute('aria-expanded', v);
+    if (v) nav.querySelector('[aria-current]')?.focus();
+  }
+  burger.addEventListener('click', () => setOpen(true));
+  $('scrim').addEventListener('click', () => setOpen(false));
+
+  show();
+}
+</script>
+</body>
+</html>
