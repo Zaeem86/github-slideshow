@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Liquid Glass Sidebar</title>
+<title>Liquid Glass Sidebar v5</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;800&display=swap" rel="stylesheet">
 <style>
@@ -38,6 +38,7 @@ body{margin:0;min-height:100vh;color:var(--ink);font:16px/1.55 Manrope,system-ui
 .top{display:flex;align-items:center;gap:12px;padding:0 0 16px 6px}
 .logo{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(160deg,#fff,#ffd2bf);color:var(--accent);font-weight:800;box-shadow:0 4px 12px -4px rgba(0,0,0,.3)}
 .top b{font-size:18px;font-weight:800}
+.ver{font-size:12px;font-weight:800;padding:2px 7px;border-radius:8px;color:#fff;background:var(--accent)}
 .pin{all:unset;margin-left:auto;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;cursor:pointer;color:var(--ink)}
 .pin svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .pin[aria-pressed=true]{background:var(--drop)}
@@ -109,7 +110,7 @@ a.card:hover{border-color:var(--accent)}
 
 <aside class="side" id="side" aria-label="Main">
   <div class="inner">
-    <div class="top"><span class="logo">T</span><b class="lbl">Tidewater</b>
+    <div class="top"><span class="logo">T</span><b class="lbl">Tidewater</b><span class="ver lbl">v5</span>
       <button class="pin lbl" id="pin" aria-pressed="true" aria-label="Keep sidebar open">
         <svg viewBox="0 0 24 24"><path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7"/></svg></button></div>
     <label class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
