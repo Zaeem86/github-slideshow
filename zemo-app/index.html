@@ -3821,10 +3821,11 @@ th{color:var(--muted);font-size:11px;text-transform:uppercase}
 /* Bottom navigation (after login) */
 .bottom-nav{position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));z-index:30;transform:translateX(-50%);height:66px;width:min(440px,calc(100vw - 24px))}
 /* Notch Dock: the active icon lifts out of the bar into a floating bubble; the bar's top edge dips into a notch under it */
-.notch-glass{position:absolute;inset:0;background:rgba(19,27,35,.9);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.notch-glass{position:absolute;inset:0;background:linear-gradient(180deg,rgba(52,68,84,.96),rgba(31,43,54,.96));-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4)}
+.bottom-nav{filter:drop-shadow(0 10px 22px rgba(0,0,0,.55))}
 .notch-line{position:absolute;inset:0;overflow:visible;pointer-events:none}
-.notch-line path{fill:none;stroke:rgba(255,255,255,.14);stroke-width:1}
-.bottom-nav button{position:absolute;top:0;height:100%;display:grid;place-items:center;background:none;border:0;padding:0;color:var(--muted);z-index:2;border-radius:16px}
+.notch-line path{fill:none;stroke:rgba(242,138,69,.75);stroke-width:1.6}
+.bottom-nav button{position:absolute;top:0;height:100%;display:grid;place-items:center;background:none;border:0;padding:0;color:#d5dee6;z-index:2;border-radius:16px}
 .bottom-nav button:focus-visible{outline:2px solid var(--orange);outline-offset:-6px}
 .bottom-nav button .nd-ico{display:grid;place-items:center;transition:opacity .25s,transform .25s}
 .bottom-nav button svg{width:21px;height:21px}
@@ -3832,16 +3833,18 @@ th{color:var(--muted);font-size:11px;text-transform:uppercase}
 .bottom-nav button > span[data-fi]{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .notch-bubble{position:absolute;left:0;top:-29px;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;z-index:3;pointer-events:none;
   background:radial-gradient(circle at 32% 28%,#ffb07a,#f28a45 55%,#e0691d);color:#17110d;border:1px solid rgba(255,255,255,.45);
-  box-shadow:0 10px 22px rgba(242,138,69,.38),inset 0 -6px 12px rgba(0,0,0,.12),inset 0 4px 10px rgba(255,255,255,.35)}
+  box-shadow:0 0 0 4px rgba(242,138,69,.18),0 10px 24px rgba(242,138,69,.55),inset 0 -6px 12px rgba(0,0,0,.12),inset 0 4px 10px rgba(255,255,255,.35)}
 .notch-bubble span{grid-area:1/1;display:grid;place-items:center}
 .notch-bubble svg{width:22px;height:22px}
 .notch-bubble .nd-in{animation:ndIn .42s cubic-bezier(.3,1.6,.5,1) both}
 .notch-bubble .nd-out{animation:ndOut .2s ease forwards}
 @keyframes ndIn{from{opacity:0;transform:translateY(10px) scale(.3)}to{opacity:1;transform:none}}
 @keyframes ndOut{to{opacity:0;transform:scale(.3)}}
-.home-line{position:absolute;left:50%;bottom:5px;width:40px;height:4px;margin-left:-20px;border-radius:4px;background:rgba(255,255,255,.22);pointer-events:none}
-:root[data-theme="light"] .notch-glass{background:rgba(255,255,255,.9);box-shadow:0 10px 30px rgba(20,30,40,.16)}
-:root[data-theme="light"] .notch-line path{stroke:rgba(18,26,34,.12)}
+.home-line{position:absolute;left:50%;bottom:5px;width:40px;height:4px;margin-left:-20px;border-radius:4px;background:rgba(255,255,255,.35);pointer-events:none}
+:root[data-theme="light"] .notch-glass{background:linear-gradient(180deg,rgba(255,255,255,.98),rgba(240,244,248,.98))}
+:root[data-theme="light"] .bottom-nav{filter:drop-shadow(0 10px 20px rgba(20,30,40,.22))}
+:root[data-theme="light"] .bottom-nav button{color:#44525e}
+:root[data-theme="light"] .notch-line path{stroke:rgba(226,112,40,.8)}
 :root[data-theme="light"] .home-line{background:rgba(18,26,34,.18)}
 @media (prefers-reduced-motion:reduce){.notch-bubble .nd-in,.notch-bubble .nd-out{animation:none}.bottom-nav button .nd-ico{transition:none}}
 /* Job whose date is near (see SOON_DAYS) */

@@ -32,12 +32,12 @@ export function NotchDock({ tabs, active, label = "Kuljettaja" }: { tabs: DockTa
   const cxOf = (i: number) => M + slot * (i + 0.5);
   const at = Math.max(0, active);
 
-  const cx = useSpring(cxOf(at), { stiffness: 300, damping: 28 });
+  // The spring runs over the tab position (0, 1, 2 …); pixels come from the bar width,
+  // so a new width (first measure, phone rotated) never leaves the notch in the wrong place.
+  const pos = useSpring(at, { stiffness: 300, damping: 28, restDelta: 0.0005, restSpeed: 0.005 });
   const width = useMotionValue(W);
-  // a new tab: the notch slides there with the spring
-  useEffect(() => { cx.set(cxOf(at)); }, [at]); // eslint-disable-line react-hooks/exhaustive-deps
-  // a new bar width (first measure, phone rotated): everything moves at once, before the page paints
-  useLayoutEffect(() => { width.set(W); cx.jump(cxOf(at)); }, [W]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { pos.set(at); }, [at, pos]);
+  const cx = useTransform([pos, width], ([p, w]: number[]) => M + ((w - M * 2) / tabs.length) * (p + 0.5));
 
   // the bar is as wide as the screen allows (max 440 px); measured before the first paint
   useLayoutEffect(() => {
@@ -52,6 +52,8 @@ export function NotchDock({ tabs, active, label = "Kuljettaja" }: { tabs: DockTa
   const d = useTransform([cx, width], ([c, w]: number[]) => barPath(c, w));
   const clip = useTransform(d, p => `path("${p}")`);
   const bubbleX = useTransform(cx, c => c - BUBBLE / 2);
+  // after the transforms above have subscribed, so they always see the new width
+  useLayoutEffect(() => { width.set(W); }, [W, width]);
 
   const onKey = (e: React.KeyboardEvent) => {
     const step = ({ ArrowRight: 1, ArrowLeft: -1 } as Record<string, number>)[e.key];

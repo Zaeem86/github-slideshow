@@ -160,19 +160,20 @@ html:has(.drv), body:has(.drv) { background: #0b1015; }
 
 /* bottom navigation: Notch Dock – the active icon lifts out into a floating bubble, the bar's top edge dips into a notch under it */
 .drv .bottom-nav { position: fixed; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 30; transform: translateX(-50%); height: 66px; width: min(440px, calc(100vw - 24px)); }
-.drv .notch-glass { position: absolute; inset: 0; background: rgba(19,27,35,.9); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+.drv .notch-glass { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(52,68,84,.96), rgba(31,43,54,.96)); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); }
+.drv .bottom-nav { filter: drop-shadow(0 10px 22px rgba(0,0,0,.55)); }
 .drv .notch-line { position: absolute; inset: 0; overflow: visible; pointer-events: none; }
-.drv .notch-line path { fill: none; stroke: rgba(255,255,255,.14); stroke-width: 1; }
-.drv .notch-tab { position: absolute; top: 0; height: 100%; display: grid; place-items: center; color: var(--muted); z-index: 2; border-radius: 16px; text-decoration: none; }
+.drv .notch-line path { fill: none; stroke: rgba(242,138,69,.75); stroke-width: 1.6; }
+.drv .notch-tab { position: absolute; top: 0; height: 100%; display: grid; place-items: center; color: #d5dee6; z-index: 2; border-radius: 16px; text-decoration: none; }
 .drv .notch-tab:focus-visible { outline: 2px solid var(--orange); outline-offset: -6px; }
 .drv .notch-ico { display: grid; place-items: center; }
 .drv .notch-tab svg { width: 21px; height: 21px; }
 .drv .notch-bubble { position: absolute; left: 0; top: -29px; border-radius: 50%; display: grid; place-items: center; z-index: 3; pointer-events: none;
   background: radial-gradient(circle at 32% 28%, #ffb07a, #f28a45 55%, #e0691d); color: #17110d; border: 1px solid rgba(255,255,255,.45);
-  box-shadow: 0 10px 22px rgba(242,138,69,.38), inset 0 -6px 12px rgba(0,0,0,.12), inset 0 4px 10px rgba(255,255,255,.35); }
+  box-shadow: 0 0 0 4px rgba(242,138,69,.18), 0 10px 24px rgba(242,138,69,.55), inset 0 -6px 12px rgba(0,0,0,.12), inset 0 4px 10px rgba(255,255,255,.35); }
 .drv .notch-bubble span { grid-area: 1 / 1; display: grid; place-items: center; }
 .drv .notch-bubble svg { width: 22px; height: 22px; }
-.drv .home-line { position: absolute; left: 50%; bottom: 5px; width: 40px; height: 4px; margin-left: -20px; border-radius: 4px; background: rgba(255,255,255,.22); pointer-events: none; }
+.drv .home-line { position: absolute; left: 50%; bottom: 5px; width: 40px; height: 4px; margin-left: -20px; border-radius: 4px; background: rgba(255,255,255,.35); pointer-events: none; }
 
 @media (max-width: 820px) { .drv .grid { grid-template-columns: 1fr; } .drv .statgrid { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 540px) { .drv .fields { grid-template-columns: 1fr; } .drv .statgrid { grid-template-columns: 1fr; } }
