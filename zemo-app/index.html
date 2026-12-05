@@ -259,6 +259,184 @@ iframe.page.active{display:block}
 })();
 </script>
 
+<script type="text/plain" id="theme-js">
+(function () {
+  /* Theme Switch: a liquid knob that stretches with its speed as it slides between moon (Lunar, dark) and sun (Solar, light).
+     One choice for every page (saved on this device); pages that were never switched keep their own look. */
+  var W = 232, H = 84, K = 66, PAD = 9, SPAN = W - K - PAD * 2;
+  var STARS = [[30, 26, 2], [52, 54, 1.6], [70, 22, 1.4], [92, 44, 2.2], [40, 62, 1.2], [110, 30, 1.4]];
+  var root = document.documentElement;
+  var isMain = !!document.getElementById('themeBtn');               // the main page (light by default)
+  var isStart = !!document.getElementById('splashScreen');         // driver swipe + login
+  var saved = null;
+  try { saved = localStorage.getItem('zemoTheme'); } catch (e) {}
+  var lunar = saved ? saved === 'dark' : !isMain;                    // never switched: keep the page's own look
+  function apply(dark) { root.dataset.theme = dark ? 'dark' : 'light'; }
+  apply(lunar);
+
+  var css = document.createElement('style');
+  css.textContent = [
+    /* the switch */
+    '.zt-dock{display:inline-flex;align-items:center;flex:none;position:relative}',
+    '.zt-rig{position:relative;width:calc(232px*var(--zt));height:calc(84px*var(--zt))}',
+    '.zt-scale{position:absolute;left:0;top:0;transform:scale(var(--zt));transform-origin:0 0}',
+    '.zt-theme{position:relative;display:block;padding:0;border:1px solid rgba(255,255,255,.22);border-radius:999px;overflow:hidden;cursor:pointer;background:#0c1222;',
+    ' box-shadow:inset 0 2px 10px rgba(0,0,0,.45),0 6px 18px rgba(0,0,0,.25);-webkit-tap-highlight-color:transparent}',
+    '.zt-theme:focus-visible{outline:4px solid #f28a45;outline-offset:4px}',
+    '.zt-sky{position:absolute;inset:0;pointer-events:none}',
+    '.zt-night{background:radial-gradient(circle at 78% 30%,#2b3a74 0%,transparent 55%),linear-gradient(135deg,#070b1d,#18204a 60%,#261c45)}',
+    '.zt-day{background:radial-gradient(circle at 22% 30%,#fff8d6 0%,transparent 55%),linear-gradient(135deg,#8fd0ff,#c6e8ff 55%,#ffe7a3)}',
+    '.zt-stars{position:absolute;inset:0;pointer-events:none}',
+    '.zt-stars i{position:absolute;border-radius:50%;background:#fff;box-shadow:0 0 6px rgba(255,255,255,.9);animation:ztTw 2.4s ease-in-out infinite}',
+    '@keyframes ztTw{0%,100%{opacity:.35;transform:scale(.8)}50%{opacity:1;transform:scale(1.15)}}',
+    '.zt-word{position:absolute;top:50%;transform:translateY(-50%);font:800 21px/1 Inter,system-ui,-apple-system,Arial,sans-serif;letter-spacing:.06em;color:#dfe5ff;pointer-events:none}',
+    '.zt-word.gold{color:#8a5300}',
+    '.zt-knob{position:absolute;top:0;border-radius:999px;display:grid;place-items:center;pointer-events:none;will-change:transform,width,height}',
+    '.zt-knob .zt-kn,.zt-knob .zt-kd{position:absolute;inset:0;border-radius:inherit}',
+    '.zt-kn{background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.32),rgba(255,255,255,.08) 60%),#2a3566;border:1px solid rgba(255,255,255,.35);box-shadow:0 6px 16px rgba(0,0,0,.45),inset 0 -6px 12px rgba(0,0,0,.25)}',
+    '.zt-kd{background:radial-gradient(circle at 35% 30%,#ffffff,#fff4d8 70%);border:1px solid rgba(255,255,255,.9);box-shadow:0 6px 16px rgba(196,128,0,.35),inset 0 -6px 12px rgba(240,170,40,.18)}',
+    '.zt-knob svg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}',
+    '.zt-title{position:absolute;right:0;top:calc(100% + 6px);white-space:nowrap;padding:5px 10px;border-radius:8px;font:800 12px/1.2 Inter,system-ui,Arial,sans-serif;letter-spacing:.04em;',
+    ' background:rgba(12,18,34,.92);color:#e9edff;opacity:0;transform:translateY(-4px);transition:opacity .25s,transform .25s;pointer-events:none;z-index:70}',
+    '.zt-title.show{opacity:1;transform:none}',
+    ':root[data-theme="light"] .zt-title{background:#ffffff;color:#7a4b00;box-shadow:0 4px 14px rgba(0,0,0,.15)}',
+    '.zt-row{display:flex;justify-content:flex-end;padding:10px 16px 0}',
+    '.zt-float{position:fixed;top:calc(14px + env(safe-area-inset-top));right:14px;z-index:50}',
+    '@media (prefers-reduced-motion:reduce){.zt-stars i{animation:none}}'
+  ].concat(isMain ? [] : [                                           // the main page has its own light and dark colours
+    /* Solar (light) look for the dark pages */
+    ':root[data-theme="light"]{--bg:#f3f5f8;--panel:#ffffff;--panel2:#f6f8fa;--line:#dde3ea;--ink:#121a22;--muted:#5b6b79;--green:#1e9e6a;--blue:#2f6fd6;--red:#d64545;--teal:#14907f;--orange-glow:rgba(242,138,69,.35)}',
+    ':root[data-theme="light"] body{background:var(--bg)}',
+    ':root[data-theme="light"] .top,:root[data-theme="light"] .bottom-nav{background:#ffffff}',
+    ':root[data-theme="light"] .nav button{background:#ffffff;color:#3d4c59}',
+    ':root[data-theme="light"] .nav button.active{background:var(--orange);color:#17110d}',
+    ':root[data-theme="light"] .ghost:hover,:root[data-theme="light"] .lang:hover{border-color:#aab6c2}',
+    ':root[data-theme="light"] .field label{color:#44525e}',
+    ':root[data-theme="light"] .field input,:root[data-theme="light"] .field select,:root[data-theme="light"] .field textarea,:root[data-theme="light"] .res-input,:root[data-theme="light"] .dest-opt,:root[data-theme="light"] .pick-btn{background:#ffffff;border-color:#cfd8e1}',
+    ':root[data-theme="light"] .dest-opt:has(input:checked){background:#fff3ea}',
+    ':root[data-theme="light"] .pricebox,:root[data-theme="light"] .nav-box{background:linear-gradient(145deg,#ffffff,#f1f4f7);border-color:#d5dde5}',
+    ':root[data-theme="light"] .driver-card,:root[data-theme="light"] .rate-card,:root[data-theme="light"] .trip-box,:root[data-theme="light"] .check-item,:root[data-theme="light"] .rating-item,:root[data-theme="light"] .trip-card,:root[data-theme="light"] .contact-btns a:not(.call){background:#f6f8fa}',
+    ':root[data-theme="light"] .live-map,:root[data-theme="light"] .trip-map,:root[data-theme="light"] .insp-ph{background:#e7edf2}',
+    ':root[data-theme="light"] .photo-slot{background:#f6f8fa;border-color:#b9c5d0;color:#44525e}',
+    ':root[data-theme="light"] .photo-slot svg{color:#33414d}',
+    ':root[data-theme="light"] .pill{background:#e9eef3;color:#3d4c59}',
+    ':root[data-theme="light"] .pill.dest{background:#e9eef3;color:#2a3843}',
+    ':root[data-theme="light"] .pill.dest-dealer{background:#fbf1d6;color:#7a5a00}',
+    ':root[data-theme="light"] .pill.orange,:root[data-theme="light"] .gps-badge.test,:root[data-theme="light"] .gps-pill.test,:root[data-theme="light"] .modal-icon.warn{background:#fde9dc;color:#a24b12}',
+    ':root[data-theme="light"] .pill.blue,:root[data-theme="light"] .user-pill{background:#e3edff;color:#2457b3}',
+    ':root[data-theme="light"] .pill.green,:root[data-theme="light"] .modal-status.on,:root[data-theme="light"] .gps-badge.on,:root[data-theme="light"] .gps-pill.on,:root[data-theme="light"] .badge,:root[data-theme="light"] .modal-icon{background:#ddf4ea;color:#146b48}',
+    ':root[data-theme="light"] .pill.red,:root[data-theme="light"] .admin-badge,:root[data-theme="light"] .modal-status.off,:root[data-theme="light"] .gps-badge.off,:root[data-theme="light"] .gps-pill.off{background:#fde3e3;color:#a32626}',
+    ':root[data-theme="light"] .modal-status.wait{background:#e9eef3;color:#3d4c59}',
+    ':root[data-theme="light"] .live-est,:root[data-theme="light"] .test-btn{color:#b85a1c!important}',
+    ':root[data-theme="light"] .star,:root[data-theme="light"] .r-star{color:#c9d2da}',
+    ':root[data-theme="light"] .star.on,:root[data-theme="light"] .r-star.on,:root[data-theme="light"] .rating-avg{color:#e0a100}',
+    ':root[data-theme="light"] .avatar{background:#e9eef3}',
+    ':root[data-theme="light"] .toast{background:#e3f6ed;border-color:#8fd3b2;color:#11563a}',
+    ':root[data-theme="light"] .modal,:root[data-theme="light"] .pick{background:rgba(20,30,40,.45)}',
+    /* driver swipe + login */
+    ':root[data-theme="light"] .splash-screen{background:radial-gradient(circle at 50% 42%,rgba(242,138,69,.18) 0%,transparent 55%),radial-gradient(ellipse at 80% 15%,#ffffff 0%,#e9eef3 70%)}',
+    ':root[data-theme="light"] .login-screen{background:radial-gradient(circle at 50% 18%,rgba(242,138,69,.14) 0%,#eef2f6 60%)}',
+    ':root[data-theme="light"] .zemo-wordmark{color:#121a22}',
+    ':root[data-theme="light"] .swipe-track{background:linear-gradient(90deg,rgba(242,138,69,.18),#ffffff);box-shadow:0 0 24px rgba(242,138,69,.18),inset 0 0 10px rgba(0,0,0,.08)}',
+    ':root[data-theme="light"] .clean-input{background:#ffffff;border-color:#cfd8e1;color:#121a22}',
+    ':root[data-theme="light"] .clean-input::placeholder{color:#6b7a87}',
+    ':root[data-theme="light"] .clean-input:focus{background:#ffffff}',
+    ':root[data-theme="light"] .forgot-link{color:#0f8a7b}',
+    ':root[data-theme="light"] .z-logo{border-radius:28px}'
+  ]).join('\n');
+  document.head.appendChild(css);
+
+  /* build the switch */
+  var NS = 'http://www.w3.org/2000/svg';
+  function el(tag, cls, parent) { var e = document.createElement(tag); if (cls) e.className = cls; if (parent) parent.appendChild(e); return e; }
+  var dock = el('div', 'zt-dock');
+  var rig = el('div', 'zt-rig', dock);
+  var scaleBox = el('div', 'zt-scale', rig);
+  var btn = el('button', 'zt-theme', scaleBox);
+  btn.type = 'button'; btn.style.width = W + 'px'; btn.style.height = H + 'px';
+  btn.setAttribute('role', 'switch'); btn.setAttribute('aria-label', 'Tumma teema / Dark theme');
+  var night = el('span', 'zt-sky zt-night', btn), day = el('span', 'zt-sky zt-day', btn);
+  var stars = el('span', 'zt-stars', btn); stars.setAttribute('aria-hidden', 'true');
+  STARS.forEach(function (s, i) { var d = el('i', '', stars); d.style.cssText = 'left:' + s[0] + 'px;top:' + s[1] + 'px;width:' + s[2] * 2 + 'px;height:' + s[2] * 2 + 'px;animation-delay:' + i * 0.4 + 's'; });
+  var wN = el('b', 'zt-word', btn); wN.textContent = 'Lunar'; wN.style.left = '34px';
+  var wD = el('b', 'zt-word gold', btn); wD.textContent = 'Solar'; wD.style.right = '30px';
+  var knob = el('span', 'zt-knob', btn); knob.style.left = PAD + 'px';
+  var kn = el('span', 'zt-kn', knob), kd = el('span', 'zt-kd', knob);
+  knob.insertAdjacentHTML('beforeend',
+    '<svg class="zt-moon" viewBox="0 0 40 40" width="36" height="36" aria-hidden="true"><defs><mask id="zt-crescent"><rect width="40" height="40" fill="#fff"/><circle cx="27" cy="15" r="11" fill="#000"/></mask></defs>' +
+    '<circle cx="20" cy="20" r="13" fill="#f3efe2" mask="url(#zt-crescent)"/></svg>' +
+    '<svg class="zt-sun" viewBox="0 0 40 40" width="40" height="40" aria-hidden="true"><g stroke="#ffc53d" stroke-width="2.4" stroke-linecap="round">' +
+    [0, 1, 2, 3, 4, 5, 6, 7].map(function (i) { return '<line x1="20" y1="3.5" x2="20" y2="8" transform="rotate(' + i * 45 + ' 20 20)"/>'; }).join('') +
+    '</g><circle cx="20" cy="20" r="8.5" fill="url(#zt-sunfill)"/><defs><radialGradient id="zt-sunfill" cx=".38" cy=".35"><stop offset="0" stop-color="#fff3b8"/><stop offset=".55" stop-color="#ffc53d"/><stop offset="1" stop-color="#f08c00"/></radialGradient></defs></svg>');
+  var moon = knob.querySelector('.zt-moon'), sun = knob.querySelector('.zt-sun');
+  var title = el('div', 'zt-title', dock); title.setAttribute('aria-hidden', 'true');
+
+  /* spring (stiffness 210, damping 22) with velocity-driven stretch: faster = longer, flatter knob */
+  var x = lunar ? SPAN : 0, v = 0, target = x, raf = 0, last = 0;
+  var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function draw() {
+    var s = Math.min(Math.abs(v) / 45, 24);
+    var n = Math.max(0, Math.min(1, x / SPAN)), d = 1 - n;
+    var kw = K + s, kh = K - s * 0.28;
+    knob.style.width = kw + 'px'; knob.style.height = kh + 'px';
+    knob.style.top = (H - kh) / 2 - 1 + 'px';
+    knob.style.transform = 'translateX(' + (x - (v > 0 ? s : 0)) + 'px)';
+    night.style.opacity = stars.style.opacity = wN.style.opacity = kn.style.opacity = moon.style.opacity = n;
+    day.style.opacity = wD.style.opacity = kd.style.opacity = sun.style.opacity = d;
+    moon.style.transform = 'translate(-50%,-50%) rotate(' + d * -135 + 'deg)';
+  }
+  function step(t) {
+    var dt = Math.min(0.032, (t - (last || t)) / 1000) || 0.016; last = t;
+    for (var i = 0; i < 4; i++) { var h = dt / 4; v += (-210 * (x - target) - 22 * v) * h; x += v * h; }
+    if (Math.abs(x - target) < 0.05 && Math.abs(v) < 2) { x = target; v = 0; draw(); raf = 0; last = 0; return; }
+    draw(); raf = requestAnimationFrame(step);
+  }
+  function go(dark, animateIt) {
+    lunar = dark; target = dark ? SPAN : 0;
+    btn.setAttribute('aria-checked', String(dark));
+    apply(dark);
+    if (!animateIt || still) { x = target; v = 0; draw(); return; }
+    if (!raf) raf = requestAnimationFrame(step);
+  }
+  var hideT = 0;
+  btn.addEventListener('click', function () {
+    go(!lunar, true);
+    try { localStorage.setItem('zemoTheme', lunar ? 'dark' : 'light'); } catch (e) {}
+    title.textContent = lunar ? 'Lunar Eclipse' : 'Solar Quartz';
+    title.classList.add('show'); clearTimeout(hideT);
+    hideT = setTimeout(function () { title.classList.remove('show'); }, 1400);
+  });
+  // another page switched the theme
+  window.addEventListener('storage', function (e) { if (e.key === 'zemoTheme' && e.newValue) go(e.newValue === 'dark', true); });
+  go(lunar, false);
+
+  /* place it: in the header where there is room; on phones a row under crowded headers; on the swipe page in the corner */
+  function place() {
+    var narrow = window.innerWidth < 640;
+    if (isMain) {
+      var old = document.getElementById('themeBtn');
+      old.style.display = 'none';
+      dock.style.setProperty('--zt', '.42'); old.parentNode.insertBefore(dock, old); return;
+    }
+    if (isStart) { dock.style.setProperty('--zt', '.46'); dock.classList.add('zt-float'); document.body.appendChild(dock); return; }
+    var header = document.querySelector('header.top'), right = header && header.querySelector('.topright');
+    if (!header) { dock.classList.add('zt-float'); dock.style.setProperty('--zt', '.46'); document.body.appendChild(dock); return; }
+    if (!right) {                                                   // driver: brand + GPS badge, room on the right
+      dock.style.setProperty('--zt', '.46'); dock.style.marginLeft = 'auto'; header.appendChild(dock);
+      var gps = document.getElementById('gpsBadge'); if (gps) gps.style.marginLeft = '10px';
+      return;
+    }
+    dock.style.setProperty('--zt', '.46');
+    if (narrow) {
+      var row = document.getElementById('ztRow') || el('div', 'zt-row');
+      row.id = 'ztRow'; header.parentNode.insertBefore(row, header.nextSibling); row.appendChild(dock);
+    } else right.insertBefore(dock, right.firstChild);
+  }
+  place();
+  var wasNarrow = window.innerWidth < 640;
+  window.addEventListener('resize', function () { var n = window.innerWidth < 640; if (n !== wasNarrow) { wasNarrow = n; place(); } });
+})();
+</script>
 <script type="text/html" id="page-index">
 <!doctype html>
 <html lang="fi">
@@ -6093,11 +6271,13 @@ $('langBtn').addEventListener('click', () => {
   var restore = function (s) { return s.split('<\\/script').join(CLOSE).split('<\\!--').join(OPEN_COMMENT); };
   var shared = document.getElementById('shared-js').textContent;
   var links = document.getElementById('links-js').textContent;
+  var theme = document.getElementById('theme-js').textContent;
 
   function build(name) {
     var html = restore(document.getElementById('page-' + name).textContent);
     html = html.replace('<script src="shared.js">' + CLOSE + '>', '<script>' + shared + CLOSE + '>');
     html = html.replace(/<\/body>/i, '<script>' + links + '<\/script></body>');
+    html = html.replace(/<\/body>/i, '<script>' + theme + '<\/script></body>');
     var f = document.createElement('iframe');
     f.className = 'page';
     f.allow = 'camera; geolocation';
