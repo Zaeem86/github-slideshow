@@ -146,6 +146,19 @@ const check = (cond, name) => { console.log((cond ? "PASS " : "FAIL ") + name); 
   await signOut();
   await loginAs("driver", "d1@x.fi");
   check(p.url().endsWith("/driver/home") && (await text("#newsCard")).startsWith("Uutiset ja päätökset"), "driver home with the news card");
+  // Notch Dock: the bubble and the notch sit under the active tab and slide to the next one
+  const dock = () => p.evaluate(() => {
+    const c = el => { const r = el.getBoundingClientRect(); return r.left + r.width / 2; };
+    const nav = document.querySelector("#driverNav"), b = nav.querySelector(".notch-bubble");
+    return { bubble: c(b), active: c(nav.querySelector("a.active")), notch: /C[^C]*C/.test(nav.querySelector(".notch-line path").getAttribute("d")),
+      clip: getComputedStyle(nav.querySelector(".notch-glass")).clipPath.startsWith("path"), current: nav.querySelector("a[aria-current=page]").getAttribute("aria-label") };
+  });
+  let nd = await dock();
+  check(Math.abs(nd.bubble - nd.active) < 1 && nd.notch && nd.clip && nd.current === "Koti", "notch dock: bubble + notch under Koti " + JSON.stringify(nd));
+  await p.click("#driverNav a[aria-label=Hae]"); await p.waitForURL(/\/driver\/search/); await p.waitForTimeout(900);
+  nd = await dock();
+  check(Math.abs(nd.bubble - nd.active) < 1 && nd.current === "Hae", "notch dock: slides to Hae");
+  if (process.env.SHOTS_DIR) await p.screenshot({ path: `${process.env.SHOTS_DIR}/notch-hae.png` });
   await go("/driver/search");
   check((await text()).includes(orderId), "approved driver sees the job");
   check(!(await text()).includes("Sara"), "open job hides the delivery contact");

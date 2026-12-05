@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { reportLocation } from "@/app/driver-actions";
 import { ThemeSwitch } from "@/components/theme-switch";
+import { NotchDock, type DockTab } from "./notch-dock";
 
 // =========================================================================== dialog
 const ICONS: Record<string, React.ReactNode> = {
@@ -130,6 +131,7 @@ const TABS: [string, string, React.ReactNode][] = [
   ["/driver/help", "Help", <svg key="e" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M9.6 9.2a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .9-1 1.6v.4" /><path d="M12 17h.01" /></svg>],
   ["/driver/profile", "Profiili", <svg key="p" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" /></svg>]
 ];
+const DOCK: DockTab[] = TABS.map(([href, label, icon]) => ({ href, label, icon }));
 // Pages that belong to a tab: trip + map → Omat ajot, earnings → Profiili.
 const TAB_OF: Record<string, string> = { "/driver/trip": "/driver/my-jobs", "/driver/map": "/driver/my-jobs", "/driver/earnings": "/driver/profile" };
 
@@ -155,9 +157,7 @@ export function DriverShell({ driving, children }: { driving: string[]; children
           <ThemeSwitch pageDefault="dark" scale={0.38} />
         </header>
         <main className="wrap">{children}</main>
-        <nav className="bottom-nav" id="driverNav" aria-label="Kuljettaja">
-          {TABS.map(([href, label, icon]) => <Link key={href} href={href} className={tab === href ? "active" : ""}>{icon}<span>{label}</span></Link>)}
-        </nav>
+        <NotchDock tabs={DOCK} active={DOCK.findIndex(t => t.href === tab)} />
         {toast && <div className={`toast${toast.error ? " error" : ""}`} role="status" id="toast">{toast.msg}</div>}
       </GpsProvider>
     </ToastCtx.Provider>
