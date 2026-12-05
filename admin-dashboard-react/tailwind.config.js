@@ -1,6 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 export default {
-  content: ['./index.html', './src/**/*.{js,jsx}'],
+  content: ['./index.html', './orbit.html', './src/**/*.{js,jsx}', './src-orbit/**/*.{js,jsx}'],
   darkMode: 'class',
   theme: {
     extend: {
@@ -9,7 +9,7 @@ export default {
       colors: {
         ink: 'var(--ink)', dim: 'var(--dim)', line: 'var(--line)', panel: 'var(--panel)',
         card: 'var(--card)', cardb: 'var(--cardb)', soft: 'var(--soft)',
-        acc: '#3b6cff', up: 'var(--up)', down: 'var(--down)', warn: '#f0a020'
+        acc: '#3b6cff', oacc: 'var(--acc)', tile: 'var(--tile)', up: 'var(--up)', down: 'var(--down)', warn: '#f0a020'
       }
     }
   },

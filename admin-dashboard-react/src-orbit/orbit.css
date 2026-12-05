@@ -1,0 +1,86 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Orbit tokens. Dark is the default; .light on <html> for day. */
+:root {
+  --bg: #08090d; --tile: #111319; --tile2: #171a22; --line: rgba(255, 255, 255, .08);
+  --ink: #eceef5; --dim: #8b90a3; --soft: rgba(255, 255, 255, .05);
+  --acc: #9b87ff; --acc-ink: #0d0b1f; --up: #4ade9b; --down: #ff7a85; --warn: #f5b544;
+  --glow: rgba(155, 135, 255, .16);
+  color-scheme: dark;
+}
+.light {
+  --bg: #f3f2ef; --tile: #ffffff; --tile2: #f7f6f3; --line: rgba(17, 19, 25, .09);
+  --ink: #15161c; --dim: #666b7d; --soft: rgba(17, 19, 25, .045);
+  --acc: #6343f0; --acc-ink: #ffffff; --up: #11875a; --down: #d23a48; --warn: #b7700b;
+  --glow: rgba(99, 67, 240, .09);
+  color-scheme: light;
+}
+
+@layer base {
+  * { min-width: 0; }
+  body {
+    @apply min-h-screen text-[14.5px] leading-normal text-ink antialiased;
+    font-family: Geist, system-ui, sans-serif;
+    background: var(--bg);
+    overflow-x: clip;
+  }
+  :focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+  .mono { font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+  .code { font-family: "Geist Mono", ui-monospace, monospace; font-size: .92em; }
+}
+
+@layer components {
+  /* aurora behind everything */
+  .aurora { position: fixed; inset: -20vmax; z-index: -1; pointer-events: none; filter: blur(70px); opacity: .55; }
+  .light .aurora { opacity: .35; }
+  .aurora i { position: absolute; border-radius: 50%; animation: drift 26s ease-in-out infinite alternate; }
+
+  /* tile with a light that follows the pointer */
+  .tile { position: relative; isolation: isolate; background: var(--tile); border: 1px solid var(--line); border-radius: 22px; overflow: hidden; }
+  .tile::before { content: ""; position: absolute; inset: 0; z-index: -1; opacity: 0; transition: opacity .3s;
+    background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), var(--glow), transparent 60%); }
+  .tile:hover::before { opacity: 1; }
+  .light .tile { box-shadow: 0 1px 2px rgba(17, 19, 25, .04), 0 12px 30px -18px rgba(17, 19, 25, .18); }
+
+  .eyebrow { @apply m-0 text-[12.5px] font-medium text-dim; }
+  .chip { @apply inline-flex h-[22px] items-center gap-1 rounded-full px-2 text-xs font-semibold; background: var(--soft); }
+  .chip-up { color: var(--up); background: color-mix(in srgb, var(--up) 14%, transparent); }
+  .chip-down { color: var(--down); background: color-mix(in srgb, var(--down) 14%, transparent); }
+  .obtn { @apply inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-full px-3.5 text-[13px] font-semibold text-ink;
+    background: var(--soft); border: 1px solid var(--line); }
+  .obtn:hover { background: color-mix(in srgb, var(--ink) 9%, transparent); }
+  .obtn-pri { background: var(--acc); color: var(--acc-ink); border-color: transparent; }
+  .obtn-pri:hover { background: color-mix(in srgb, var(--acc) 88%, var(--ink)); }
+  .seg { @apply inline-flex gap-0.5 rounded-full p-[3px]; background: var(--soft); border: 1px solid var(--line); }
+  .seg button { @apply h-7 rounded-full px-3 text-[12.5px] font-semibold text-dim; }
+  .seg button[aria-pressed="true"] { background: var(--tile2); color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, .25); }
+  .ofield { @apply h-9 rounded-full px-3.5 text-[13.5px] text-ink outline-none; background: var(--soft); border: 1px solid var(--line); }
+  .ofield:focus { border-color: var(--acc); }
+
+  .otbl { @apply w-full border-collapse text-[13.5px]; }
+  .otbl th { @apply px-3 py-2.5 text-left text-xs font-medium text-dim; border-bottom: 1px solid var(--line); }
+  .otbl td { @apply px-3 py-3; border-bottom: 1px solid var(--line); }
+  .otbl tr:last-child td { border-bottom: 0; }
+  .otbl .num { @apply text-right; font-feature-settings: "tnum"; }
+  .otbl tbody tr { cursor: default; }
+  .otbl tbody tr.click { cursor: pointer; }
+  .otbl tbody tr.click:hover td { background: var(--soft); }
+
+  .tip { @apply pointer-events-none absolute z-20 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-semibold;
+    background: var(--ink); color: var(--bg); transform: translate(-50%, calc(-100% - 10px)); }
+  .chart text { fill: var(--dim); font-size: 11px; font-family: Geist, sans-serif; }
+}
+
+@media (max-width: 640px) {
+  .otbl.stack thead { display: none; }
+  .otbl.stack tr { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; padding: 12px 6px; border-bottom: 1px solid var(--line); }
+  .otbl.stack td { padding: 0; border: 0; text-align: left; }
+  .otbl.stack td[data-wide] { grid-column: 1 / -1; }
+}
+
+@keyframes drift { to { transform: translate(8vmax, -6vmax) scale(1.15); } }
+@keyframes ping { 75%, 100% { transform: scale(2.4); opacity: 0; } }
+.ping { animation: ping 1.6s cubic-bezier(0, 0, .2, 1) infinite; }
+@media (prefers-reduced-motion: reduce) { .aurora i, .ping { animation: none; } }
