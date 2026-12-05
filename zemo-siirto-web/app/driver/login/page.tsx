@@ -5,6 +5,7 @@ import { signIn, signUp } from "@/app/actions";
 import { SubmitButton } from "@/components/client";
 import { Emblem, SwipeGate } from "@/components/swipe";
 import { Flash } from "@/components/ui";
+import { ThemeSwitch } from "@/components/theme-switch";
 import { CITY_NAMES } from "@/lib/domain";
 import { getStateOrDefaults, type SearchParams } from "@/lib/state";
 
@@ -17,6 +18,7 @@ export default async function DriverLogin({ searchParams }: { searchParams: Sear
   // After a sign-in attempt or registration (a message to show), go straight to the sign-in screen.
   const hasMessage = typeof sp.ok === "string" || typeof sp.error === "string";
   return <div className="ds-page">
+    <ThemeSwitch pageDefault="dark" scale={0.42} className="zt-float" />
     <SwipeGate skip={hasMessage}>
       <Emblem small />
       <Flash sp={sp} />

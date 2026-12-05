@@ -3,11 +3,13 @@ import "./home.css";
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import { quoteRoute, type RouteQuote } from "@/app/route-actions";
 import { CITIES, CITY_NAMES, estimateKm, eur, priceFor } from "@/lib/domain";
 import { AddressInput, newSession } from "./address";
 import { RouteMap } from "./route-map";
+import { ThemeSwitch } from "./theme-switch";
+import { useTheme } from "@/lib/theme";
 import type { Settings } from "@/lib/types";
 
 type Lang = "fi" | "en";
@@ -77,27 +79,11 @@ const T = {
 
 const SECTIONS = ["etusivu", "yrityksille", "kuljettajille", "meista"] as const;
 
-// Light / dark theme, remembered on this device (falls back to memory if storage is blocked).
-let memTheme = "light";
-const themeStore = {
-  subscribe(cb: () => void) {
-    window.addEventListener("zemo-theme", cb); window.addEventListener("storage", cb);
-    return () => { window.removeEventListener("zemo-theme", cb); window.removeEventListener("storage", cb); };
-  },
-  get: () => { try { return localStorage.getItem("zemoTheme") ?? memTheme; } catch { return memTheme; } },
-  server: () => "light",
-  set(v: string) {
-    memTheme = v;
-    try { localStorage.setItem("zemoTheme", v); } catch { /* storage blocked */ }
-    window.dispatchEvent(new Event("zemo-theme"));
-  }
-};
-
 const hm = (min: number) => (min >= 60 ? `${Math.floor(min / 60)} h ${min % 60} min` : `${min} min`);
 
 export function HomeView({ settings, google }: { settings: Settings; google: boolean }) {
   const [lang, setLang] = useState<Lang>("fi");
-  const dark = useSyncExternalStore(themeStore.subscribe, themeStore.get, themeStore.server) === "dark";
+  const dark = useTheme("light") === "dark";
   const [menu, setMenu] = useState(false);
   const [current, setCurrent] = useState<string>("etusivu");
   const [from, setFrom] = useState("Helsinki");
@@ -112,7 +98,6 @@ export function HomeView({ settings, google }: { settings: Settings; google: boo
   const [busy, setBusy] = useState(false);
   const t = T[lang];
 
-  const toggleTheme = () => themeStore.set(dark ? "light" : "dark");
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
 
   const go = (id: string) => (e: React.MouseEvent) => {
@@ -135,9 +120,7 @@ export function HomeView({ settings, google }: { settings: Settings; google: boo
           <Image src="/brand/zemo-mark.webp" alt="" width={143} height={96} className="home-brand-logo" priority />ZEMO
         </a>
         <div className="home-actions">
-          <button className="icon-btn" onClick={toggleTheme} aria-label={t.theme}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" /></svg>
-          </button>
+          <ThemeSwitch pageDefault="light" scale={0.4} />
           <button className="icon-btn lang-btn" id="langBtn" onClick={() => setLang(l => (l === "fi" ? "en" : "fi"))} aria-label="Kieli / Language">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" /></svg>
             {lang.toUpperCase()}

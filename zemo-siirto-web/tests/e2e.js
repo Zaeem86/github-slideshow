@@ -231,6 +231,46 @@ const check = (cond, name) => { console.log((cond ? "PASS " : "FAIL ") + name); 
   await signOut();
   check(p.url().endsWith("/driver/login"), "sign out");
 
+  // ---- Lunar / Solar theme switch: one choice for every page; never switched = each page's own look
+  const theme = () => p.evaluate(() => document.documentElement.dataset.theme || "");
+  const bg = sel => p.evaluate(s => getComputedStyle(document.querySelector(s)).backgroundColor, sel);
+  const knob = () => p.getAttribute("[data-theme-switch]", "aria-checked");
+  const noOverflow = () => p.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+  const shot = async name => { if (process.env.SHOTS_DIR) await p.screenshot({ path: `${process.env.SHOTS_DIR}/theme-${name}.png` }); };
+  await p.evaluate(() => localStorage.removeItem("zemoTheme"));
+  await go("/");
+  check((await p.locator("[data-theme-switch]").count()) === 1 && (await theme()) === "" && (await p.locator(".home.dark").count()) === 0 && (await knob()) === "false",
+    "theme: home shows the switch and starts light (its own look)");
+  await p.click("[data-theme-switch]"); await p.waitForTimeout(800);
+  check((await theme()) === "dark" && (await p.locator(".home.dark").count()) === 1 && (await knob()) === "true" && await noOverflow(), "theme: Lunar makes the home page dark");
+  await shot("home-lunar");
+  await go("/customer/login");
+  check((await theme()) === "dark" && (await bg("body")) === "rgb(11, 16, 21)" && (await knob()) === "true" && await noOverflow(), "theme: customer sign-in follows (dark)");
+  await shot("customer-login-lunar");
+  await loginAs("admin", "boss@x.fi");
+  const apart = await p.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect();
+    const a = r(".portal-bar .brand"), b = r(".portal-bar .badge"), c = r(".portal-bar .zt-dock"), d = r("#signOut"); return a.right <= b.left && b.right <= c.left && c.right <= d.left; });
+  check(p.url().endsWith("/admin/dashboard") && (await bg(".card")) === "rgb(19, 27, 35)" && await noOverflow() && apart, "theme: admin portal dark, header items do not overlap");
+  await shot("admin-lunar");
+  await signOut();
+  await go("/driver/login");
+  check((await theme()) === "dark" && (await bg(".ds-page")) === "rgb(8, 12, 16)", "theme: driver start dark");
+  await p.click("[data-theme-switch]"); await p.waitForTimeout(800);
+  check((await theme()) === "light" && (await bg(".ds-page")) === "rgb(238, 242, 246)" && (await knob()) === "false", "theme: Solar makes the driver start light");
+  await shot("driver-start-solar");
+  await loginAs("driver", "d1@x.fi");
+  check((await bg(".drv")) === "rgb(243, 245, 248)" && (await bg(".drv .top")) === "rgb(255, 255, 255)" && await noOverflow(), "theme: driver app light");
+  await shot("driver-solar");
+  await signOut();
+  await go("/");
+  check((await theme()) === "light" && (await p.locator(".home.dark").count()) === 0, "theme: home light again");
+  // a saved choice is applied before the page paints (no flash of the other theme)
+  await p.evaluate(() => localStorage.setItem("zemoTheme", "dark"));
+  await p.goto(APP + "/customer/login", { waitUntil: "domcontentloaded" });
+  check((await theme()) === "dark", "theme: saved choice applied before the page paints");
+  await p.waitForLoadState("networkidle");
+  await p.evaluate(() => localStorage.removeItem("zemoTheme"));
+
   check(errors.length === 0, "no browser errors" + (errors.length ? ": " + errors.join(" | ") : ""));
   await browser.close();
   console.log(failures ? `${failures} FAILED` : "ALL PASSED");

@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import "./theme.css";
+import { THEME_BOOT } from "@/lib/theme-boot";
 
 export const metadata: Metadata = {
   title: { default: "ZEMO | Auton siirto Suomessa", template: "%s · ZEMO" },
@@ -9,5 +11,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="fi"><body>{children}</body></html>;
+  return <html lang="fi" suppressHydrationWarning>
+    <head><script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} /></head>
+    <body>{children}</body>
+  </html>;
 }

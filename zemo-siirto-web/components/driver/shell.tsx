@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { reportLocation } from "@/app/driver-actions";
+import { ThemeSwitch } from "@/components/theme-switch";
 
 // =========================================================================== dialog
 const ICONS: Record<string, React.ReactNode> = {
@@ -151,6 +152,7 @@ export function DriverShell({ driving, children }: { driving: string[]; children
             <span className="brand-word">ZEMO</span>
           </Link>
           <GpsBadge show={driving.length > 0} />
+          <ThemeSwitch pageDefault="dark" scale={0.38} />
         </header>
         <main className="wrap">{children}</main>
         <nav className="bottom-nav" id="driverNav" aria-label="Kuljettaja">
