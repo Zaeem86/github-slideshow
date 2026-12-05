@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Liquid Glass Sidebar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: airy and tactile, like a pane of glass you can touch.
+   IDEA: a window pane over a landscape — light glints where your finger is, and the selection moves like a drop of water.
+   PICTURE: layered mountain landscape (day sky / night sky) seen through a frosted sidebar with a pointer-following glint and a stretchy liquid indicator.
+   COLOUR and TYPE: the sky leads (blue to peach by day, navy to slate at night), coral accent for the active drop. Manrope.
+   LAYOUT: icon rail that swells open on hover, or pinned open; on phones a floating glass tab bar at the bottom. */
+:root{color-scheme:light dark;
+  --sky1:light-dark(#86c0e6,#0a1530);--sky2:light-dark(#ffd6ae,#22405a);--sun:light-dark(#fff3cf,#efe6cf);
+  --m1:light-dark(#86a9c0,#1f364b);--m2:light-dark(#557f99,#152a3c);--m3:light-dark(#2e5169,#0b1724);
+  --ink:light-dark(#11202b,#eef3f6);--dim:light-dark(#3e5566,#a9bccb);
+  --glass:light-dark(rgba(255,255,255,.26),rgba(10,20,32,.34));--edge:light-dark(rgba(255,255,255,.7),rgba(255,255,255,.16));
+  --drop:light-dark(rgba(255,255,255,.62),rgba(255,255,255,.13));--accent:#ff6f4f;--w:288px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;background:var(--sky2);overflow-x:clip}
+.scene{position:fixed;inset:0;width:100%;height:100%;z-index:0}
+/* sidebar */
+.side{position:fixed;z-index:3;top:16px;bottom:16px;left:16px;width:var(--w);overflow:hidden;border-radius:26px;
+  background:var(--glass);-webkit-backdrop-filter:blur(24px) saturate(1.8);backdrop-filter:blur(24px) saturate(1.8);
+  border:1px solid var(--edge);box-shadow:0 24px 60px -24px rgba(0,0,0,.45),inset 0 1px 0 var(--edge),inset 0 -1px 0 rgba(255,255,255,.08);
+  transition:width .4s cubic-bezier(.3,.9,.3,1),box-shadow .3s}
+.side::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .3s;
+  background:radial-gradient(220px circle at var(--mx,50%) var(--my,0%),rgba(255,255,255,.38),transparent 65%)}
+.side:hover::after{opacity:1}
+.rail .side{--w:78px}
+.rail .side:hover,.rail .side:has(:focus-visible),.rail .side:has(input:focus){--w:288px;box-shadow:0 30px 80px -20px rgba(0,0,0,.55),inset 0 1px 0 var(--edge)}
+.inner{width:256px;height:100%;display:flex;flex-direction:column;padding:18px 0 16px 14px}
+.lbl{white-space:nowrap;transition:opacity .25s}
+.rail .side:not(:hover):not(:has(:focus-visible)):not(:has(input:focus)) .lbl{opacity:0}
+.top{display:flex;align-items:center;gap:12px;padding:0 0 16px 6px}
+.logo{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(160deg,#fff,#ffd2bf);color:var(--accent);font-weight:800;box-shadow:0 4px 12px -4px rgba(0,0,0,.3)}
+.top b{font-size:18px;font-weight:800}
+.pin{all:unset;margin-left:auto;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;cursor:pointer;color:var(--ink)}
+.pin svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pin[aria-pressed=true]{background:var(--drop)}
+.search{display:flex;align-items:center;gap:12px;height:46px;padding:0 12px;margin:0 0 14px;border-radius:14px;background:light-dark(rgba(255,255,255,.35),rgba(255,255,255,.06));border:1px solid var(--edge)}
+.search svg{flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;opacity:.75}
+.search input{flex:1;width:100%;border:0;background:none;outline:none;font:inherit;font-size:16px;color:var(--ink)}
+.search input::placeholder{color:var(--dim)}
+.search kbd{font:600 12px Manrope,sans-serif;color:var(--dim);border:1px solid var(--edge);border-radius:6px;padding:1px 6px}
+.search:focus-within{box-shadow:0 0 0 2px var(--accent)}
+nav{position:relative;flex:1;overflow-y:auto;overflow-x:hidden;scrollbar-width:none}
+.drop{position:absolute;left:0;right:0;top:0;bottom:100%;border-radius:15px;background:var(--drop);border:1px solid var(--edge);
+  box-shadow:0 8px 18px -10px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.6);transition:top .3s cubic-bezier(.4,1.4,.5,1),bottom .3s cubic-bezier(.4,1.4,.5,1),opacity .2s}
+.item{all:unset;box-sizing:border-box;position:relative;display:flex;align-items:center;gap:14px;width:100%;height:48px;padding:0 13px;border-radius:15px;cursor:pointer;font-size:15px;font-weight:600}
+.item[hidden]{display:none}
+.item>svg{flex:none;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.item[aria-current=page]>svg{stroke:var(--accent)}
+.item:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.badge{margin-left:auto;margin-right:4px;padding:0 8px;height:22px;border-radius:11px;display:grid;place-items:center;font-size:12px;font-weight:800;color:#fff;background:var(--accent)}
+.rail .side:not(:hover):not(:has(:focus-visible)):not(:has(input:focus)) .badge{position:absolute;left:34px;top:5px;height:16px;padding:0 5px;font-size:10px}
+.chev{margin-left:auto;margin-right:6px;width:16px!important;height:16px!important;transition:transform .3s}
+[aria-expanded=false] .chev{transform:rotate(-90deg)}
+.kids{display:grid;grid-template-rows:1fr;transition:grid-template-rows .3s}
+.kids>div{overflow:hidden}
+.closed .kids{grid-template-rows:0fr}
+.kid{height:42px;font-weight:500;padding-left:17px}
+.dot{flex:none;width:14px;height:14px;border-radius:5px;margin:0 4px}
+.sep{height:1px;margin:10px 14px 10px 4px;background:var(--edge)}
+.none{padding:10px 14px;color:var(--dim);font-size:14px}
+.me{display:flex;align-items:center;gap:12px;padding:10px 6px 0}
+.av{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;background:linear-gradient(140deg,#2a9d8f,#1d5f7a)}
+.me small{display:block;font-size:13px;color:var(--dim);font-weight:500}
+/* content */
+main{position:relative;z-index:1;margin-left:calc(var(--w) + 40px);padding:36px max(4vw,16px) 60px 0;transition:margin .4s cubic-bezier(.3,.9,.3,1)}
+.rail main{margin-left:118px}
+h1{margin:0 0 6px;font-size:clamp(34px,4.5vw,50px);line-height:1.05;font-weight:800;text-wrap:balance}
+.lead{margin:0 0 26px;font-size:17px;color:var(--dim);max-width:56ch}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:16px}
+.card{display:block;padding:20px;border-radius:22px;color:inherit;text-decoration:none;background:var(--glass);border:1px solid var(--edge);-webkit-backdrop-filter:blur(16px) saturate(1.6);backdrop-filter:blur(16px) saturate(1.6)}
+.card h2{margin:0 0 4px;font-size:16px}
+.card .big{font-size:30px;font-weight:800}
+.card p{margin:2px 0 0;font-size:15px;color:var(--dim)}
+a.card:hover{border-color:var(--accent)}
+.sample{margin-top:22px;font-size:13px;color:var(--dim)}
+/* phone tab bar */
+.tabs{display:none}
+@media(max-width:760px){
+  .side{display:none}
+  main,.rail main{margin:0;padding:28px 16px 120px}
+  .tabs{display:flex;position:fixed;z-index:3;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));height:66px;padding:6px;border-radius:24px;
+    background:var(--glass);-webkit-backdrop-filter:blur(24px) saturate(1.8);backdrop-filter:blur(24px) saturate(1.8);border:1px solid var(--edge);box-shadow:0 20px 40px -16px rgba(0,0,0,.5)}
+  .tabs a{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:18px;color:var(--ink);text-decoration:none;font-size:11px;font-weight:600}
+  .tabs svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .tabs a[aria-current=page]{background:var(--drop);color:var(--accent)}
+}
+@media(prefers-reduced-motion:reduce){*,*::after{transition:none!important}}
+</style>
+</head>
+<body>
+<svg class="scene" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--sky1)"/><stop offset="1" style="stop-color:var(--sky2)"/></linearGradient>
+  <radialGradient id="halo"><stop offset="0" style="stop-color:var(--sun)" stop-opacity=".7"/><stop offset="1" style="stop-color:var(--sun)" stop-opacity="0"/></radialGradient></defs>
+  <rect width="1440" height="900" fill="url(#sky)"/>
+  <circle cx="1040" cy="360" r="260" fill="url(#halo)"/>
+  <circle cx="1040" cy="360" r="74" style="fill:var(--sun)"/>
+  <path d="M0 560 L180 430 L330 520 L520 360 L700 500 L860 400 L1040 520 L1220 380 L1440 500 V900 H0Z" style="fill:var(--m1)"/>
+  <path d="M0 650 L220 520 L420 640 L640 500 L860 640 L1080 540 L1300 640 L1440 590 V900 H0Z" style="fill:var(--m2)"/>
+  <path d="M0 760 Q240 660 480 740 T960 720 T1440 700 V900 H0Z" style="fill:var(--m3)"/>
+</svg>
+
+<aside class="side" id="side" aria-label="Main">
+  <div class="inner">
+    <div class="top"><span class="logo">T</span><b class="lbl">Tidewater</b>
+      <button class="pin lbl" id="pin" aria-pressed="true" aria-label="Keep sidebar open">
+        <svg viewBox="0 0 24 24"><path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7"/></svg></button></div>
+    <label class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+      <input class="lbl" id="q" type="search" placeholder="Search" aria-label="Search the menu" autocomplete="off"><kbd class="lbl">/</kbd></label>
+    <nav id="nav"></nav>
+    <div class="me"><span class="av">RM</span><span class="lbl">Rae Morgan<small>Studio plan</small></span></div>
+  </div>
+</aside>
+
+<main>
+  <h1 id="title"></h1>
+  <p class="lead" id="lead"></p>
+  <div class="grid" id="cards"></div>
+  <p class="sample">Sample content and names, to show the sidebar in use.</p>
+</main>
+
+<nav class="tabs" id="tabs" aria-label="Main"></nav>
+
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const I = {
+    home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+    inbox: '<path d="M3 13l3-8h12l3 8v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M3 13h5l1 3h6l1-3h5"/>',
+    calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    projects: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
+    settings: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
+    chev: '<path d="M6 9l6 6 6-6"/>'
+  };
+  const P = {
+    home: { name: 'Home', lead: 'Clear skies today. Three things need you before lunch.', cards: [['Due today', '3', 'Two reviews, one sign-off'], ['This week', '11', 'Down from 15'], ['Shipped', '4', 'Since Monday']] },
+    inbox: { name: 'Inbox', badge: 4, lead: 'Four unread, newest first.', cards: [['Kai', 'Atlas', 'New hero image is up for review'], ['Mira', 'Harbor', 'Copy deck v3 attached'], ['Billing', 'Receipt', 'Studio plan renewed'], ['Jon', 'Orchard', 'Moved kickoff to Friday']] },
+    calendar: { name: 'Calendar', lead: 'Your day, at a glance.', cards: [['09:30', 'Atlas sync', '30 min'], ['12:00', 'Lunch with Mira', '1 h'], ['15:00', 'Orchard kickoff', '45 min']] },
+    projects: { name: 'Projects', lead: 'Three projects in flight.', cards: [] },
+    atlas: { name: 'Atlas redesign', dot: '#ff8a5c', group: 'projects', lead: 'Marketing site refresh, due in 9 days.', cards: [['Progress', '68%', '17 of 25 tasks'], ['Open reviews', '2', 'Hero, pricing'], ['Team', '4', 'Kai, Mira, Jon, you']] },
+    harbor: { name: 'Harbor app', dot: '#2fb5a3', group: 'projects', lead: 'Mobile banking onboarding.', cards: [['Progress', '41%', '9 of 22 tasks'], ['Blocked', '1', 'Waiting on legal copy'], ['Next', 'Usability test', 'Thursday']] },
+    orchard: { name: 'Orchard', dot: '#f2b84b', group: 'projects', lead: 'Brand identity for a cider maker. Kickoff Friday.', cards: [['Progress', '5%', 'Brief agreed'], ['Moodboards', '3', 'Draft'], ['Budget', '$18k', 'Fixed fee']] },
+    settings: { name: 'Settings', lead: 'Account, team and notifications.', cards: [['Profile', 'Rae', 'Name, photo, email'], ['Team', '6 people', '2 admins'], ['Notifications', 'Daily digest', 'Email at 8:00']] }
+  };
+  P.projects.cards = ['atlas', 'harbor', 'orchard'].map(k => [P[k].name, P[k].cards[0][1], P[k].lead, k]);
+  const kids = ['atlas', 'harbor', 'orchard'];
+  const body = document.body, side = $('side'), nav = $('nav'), q = $('q');
+
+  const link = (id, extra = '') => `<a class="item ${extra}" href="#${id}" data-id="${id}" data-name="${esc(P[id].name.toLowerCase())}">
+      ${P[id].dot ? `<i class="dot" style="background:${P[id].dot}"></i>` : `<svg viewBox="0 0 24 24" aria-hidden="true">${I[id]}</svg>`}
+      <span class="lbl">${esc(P[id].name)}</span>${P[id].badge ? `<span class="badge" aria-label="${P[id].badge} unread">${P[id].badge}</span>` : ''}</a>`;
+  nav.innerHTML = `<span class="drop" id="drop" aria-hidden="true"></span>
+    ${['home', 'inbox', 'calendar'].map(id => link(id)).join('')}
+    <div class="grp" id="grp">
+      <button class="item" id="gh" aria-expanded="true" aria-controls="gk" data-name="projects">
+        <svg viewBox="0 0 24 24" aria-hidden="true">${I.projects}</svg><span class="lbl">Projects</span>
+        <svg class="chev lbl" viewBox="0 0 24 24" aria-hidden="true">${I.chev}</svg></button>
+      <div class="kids" id="gk"><div>${kids.map(id => link(id, 'kid')).join('')}</div></div>
+    </div>
+    <div class="sep"></div>${link('settings')}<p class="none" id="none" hidden>No matches</p>`;
+  $('tabs').innerHTML = ['home', 'inbox', 'calendar', 'projects', 'settings'].map(id =>
+    `<a href="#${id}" data-id="${id}"><svg viewBox="0 0 24 24" aria-hidden="true">${I[id]}</svg>${esc(P[id].name)}</a>`).join('');
+
+  // the liquid drop: the leading edge moves first, the trailing edge catches up
+  const drop = $('drop');
+  let last = null;
+  function moveDrop() {
+    const cur = nav.querySelector('.item[aria-current]');
+    let t = cur && cur.offsetParent ? cur : null;
+    if (t && t.closest('.closed')) t = $('gh');
+    if (!t || t.closest('[hidden]') || t.hidden) { drop.style.opacity = 0; return; }
+    const top = t.offsetTop, bottom = nav.clientHeight - (top + t.offsetHeight);
+    const down = last !== null && top > last, up = last !== null && top < last;
+    drop.style.transitionDelay = `${down ? .09 : 0}s, ${up ? .09 : 0}s, 0s`;
+    drop.style.opacity = 1; drop.style.top = top + 'px'; drop.style.bottom = bottom + 'px';
+    last = top;
+  }
+
+  function show() {
+    let id = location.hash.slice(1);
+    if (!P[id]) id = 'home';
+    const p = P[id];
+    document.querySelectorAll('[data-id]').forEach(a => {
+      const hit = a.dataset.id === id || (a.closest('.tabs') && p.group === a.dataset.id);
+      hit ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
+    });
+    if (p.group) setGroup(true);
+    $('title').textContent = p.name; $('lead').textContent = p.lead;
+    $('cards').innerHTML = p.cards.map(c => c[3]
+      ? `<a class="card" href="#${c[3]}"><h2>${esc(c[0])}</h2><div class="big">${esc(c[1])}</div><p>${esc(c[2])}</p></a>`
+      : `<div class="card"><h2>${esc(c[0])}</h2><div class="big">${esc(c[1])}</div><p>${esc(c[2])}</p></div>`).join('');
+    moveDrop();
+  }
+  addEventListener('hashchange', show);
+  addEventListener('resize', moveDrop);
+
+  // projects group
+  const grp = $('grp'), gh = $('gh');
+  function setGroup(open) {
+    grp.classList.toggle('closed', !open);
+    gh.setAttribute('aria-expanded', open);
+    setTimeout(moveDrop, 320);
+    moveDrop();
+  }
+  gh.addEventListener('click', () => setGroup(grp.classList.contains('closed')));
+
+  // pointer glint on the glass
+  side.addEventListener('pointermove', e => {
+    const r = side.getBoundingClientRect();
+    side.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+    side.style.setProperty('--my', (e.clientY - r.top) + 'px');
+  });
+
+  // pin open, or rest as a rail that swells on hover; remembered
+  const pin = $('pin');
+  function setPinned(v) {
+    body.classList.toggle('rail', !v);
+    pin.setAttribute('aria-pressed', v);
+    pin.setAttribute('aria-label', v ? 'Let sidebar fold into a rail' : 'Keep sidebar open');
+    try { localStorage.setItem('liquid-pinned', v ? '1' : '0'); } catch (_) {}
+  }
+  pin.addEventListener('click', () => setPinned(body.classList.contains('rail')));
+  try { setPinned(localStorage.getItem('liquid-pinned') !== '0'); } catch (_) {}
+
+  // search filters the menu
+  q.addEventListener('input', () => {
+    const s = q.value.trim().toLowerCase();
+    let any = 0;
+    nav.querySelectorAll('a.item').forEach(a => { const ok = !s || a.dataset.name.includes(s); a.hidden = !ok; any += ok; });
+    const kidHit = kids.some(id => !nav.querySelector(`[data-id=${id}]`).hidden);
+    grp.hidden = !!s && !kidHit && !'projects'.includes(s);
+    if (s && kidHit) setGroup(true);
+    $('none').hidden = !s || any > 0 || !grp.hidden;
+    moveDrop();
+  });
+  q.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { q.value = ''; q.dispatchEvent(new Event('input')); q.blur(); }
+    if (e.key === 'Enter') { const a = nav.querySelector('a.item:not([hidden])'); if (a) { location.hash = a.dataset.id; q.blur(); } }
+  });
+  document.addEventListener('keydown', e => {
+    const typing = /INPUT|TEXTAREA/.test(document.activeElement.tagName);
+    if ((e.key === '/' && !typing) || (e.key === 'k' && (e.metaKey || e.ctrlKey))) { e.preventDefault(); q.focus(); }
+  });
+
+  show();
+}
+</script>
+</body>
+</html>
