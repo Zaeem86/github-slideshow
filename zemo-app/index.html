@@ -1117,84 +1117,105 @@ footer .tag{color:var(--muted);font-size:14px;margin:10px 0 18px}
 .contact svg{width:18px;height:18px;color:var(--orange)}
 .copy{border-top:1px solid var(--line);margin-top:22px;padding-top:16px;color:var(--muted);font-size:12px}
 
-/* Mode dial: a large 3D rotary knob. Turn it to pick a destination, press it to open. */
-.dial-stage{position:relative;overflow:hidden;color:#eef3f7;
-  background:radial-gradient(60% 70% at 50% 46%,rgba(242,138,69,.16),transparent 62%),radial-gradient(120% 90% at 50% 0%,#1a2530 0%,#0b1117 55%,#05080b 100%);
-  padding:34px 0 30px}
-.dial-stage::after{content:"";position:absolute;inset:0;pointer-events:none;
-  background:repeating-linear-gradient(115deg,rgba(255,255,255,.018) 0 2px,transparent 2px 7px);mix-blend-mode:screen}
-.dial-grid{position:relative;z-index:1;display:grid;grid-template-columns:1fr;justify-items:center;gap:18px}
+/* Mode dial: a large 3D rotary knob (machined aluminium, knurled side, glass display) set in a carbon-fibre console.
+   Turn it to pick a destination, press it to open. */
+.dial-stage{position:relative;overflow:hidden;color:#eef3f7;padding:34px 0 30px;
+  background:
+    radial-gradient(55% 60% at 50% 48%,rgba(90,150,200,.10),transparent 65%),
+    radial-gradient(120% 90% at 50% 0%,rgba(255,255,255,.07),transparent 60%),
+    repeating-linear-gradient(45deg,rgba(255,255,255,.035) 0 3px,transparent 3px 6px),
+    repeating-linear-gradient(-45deg,rgba(0,0,0,.35) 0 3px,transparent 3px 6px),
+    linear-gradient(180deg,#161b20,#090c0f)}
+.dial-stage::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(90% 80% at 50% 45%,transparent 40%,rgba(0,0,0,.65))}
+.dial-grid{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:18px}
 .dial-kicker{font:700 11px/1 "Chakra Petch",system-ui,sans-serif;letter-spacing:.32em;text-transform:uppercase;color:#8fa2b2;margin:0}
-.dial-scene{--ds:min(80vw,440px);width:var(--ds);height:calc(var(--ds)*1.1);perspective:1300px;display:grid;place-items:start center;padding-top:calc(var(--ds)*.02)}
-.dial{position:relative;width:var(--ds);height:var(--ds);border-radius:50%;transform-style:preserve-3d;cursor:grab;touch-action:none;outline:none;
-  transform:rotateX(calc(20deg + var(--rx,0deg))) rotateY(var(--ry,0deg)) translateY(var(--press,0%));transition:transform .5s cubic-bezier(.2,.9,.3,1);-webkit-user-select:none;user-select:none}
+.dial-scene{--ds:min(74vw,420px);--dd:calc(var(--ds)*.13);width:min(calc(var(--ds)*1.3),100%);height:calc(var(--ds)*1.28);perspective:1100px;perspective-origin:50% 20%;display:grid;place-items:center}
+.dial{position:relative;width:var(--ds);height:var(--ds);border-radius:50%;transform-style:preserve-3d;cursor:grab;touch-action:none;outline:none;-webkit-user-select:none;user-select:none;
+  transform:rotateX(calc(24deg + var(--rx,0deg))) rotateY(var(--ry,0deg));transition:transform .6s cubic-bezier(.2,.9,.3,1)}
 .dial.dragging{cursor:grabbing}
-.dial.pressed{--press:2.2%}
-.dial.pressed .dial-top{transform:scale(.975)}
-.dial:focus-visible .dial-top{box-shadow:0 0 0 4px rgba(242,138,69,.55),0 2px 0 rgba(255,255,255,.35) inset}
-/* side of the cylinder (knurled) and its shadow */
-.dial-shadow{position:absolute;left:4%;right:4%;top:22%;height:90%;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.75),transparent);filter:blur(18px);transform:translateZ(-60px)}
-.dial-side{position:absolute;inset:0;top:9%;border-radius:50%;overflow:hidden;background:#1d242b;
-  box-shadow:0 0 0 1px rgba(0,0,0,.6),0 26px 40px -12px rgba(0,0,0,.8)}
-.dial-side .knurl{position:absolute;inset:-2%;border-radius:50%;
-  background:repeating-conic-gradient(from 0deg,#c9d0d6 0 1.1deg,#59636c 1.1deg 2.2deg,#1d242b 2.2deg 3deg)}
-.dial-side::after{content:"";position:absolute;inset:0;border-radius:50%;
-  background:linear-gradient(90deg,rgba(0,0,0,.75),rgba(0,0,0,.05) 30%,rgba(255,255,255,.15) 52%,rgba(0,0,0,.1) 70%,rgba(0,0,0,.8))}
-/* top face: brushed metal bezel, tick ring, glass screen */
-.dial-top{position:absolute;inset:0;border-radius:50%;transition:transform .18s ease,box-shadow .2s;
-  background:conic-gradient(from 200deg,#f4f7f9,#8c959d 12%,#dfe5ea 25%,#6c757d 38%,#eef2f5 52%,#7d868e 66%,#e3e8ec 80%,#8a939b 92%,#f4f7f9);
-  box-shadow:0 2px 0 rgba(255,255,255,.35) inset,0 -3px 6px rgba(0,0,0,.35) inset}
-.dial-top::before{content:"";position:absolute;inset:2.6%;border-radius:50%;background:radial-gradient(circle closest-side,#0d1318 0 74%,#1b242b 86%,#0a0f14 100%);box-shadow:0 0 0 1px rgba(0,0,0,.55),0 2px 6px rgba(0,0,0,.6) inset}
+.dial>*{position:absolute;border-radius:50%}
+/* carbon-fibre console with a raised boss around the hole */
+.dial-plate{inset:-15%;transform:translateZ(calc(var(--dd)*-1 - 1px));
+  background:
+    radial-gradient(circle closest-side,#000 0 68%,rgba(0,0,0,.85) 70.5%,transparent 74%),
+    radial-gradient(circle closest-side at 42% 34%,rgba(255,255,255,.16),transparent 70%),
+    repeating-linear-gradient(45deg,#24292e 0 4px,#15191c 4px 8px),
+    repeating-linear-gradient(-45deg,#101315 0 4px,#2b3136 4px 8px);
+  background-blend-mode:normal,screen,overlay,normal;
+  box-shadow:0 0 0 1px rgba(255,255,255,.05),0 30px 60px rgba(0,0,0,.65),inset 0 2px 1px rgba(255,255,255,.08),inset 0 -10px 30px rgba(0,0,0,.6)}
+.dial-plate::after{content:"";position:absolute;inset:14.5%;border-radius:50%;box-shadow:0 0 0 2px rgba(0,0,0,.9),0 0 0 4px rgba(120,190,235,.10),0 0 26px 6px rgba(80,160,220,.12)}
+/* the cylinder: stacked slices give a real side wall; upper slices are polished, lower ones knurled */
+.dial-slice{inset:0;overflow:hidden}
+.dial-slice .knurl{position:absolute;inset:0;border-radius:50%;background:repeating-conic-gradient(from 0deg,#e9eef2 0 .9deg,#7b858e .9deg 1.8deg,#262c31 1.8deg 3deg)}
+.dial-slice.polish .knurl{background:conic-gradient(from 200deg,#f6f8fa,#8f989f 14%,#dfe5ea 30%,#5f676e 46%,#eef2f5 60%,#7a838b 76%,#f6f8fa)}
+.dial-slice::after{content:"";position:absolute;inset:0;border-radius:50%;background:linear-gradient(90deg,rgba(0,0,0,.85),rgba(0,0,0,.15) 26%,rgba(255,255,255,.22) 47%,rgba(0,0,0,.1) 62%,rgba(0,0,0,.9))}
+/* top face */
+.dial-top{inset:0;transform:translateZ(0);transition:transform .16s ease;
+  background:
+    repeating-radial-gradient(circle closest-side,rgba(255,255,255,.07) 0 1px,rgba(0,0,0,.06) 1px 2px),
+    conic-gradient(from var(--glint,200deg),#fbfcfd,#8a939b 10%,#d9dfe4 22%,#5c646b 36%,#eef2f5 50%,#7a838b 64%,#e7ecef 78%,#8a939b 90%,#fbfcfd);
+  box-shadow:inset 0 2px 1px rgba(255,255,255,.9),inset 0 -2px 2px rgba(0,0,0,.5)}
+.dial-top::before{content:"";position:absolute;inset:2.4%;border-radius:50%;
+  background:radial-gradient(circle closest-side,#0b1014 0 76%,#151c22 90%,#06090c 100%);
+  box-shadow:0 0 0 1px rgba(0,0,0,.7),inset 0 3px 8px rgba(0,0,0,.9),0 1px 0 rgba(255,255,255,.55)}
+.dial.pressed .dial-top{transform:translateZ(calc(var(--dd)*-.28))}
+.dial:focus-visible .dial-top{box-shadow:0 0 0 4px rgba(242,138,69,.6),inset 0 2px 1px rgba(255,255,255,.9)}
 .dial-ticks{position:absolute;inset:3.5%;border-radius:50%;
   -webkit-mask:radial-gradient(circle closest-side,transparent 0 79%,#000 79.5% 95%,transparent 95.5%);mask:radial-gradient(circle closest-side,transparent 0 79%,#000 79.5% 95%,transparent 95.5%)}
 .dial-ticks::before,.dial-ticks::after{content:"";position:absolute;inset:0;border-radius:50%}
-.dial-ticks::before{background:repeating-conic-gradient(from -.3deg,rgba(225,233,240,.75) 0 .6deg,transparent .6deg 6deg);
+.dial-ticks::before{background:repeating-conic-gradient(from -.3deg,rgba(225,233,240,.7) 0 .6deg,transparent .6deg 6deg);
   -webkit-mask:radial-gradient(circle closest-side,transparent 0 86%,#000 86.5%);mask:radial-gradient(circle closest-side,transparent 0 86%,#000 86.5%)}
-.dial-ticks::after{background:repeating-conic-gradient(from -.6deg,#fff 0 1.2deg,transparent 1.2deg 30deg)}
+.dial-ticks::after{background:repeating-conic-gradient(from -.6deg,#fff 0 1.2deg,transparent 1.2deg 30deg);filter:drop-shadow(0 0 2px rgba(255,255,255,.5))}
 .dial-rot{transition:transform .55s cubic-bezier(.25,1.45,.45,1)}
-.dial.dragging .dial-rot{transition:none}
-.dial-mark{position:absolute;left:50%;top:-1.2%;width:0;height:0;transform:translateX(-50%);border:9px solid transparent;border-top:12px solid var(--orange);filter:drop-shadow(0 0 6px rgba(242,138,69,.8));z-index:3}
-.dial-glass{position:absolute;inset:15.5%;border-radius:50%;overflow:hidden;
-  background:radial-gradient(circle at 50% 38%,#17212a 0%,#070b0f 68%,#020406 100%);
-  box-shadow:0 0 0 2px #050709,0 0 0 4px rgba(255,255,255,.08),0 8px 20px rgba(0,0,0,.8) inset}
-.dial-glass::after{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;
-  background:linear-gradient(155deg,rgba(255,255,255,.14) 0%,rgba(255,255,255,.03) 34%,transparent 36%),radial-gradient(circle at 50% 120%,rgba(242,138,69,.12),transparent 55%)}
-.dial-dots{position:absolute;top:13%;left:0;right:0;display:flex;justify-content:center;gap:6px}
-.dial-dots i{width:6px;height:6px;border-radius:50%;background:#33414d;transition:background .25s,box-shadow .25s}
+.dial.dragging .dial-rot,.dial.spinning .dial-rot{transition:none}
+.dial-mark{position:absolute;left:50%;top:-1.4%;width:0;height:0;transform:translateX(-50%);border:8px solid transparent;border-top:11px solid var(--orange);filter:drop-shadow(0 0 6px rgba(242,138,69,.9));z-index:3}
+/* glass display: dark lens, a rolling drum of labels, reflections */
+.dial-glass{position:absolute;inset:15.5%;border-radius:50%;overflow:hidden;perspective:520px;
+  background:radial-gradient(circle at 50% 42%,#131c24 0%,#060a0d 66%,#010203 100%);
+  box-shadow:0 0 0 2px #030506,0 0 0 3.5px rgba(255,255,255,.12),inset 0 10px 24px rgba(0,0,0,.9),inset 0 -4px 14px rgba(90,170,230,.08)}
+.dial-glass::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;
+  background:repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 3px),linear-gradient(180deg,rgba(1,2,3,.95),transparent 30%,transparent 70%,rgba(1,2,3,.95))}
+.dial-glass::after{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;z-index:3;
+  background:radial-gradient(120% 70% at 30% -8%,rgba(255,255,255,.20),rgba(255,255,255,.05) 45%,transparent 46%),radial-gradient(40% 12% at 70% 88%,rgba(255,255,255,.06),transparent)}
+.dial-dots{position:absolute;top:12%;left:0;right:0;display:flex;justify-content:center;gap:6px;z-index:4}
+.dial-dots i{width:6px;height:6px;border-radius:50%;background:#2c3842;transition:background .25s,box-shadow .25s}
 .dial-dots i.on{background:var(--orange);box-shadow:0 0 8px rgba(242,138,69,.9)}
-.dial-screen{position:absolute;inset:0;display:grid;place-items:center}
-.dial-lines{display:grid;justify-items:center;gap:calc(var(--ds)*.012);font-family:"Chakra Petch","Eurostile","Bank Gothic",system-ui,sans-serif;text-transform:uppercase;letter-spacing:.06em;width:100%}
-.dial-lines .side{font-size:calc(var(--ds)*.05);font-weight:500;color:#5fb3d9;opacity:.8;white-space:nowrap}
-.dial-lines .cur{position:relative;font-size:calc(var(--ds)*.085);font-weight:700;color:#fff;font-style:italic;white-space:nowrap;padding:0 4px 4px;text-shadow:0 0 18px rgba(255,255,255,.25)}
-.dial-lines .cur::after{content:"";position:absolute;left:-6%;right:-6%;bottom:-2px;height:3px;border-radius:3px;background:linear-gradient(90deg,transparent,var(--orange) 18%,#ff5a2a 82%,transparent);box-shadow:0 0 12px rgba(242,138,69,.9)}
-.dial-num{position:absolute;bottom:14%;left:0;right:0;text-align:center;font:600 calc(var(--ds)*.03)/1 "Chakra Petch",system-ui,sans-serif;letter-spacing:.2em;color:#6d7f8d}
-.dial.pressed .dial-glass{box-shadow:0 0 0 2px #050709,0 0 0 4px rgba(242,138,69,.55),0 8px 20px rgba(0,0,0,.8) inset,0 0 40px rgba(242,138,69,.35) inset}
+.dial-screen{position:absolute;inset:0;display:grid;place-items:center;z-index:1}
+.dial-drum{position:relative;width:100%;height:calc(var(--ds)*.1);transform-style:preserve-3d;transition:transform .5s cubic-bezier(.25,1.35,.45,1)}
+.dial.dragging .dial-drum,.dial.spinning .dial-drum{transition:transform .14s ease-out}
+.dial-drum span{position:absolute;inset:0;display:grid;place-items:center;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  font:500 calc(var(--ds)*.056)/1 "Chakra Petch","Eurostile",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#5fb3d9;text-shadow:0 0 10px rgba(95,179,217,.45);white-space:nowrap;transition:color .25s,font-size .25s}
+.dial-drum span.cur{font-weight:700;font-style:italic;font-size:calc(var(--ds)*.088);color:#fff;text-shadow:0 0 14px rgba(255,255,255,.45),0 0 2px #fff}
+.dial-line{position:absolute;left:24%;right:24%;top:calc(50% + var(--ds)*.062);height:3px;border-radius:3px;z-index:1;background:linear-gradient(90deg,transparent,var(--orange) 18%,#ff5a2a 82%,transparent);box-shadow:0 0 12px rgba(242,138,69,.9)}
+.dial-num{position:absolute;bottom:13%;left:0;right:0;text-align:center;z-index:4;font:600 calc(var(--ds)*.03)/1 "Chakra Petch",system-ui,sans-serif;letter-spacing:.2em;color:#5f717f}
+.dial.pressed .dial-glass{box-shadow:0 0 0 2px #030506,0 0 0 3.5px rgba(242,138,69,.6),inset 0 10px 24px rgba(0,0,0,.9),inset 0 0 50px rgba(242,138,69,.35)}
+.dial-shadow{inset:6% 2% -8%;transform:translateZ(calc(var(--dd)*-1));background:radial-gradient(closest-side,rgba(0,0,0,.9),transparent);filter:blur(10px)}
 .dial-info{text-align:center;max-width:420px;min-height:122px}
 .dial-info h2{font:700 clamp(20px,4.4vw,26px)/1.2 "Chakra Petch",Inter,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;margin:0 0 6px;color:#fff}
 .dial-info p{margin:0 0 16px;color:#a9b7c3;font-size:14px}
-.dial-open{display:inline-flex;align-items:center;gap:10px;background:transparent;color:#eef3f7;border:1px solid rgba(238,243,247,.45);border-radius:3px;padding:11px 28px;font:600 13px/1 "Chakra Petch",Inter,system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase;transition:background .2s,border-color .2s,color .2s}
+.dial-open{display:inline-flex;align-items:center;gap:10px;background:rgba(0,0,0,.25);color:#eef3f7;border:1px solid rgba(238,243,247,.45);border-radius:3px;padding:11px 28px;font:600 13px/1 "Chakra Petch",Inter,system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase;transition:background .2s,border-color .2s,color .2s}
 .dial-open:hover,.dial-open:focus-visible{background:var(--orange);border-color:var(--orange);color:var(--on-orange);outline:none}
 .dial-open i{width:7px;height:7px;border-radius:50%;background:var(--orange);box-shadow:0 0 8px var(--orange)}
 .dial-open:hover i{background:var(--on-orange);box-shadow:none}
 .dial-list{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 8px;margin:0;padding:0;list-style:none}
-.dial-list a{display:flex;gap:8px;align-items:center;text-decoration:none;color:#7f909e;font:600 11px/1 "Chakra Petch",Inter,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;padding:9px 11px;border:1px solid rgba(255,255,255,.08);border-radius:3px;transition:color .2s,border-color .2s}
+.dial-list a{display:flex;gap:8px;align-items:center;text-decoration:none;color:#7f909e;font:600 11px/1 "Chakra Petch",Inter,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;padding:9px 11px;border:1px solid rgba(255,255,255,.08);border-radius:3px;background:rgba(0,0,0,.2);transition:color .2s,border-color .2s}
 .dial-list a .n{color:#4f5f6c}
 .dial-list a.on{color:#fff;border-color:rgba(242,138,69,.7)}
 .dial-list a.on .n{color:var(--orange)}
 .dial-hint{margin:0;color:#6d7f8d;font-size:12px;letter-spacing:.06em}
+.dial-scene{order:1}.dial-info{order:2}.dial-list{order:3}.dial-hint{order:4}
 @media(min-width:900px){
-  .dial-stage{padding:40px 0}
-  .dial-grid{grid-template-columns:200px 1fr 260px;align-items:center;gap:20px;min-height:min(calc(100svh - 64px),640px)}
+  .dial-stage{padding:30px 0}
+  .dial-grid{grid-template-columns:200px minmax(0,1fr) 260px;align-items:center;gap:20px;min-height:min(calc(100svh - 64px),660px)}
   .dial-kicker{grid-column:1/-1;justify-self:center}
-  .dial-scene{--ds:min(44vw,470px);grid-column:2;grid-row:2}
+  .dial-scene{--ds:min(36vw,430px);grid-column:2;grid-row:2}
   .dial-list{grid-column:1;grid-row:2;flex-direction:column;flex-wrap:nowrap;gap:2px;border-left:1px solid rgba(255,255,255,.12);justify-self:start}
-  .dial-list a{border:0;border-left:2px solid transparent;margin-left:-1px;border-radius:0;padding:11px 14px}
+  .dial-list a{border:0;border-left:2px solid transparent;margin-left:-1px;border-radius:0;padding:11px 14px;background:none}
   .dial-list a.on{border-left-color:var(--orange)}
   .dial-info{grid-column:3;grid-row:2;text-align:left;justify-self:start}
   .dial-hint{grid-column:1/-1}
 }
-@media(prefers-reduced-motion:reduce){.dial,.dial-rot,.dial-top{transition:none!important}}
-.dial-scene{order:1}.dial-info{order:2}.dial-list{order:3}.dial-hint{order:4}
+@media(prefers-reduced-motion:reduce){.dial,.dial-rot,.dial-top,.dial-drum{transition:none!important}}
 
 @media(min-width:900px){
   .why ol{grid-template-columns:1fr 1fr}
@@ -1244,13 +1265,14 @@ footer .tag{color:var(--muted);font-size:14px;margin:10px 0 18px}
       </nav>
       <div class="dial-scene">
         <div class="dial" id="dial" tabindex="0" role="slider" aria-valuemin="1" aria-valuemax="6" aria-valuenow="1">
+          <div class="dial-plate"></div>
           <div class="dial-shadow"></div>
-          <div class="dial-side"><div class="knurl dial-rot"></div></div>
           <div class="dial-top">
             <div class="dial-ticks dial-rot"></div>
             <div class="dial-glass">
               <div class="dial-dots" id="dialDots"></div>
-              <div class="dial-screen" id="dialScreen"></div>
+              <div class="dial-screen" id="dialScreen"><div class="dial-drum" id="dialDrum"></div></div>
+              <div class="dial-line"></div>
               <div class="dial-num" id="dialNum"></div>
             </div>
           </div>
@@ -1433,7 +1455,7 @@ $('langBtn').addEventListener('click', () => {
   if ($('calcMsg').textContent) $('calcForm').requestSubmit();
 });
 
-// Mode dial: turn (drag, wheel or arrow keys) to choose, press to open.
+// Mode dial: turn (drag with momentum, wheel or arrow keys) to choose, press to open.
 (function () {
   const dial = $('dial');
   if (!dial) return;
@@ -1445,22 +1467,46 @@ $('langBtn').addEventListener('click', () => {
     { fi: ['MEISTÄ', 'Meistä', 'Tarkastetut kuljettajat ja digitaalinen tarkastus jokaisessa siirrossa.'], en: ['ABOUT', 'About us', 'Vetted drivers and a digital inspection on every transfer.'] },
     { fi: ['KIRJAUDU', 'Kirjautuminen', 'Kuljettajan sovellus: tehtävät, kartta ja ansiot.'], en: ['LOGIN', 'Driver login', 'The driver app: jobs, map and earnings.'] }
   ];
-  const N = ITEMS.length, STEP = 30;
+  const N = ITEMS.length, STEP = 30, SP = 34, SLICES = 16, POLISHED = 5;
   const links = [...document.querySelectorAll('#dialList a')];
-  const rot = [...dial.querySelectorAll('.dial-rot')];
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let angle = 0, index = 0;
-  $('dialDots').innerHTML = '<i></i>'.repeat(N);
   const mod = i => ((i % N) + N) % N;
-  const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const t = i => ITEMS[mod(i)][lang];
 
-  function render(dir) {
-    const t = i => ITEMS[mod(i)][lang];
-    const box = document.createElement('div');
-    box.className = 'dial-lines';
-    box.innerHTML = `<span class="side">${esc(t(index - 1)[0])}</span><span class="cur">${esc(t(index)[0])}</span><span class="side">${esc(t(index + 1)[0])}</span>`;
-    $('dialScreen').replaceChildren(box);
-    if (dir && !reduce && box.animate) box.animate([{ transform: `translateY(${dir * 22}%)`, opacity: .2 }, { transform: 'none', opacity: 1 }], { duration: 260, easing: 'cubic-bezier(.2,.9,.3,1)' });
+  // The cylinder wall: thin slices stacked in depth (polished chamfer on top, knurling below).
+  const top = dial.querySelector('.dial-top');
+  for (let s = SLICES; s >= 1; s--) {
+    const k = s / SLICES;
+    const sl = document.createElement('div');
+    sl.className = 'dial-slice' + (s <= POLISHED ? ' polish' : '');
+    sl.style.transform = `translateZ(calc(var(--dd) * -${k.toFixed(4)}))`;
+    sl.style.filter = `brightness(${(1 - k * 0.45).toFixed(3)})`;
+    sl.innerHTML = '<div class="knurl dial-rot"></div>';
+    dial.insertBefore(sl, top);
+  }
+  const rot = [...dial.querySelectorAll('.dial-rot')];
+  $('dialDots').innerHTML = '<i></i>'.repeat(N);
+
+  // Drum display: labels sit on a small rolling cylinder behind the glass.
+  const drum = $('dialDrum'), slots = new Map();
+  let angle = 0, k = 0, index = 0;
+  function drawDrum() {
+    for (let s = k - 3; s <= k + 3; s++) {
+      let el = slots.get(s);
+      if (!el) {
+        el = document.createElement('span');
+        el.style.transform = `rotateX(${-s * SP}deg) translateZ(calc(var(--ds) * .2))`;
+        drum.appendChild(el); slots.set(s, el);
+      }
+      el.textContent = t(s)[0];
+      el.classList.toggle('cur', s === k);
+      el.style.opacity = Math.abs(s - k) > 1 ? '.28' : '';
+    }
+    for (const [s, el] of slots) if (s < k - 3 || s > k + 3) { el.remove(); slots.delete(s); }
+    drum.style.transform = `translateZ(calc(var(--ds) * -.2)) rotateX(${k * SP}deg)`;
+  }
+  function render() {
+    drawDrum();
     $('dialNum').textContent = String(index + 1).padStart(2, '0') + ' / ' + String(N).padStart(2, '0');
     [...$('dialDots').children].forEach((d, i) => d.classList.toggle('on', i === index));
     links.forEach((a, i) => { a.classList.toggle('on', i === index); a.setAttribute('aria-current', i === index ? 'true' : 'false'); });
@@ -1470,22 +1516,31 @@ $('langBtn').addEventListener('click', () => {
     dial.setAttribute('aria-valuetext', t(index)[1]);
     dial.setAttribute('aria-label', (lang === 'fi' ? 'Kohdevalitsin: ' : 'Destination dial: ') + t(index)[1] + (lang === 'fi' ? '. Nuolet vaihtavat, Enter avaa.' : '. Arrows change, Enter opens.'));
   }
+
+  // A soft mechanical click on every detent (only after the visitor has touched the dial).
+  let ac = null;
+  const wakeAudio = () => { if (!ac) try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} };
+  function click() {
+    if (navigator.vibrate) try { navigator.vibrate(5); } catch (e) {}
+    if (!ac) return;
+    try {
+      const now = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(), f = ac.createBiquadFilter();
+      o.type = 'square'; o.frequency.setValueAtTime(2600, now); o.frequency.exponentialRampToValueAtTime(500, now + .014);
+      f.type = 'highpass'; f.frequency.value = 900;
+      g.gain.setValueAtTime(.03, now); g.gain.exponentialRampToValueAtTime(.0001, now + .03);
+      o.connect(f).connect(g).connect(ac.destination); o.start(now); o.stop(now + .035);
+    } catch (e) {}
+  }
+
   function setAngle(a) {
     angle = a;
     rot.forEach(el => { el.style.transform = `rotate(${a}deg)`; });
-    const i = mod(Math.round(a / STEP));
-    if (i !== index) {
-      const dir = mod(i - index) === 1 ? 1 : -1;
-      index = i;
-      render(dir);
-      if (navigator.vibrate) try { navigator.vibrate(6); } catch (e) {}
-    }
+    const nk = Math.round(a / STEP);
+    if (nk !== k) { k = nk; index = mod(k); render(); click(); }
   }
+  const snap = () => setAngle(Math.round(angle / STEP) * STEP);
   const step = d => setAngle(Math.round(angle / STEP) * STEP + d * STEP);
-  function goTo(i) {                                    // shortest turn to item i
-    let d = mod(i - index); if (d > N / 2) d -= N;
-    setAngle(Math.round(angle / STEP) * STEP + d * STEP);
-  }
+  function goTo(i) { let d = mod(i - index); if (d > N / 2) d -= N; step(d); }
   function open() {
     dial.classList.add('pressed');
     setTimeout(() => {
@@ -1493,15 +1548,17 @@ $('langBtn').addEventListener('click', () => {
       const a = links[index];
       a.click();
       if (a.getAttribute('href') === '#calcForm') setTimeout(() => $('from').focus({ preventScroll: true }), 650);
-    }, reduce ? 0 : 230);
+    }, reduce ? 0 : 240);
   }
 
-  // Drag around the centre to turn; a short tap presses.
-  let drag = null;
+  // Drag around the centre to turn; let go fast and it keeps spinning, then settles on a detent. A short tap presses.
+  let drag = null, spin = 0;
   const pointerAngle = e => { const r = dial.getBoundingClientRect(); return Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)) * 180 / Math.PI; };
+  const stopSpin = () => { if (spin) { cancelAnimationFrame(spin); spin = 0; dial.classList.remove('spinning'); } };
   dial.addEventListener('pointerdown', e => {
     if (e.button !== 0) return;
-    drag = { a: pointerAngle(e), x: e.clientX, y: e.clientY, t: Date.now(), moved: 0 };
+    wakeAudio(); stopSpin();
+    drag = { a: pointerAngle(e), x: e.clientX, y: e.clientY, t: Date.now(), moved: 0, hist: [] };
     dial.setPointerCapture(e.pointerId);
     dial.classList.add('dragging');
   });
@@ -1511,31 +1568,50 @@ $('langBtn').addEventListener('click', () => {
     let d = a - drag.a; if (d > 180) d -= 360; if (d < -180) d += 360;
     drag.a = a;
     drag.moved = Math.max(drag.moved, Math.hypot(e.clientX - drag.x, e.clientY - drag.y));
-    if (drag.moved > 6) setAngle(angle + d);
+    if (drag.moved > 6) {
+      setAngle(angle + d);
+      const now = performance.now();
+      drag.hist.push([now, d]);
+      while (drag.hist.length && now - drag.hist[0][0] > 90) drag.hist.shift();
+    }
   });
   const end = () => {
     if (!drag) return;
-    const tap = drag.moved <= 6 && Date.now() - drag.t < 600;
-    drag = null;
+    const g = drag; drag = null;
     dial.classList.remove('dragging');
-    if (tap) open(); else setAngle(Math.round(angle / STEP) * STEP);
+    if (g.moved <= 6 && Date.now() - g.t < 600) return open();
+    const h = g.hist, span = h.length > 1 ? h[h.length - 1][0] - h[0][0] : 0;
+    let v = span > 10 ? h.reduce((s, x) => s + x[1], 0) / span : 0;          // degrees per ms
+    v = Math.max(-2.2, Math.min(2.2, v));
+    if (reduce || Math.abs(v) < 0.25) return snap();
+    dial.classList.add('spinning');
+    let last = performance.now();
+    const loop = now => {
+      const dt = Math.min(40, now - last); last = now;
+      setAngle(angle + v * dt);
+      v *= Math.pow(0.994, dt);
+      if (Math.abs(v) < 0.04) { stopSpin(); snap(); return; }
+      spin = requestAnimationFrame(loop);
+    };
+    spin = requestAnimationFrame(loop);
   };
   dial.addEventListener('pointerup', end);
   dial.addEventListener('pointercancel', end);
   let wheelAcc = 0, wheelT = 0;
   dial.addEventListener('wheel', e => {
-    e.preventDefault();
+    e.preventDefault(); stopSpin();
     wheelAcc += Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
     const now = Date.now();
     if (Math.abs(wheelAcc) >= 40 && now - wheelT > 90) { step(Math.sign(wheelAcc)); wheelAcc = 0; wheelT = now; }
   }, { passive: false });
   dial.addEventListener('keydown', e => {
-    const k = e.key;
-    if (k === 'ArrowRight' || k === 'ArrowDown') step(1);
-    else if (k === 'ArrowLeft' || k === 'ArrowUp') step(-1);
-    else if (k === 'Home') goTo(0);
-    else if (k === 'End') goTo(N - 1);
-    else if (k === 'Enter' || k === ' ') open();
+    const key = e.key;
+    wakeAudio(); stopSpin();
+    if (key === 'ArrowRight' || key === 'ArrowDown') step(1);
+    else if (key === 'ArrowLeft' || key === 'ArrowUp') step(-1);
+    else if (key === 'Home') goTo(0);
+    else if (key === 'End') goTo(N - 1);
+    else if (key === 'Enter' || key === ' ') open();
     else return;
     e.preventDefault();
   });
@@ -1544,10 +1620,10 @@ $('langBtn').addEventListener('click', () => {
   links.forEach((a, i) => a.addEventListener('click', e => {
     if (!e.isTrusted || i === index) return;
     e.preventDefault(); e.stopImmediatePropagation();
-    goTo(i);
-    setTimeout(open, reduce ? 0 : 420);
+    wakeAudio(); goTo(i);
+    setTimeout(open, reduce ? 0 : 450);
   }, true));
-  // A gentle 3D tilt that follows the pointer.
+  // The knob tilts towards the pointer and the light slides across the brushed metal.
   const stage = dial.closest('.dial-stage');
   if (!reduce && matchMedia('(hover: hover)').matches) {
     stage.addEventListener('pointermove', e => {
@@ -1555,13 +1631,14 @@ $('langBtn').addEventListener('click', () => {
       const r = dial.getBoundingClientRect();
       const x = Math.max(-1, Math.min(1, (e.clientX - r.left - r.width / 2) / r.width));
       const y = Math.max(-1, Math.min(1, (e.clientY - r.top - r.height / 2) / r.height));
-      dial.style.setProperty('--ry', (x * 8).toFixed(2) + 'deg');
-      dial.style.setProperty('--rx', (-y * 6).toFixed(2) + 'deg');
+      dial.style.setProperty('--ry', (x * 9).toFixed(2) + 'deg');
+      dial.style.setProperty('--rx', (-y * 7).toFixed(2) + 'deg');
+      dial.style.setProperty('--glint', (200 + x * 35).toFixed(1) + 'deg');
     });
-    stage.addEventListener('pointerleave', () => { dial.style.removeProperty('--ry'); dial.style.removeProperty('--rx'); });
+    stage.addEventListener('pointerleave', () => { ['--ry', '--rx', '--glint'].forEach(p => dial.style.removeProperty(p)); });
   }
-  $('langBtn').addEventListener('click', () => render(0));
-  render(0);
+  $('langBtn').addEventListener('click', render);
+  render();
 })();
 <\/script>
 </body>
