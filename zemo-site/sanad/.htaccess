@@ -4,6 +4,13 @@
   Header set X-Robots-Tag "noindex, nofollow"
 </IfModule>
 DirectoryIndex index.html
+Options -Indexes
+
+# Estä asetus- ja kirjastotiedostojen suora lataus
+<FilesMatch "^(config\.php|config\.example\.php|composer\.(json|lock))$">
+  Require all denied
+</FilesMatch>
+RedirectMatch 404 /vendor/
 
 # Salasanasuojaus (suositeltu): luo tunnus hallintapaneelissa
 # ("Password Protect Directories" / "Salasanasuojatut hakemistot")
