@@ -1,6 +1,6 @@
 <?php
 /**
- * Sanad – Zemo-Services
+ * Opas – Zemo-Services
  * Palvelinpuolen välityspalvelin Claude-tekoälylle.
  *
  * Selain lähettää keskustelun tänne; tämä tiedosto lisää API-avaimen
@@ -20,9 +20,9 @@ require __DIR__ . '/lib.php';
 json_headers();
 require_vendor();
 
-$config = sanad_config();
+$config = opas_config();
 if (is_placeholder($config['anthropic_api_key'] ?? null)) {
-    fail(503, 'not_configured', 'Sanad API ei ole vielä käytössä: lisää API-avain asetustiedostoon.');
+    fail(503, 'not_configured', 'Opas API ei ole vielä käytössä: lisää API-avain asetustiedostoon.');
 }
 $model = (string) ($config['model'] ?? 'claude-opus-5-5');
 $effort = (string) ($config['effort'] ?? 'medium');
@@ -114,6 +114,6 @@ try {
 } catch (APIConnectionException $e) {
     fail(504, 'connection_error', 'Yhteys Claudeen epäonnistui. Yritä uudelleen.');
 } catch (Throwable $e) {
-    error_log('Sanad api.php: ' . $e->getMessage());
+    error_log('Opas api.php: ' . $e->getMessage());
     fail(500, 'server_error', 'Palvelinvirhe.');
 }

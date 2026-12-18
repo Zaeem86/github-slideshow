@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Zemo-Services · Sanad</title>
-<meta name="claude:search" content="Sanad is an AI assistant app for Zemo-Services, a Finnish snow clearing, yard work, gutter and home cleaning company, in Finnish, Swedish and English. The owner chats with it to answer leads from email and WhatsApp, chase unpaid invoices, plan the week and set scheduled jobs. Navy and teal interface with chat, inbox, WhatsApp, invoices, calendar, jobs and connected apps views.">
+<title>Zemo-Services · Opas</title>
+<meta name="claude:search" content="Opas is an AI assistant app for Zemo-Services, a Finnish snow clearing, yard work, gutter and home cleaning company, in Finnish, Swedish and English. The owner chats with it to answer leads from email and WhatsApp, chase unpaid invoices, plan the week and set scheduled jobs. Navy and teal interface with chat, inbox, WhatsApp, invoices, calendar, jobs and connected apps views.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -167,7 +167,7 @@ label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
 <body>
 <div class="app">
 <aside>
- <div class="brand"><svg width="36" height="36" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="22" fill="#0F2A35" stroke="#1d4152" stroke-width="3"/><rect x="20" y="20" width="60" height="15" rx="2.5" fill="#fff"/><polygon points="61.7,35 80,35 38.3,65 20,65" fill="#1CC7B1"/><rect x="20" y="65" width="60" height="15" rx="2.5" fill="#fff"/></svg><div>Zemo-Services<small>Sanad · <span data-t="tagline">Knows your business</span></small></div></div>
+ <div class="brand"><svg width="36" height="36" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="22" fill="#0F2A35" stroke="#1d4152" stroke-width="3"/><rect x="20" y="20" width="60" height="15" rx="2.5" fill="#fff"/><polygon points="61.7,35 80,35 38.3,65 20,65" fill="#1CC7B1"/><rect x="20" y="65" width="60" height="15" rx="2.5" fill="#fff"/></svg><div>Zemo-Services<small>Opas · <span data-t="tagline">Knows your business</span></small></div></div>
  <nav id="nav"></nav>
  <div class="foot"><div><strong id="bizName"></strong><span id="bizType"></span></div><div class="langs" data-langs></div></div>
 </aside>
@@ -176,14 +176,14 @@ label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
  <section class="view" id="v-chat">
   <div class="chatwrap">
    <div class="chat">
-    <div class="chead"><svg width="38" height="38" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="22" fill="#0F2A35" stroke="#1d4152" stroke-width="3"/><rect x="20" y="20" width="60" height="15" rx="2.5" fill="#fff"/><polygon points="61.7,35 80,35 38.3,65 20,65" fill="#1CC7B1"/><rect x="20" y="65" width="60" height="15" rx="2.5" fill="#fff"/></svg><div><strong>Sanad</strong><span id="connLine"></span></div><button class="btn ghost" id="clearChat" style="margin-inline-start:auto;font-size:14px" data-t="newChat">New chat</button></div>
+    <div class="chead"><svg width="38" height="38" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="22" fill="#0F2A35" stroke="#1d4152" stroke-width="3"/><rect x="20" y="20" width="60" height="15" rx="2.5" fill="#fff"/><polygon points="61.7,35 80,35 38.3,65 20,65" fill="#1CC7B1"/><rect x="20" y="65" width="60" height="15" rx="2.5" fill="#fff"/></svg><div><strong>Opas</strong><span id="connLine"></span></div><button class="btn ghost" id="clearChat" style="margin-inline-start:auto;font-size:14px" data-t="newChat">New chat</button></div>
     <div class="msgs" id="msgs" aria-live="polite"></div>
     <div class="chips" id="chips"></div>
     <form class="comp" id="comp"><input id="q" autocomplete="off" data-tp="ph"><button data-ta="send"><svg class="i" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></form>
    </div>
    <div class="side">
     <div class="card"><h2 data-t="glance">At a glance</h2><div id="stats"></div></div>
-    <div class="card"><h2 data-t="recent">What Sanad did</h2><ul class="log" id="log"></ul></div>
+    <div class="card"><h2 data-t="recent">What Opas did</h2><ul class="log" id="log"></ul></div>
    </div>
   </div>
  </section>
@@ -224,20 +224,20 @@ label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
 const LANGS=[["en","EN","English"],["fi","FI","Suomi"],["sv","SV","Svenska"]];
 const L={
 en:{tagline:"Knows your business",n_chat:"Chat",n_inbox:"Inbox",n_whatsapp:"WhatsApp",n_invoices:"Invoices",n_calendar:"Calendar",n_jobs:"Jobs",n_apps:"Apps",n_biz:"My business",newChat:"New chat",
- ph:"Ask anything… e.g. Every Monday at 8, check my week and chase unpaid invoices",send:"Send",glance:"At a glance",recent:"What Sanad did",
- inboxSub:"Inquiries and messages. Sanad spots potential clients and estimates what they're worth.",calTitle:"This week",calSub:"The calendar Sanad checks before offering times to clients.",
- jobsSub:"Instructions Sanad repeats on schedule. Write them in plain words, here or in the chat.",jobWhat:"What should Sanad do?",jobWhen:"When?",addJob:"Add job",
- appsSub:"The more apps you connect, the more work Sanad can do for you in them.",bizSub:"What Sanad knows about you, and uses in every reply it writes in your name.",
- f_name:"Business name",f_owner:"Owner",f_type:"What you do",f_hours:"Opening hours",f_tone:"Writing tone",f_services:"Services and prices",f_notes:"Things Sanad should know",
+ ph:"Ask anything… e.g. Every Monday at 8, check my week and chase unpaid invoices",send:"Send",glance:"At a glance",recent:"What Opas did",
+ inboxSub:"Inquiries and messages. Opas spots potential clients and estimates what they're worth.",calTitle:"This week",calSub:"The calendar Opas checks before offering times to clients.",
+ jobsSub:"Instructions Opas repeats on schedule. Write them in plain words, here or in the chat.",jobWhat:"What should Opas do?",jobWhen:"When?",addJob:"Add job",
+ appsSub:"The more apps you connect, the more work Opas can do for you in them.",bizSub:"What Opas knows about you, and uses in every reply it writes in your name.",
+ f_name:"Business name",f_owner:"Owner",f_type:"What you do",f_hours:"Opening hours",f_tone:"Writing tone",f_services:"Services and prices",f_notes:"Things Opas should know",
  reset:"Reset demo data",autosave:"Saved automatically",saved:"Saved ✓",tones:["Friendly and professional","Formal","Short and direct","Warm and personal"],
  freqs:["Daily","Weekly","Monthly (on the 1st)"],jobDay:"Day",jobTime:"Time",wdays:["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"],
  wDaily:t=>`Daily ${t}`,wWeekly:(d,t)=>`Every ${d} ${t}`,wMonthly:t=>`1st of each month ${t}`,
- jobsNote:"Jobs run on their own at the set time while Sanad is open in a tab. If it was closed, missed jobs run as soon as you open it.",
- waSub:"Customer chats from WhatsApp. Sanad spots new leads here too and suggests replies.",notifyTitle:"Sanad on your WhatsApp",notifyDesc:"Get alerts and job results as WhatsApp messages, so you don't have to open the app.",notifyLabel:"Send me alerts and summaries on WhatsApp",phone:"Your phone number",
+ jobsNote:"Jobs run on their own at the set time while Opas is open in a tab. If it was closed, missed jobs run as soon as you open it.",
+ waSub:"Customer chats from WhatsApp. Opas spots new leads here too and suggests replies.",notifyTitle:"Opas on your WhatsApp",notifyDesc:"Get alerts and job results as WhatsApp messages, so you don't have to open the app.",notifyLabel:"Send me alerts and summaries on WhatsApp",phone:"Your phone number",
  simNote:"Sample conversations. A real WhatsApp connection needs a WhatsApp Business account and a server.",suggest:"Suggest a reply",newLbl:"New",waLive:"Connected to your real WhatsApp Business number. New messages appear here within about 15 seconds.",waWindow:"This customer hasn't written in the last 24 hours, so WhatsApp only allows an approved template message. Wait for them to write, or call them.",waNew:n=>`New WhatsApp message from ${n}`,waFail:m=>"WhatsApp: "+m,typeMsg:"Type a message",pickChat:"Pick a conversation",chLbl:"Channel",chMail:"Email",msgLbl:"Message",
  draftWa:(first,slot,owner)=>`Hi ${first}! Thanks for your message 😊 Yes, we can help. I could come and take a look ${slot} — would that work? The visit is free. – ${owner}`,
  l_wa:"Read WhatsApp messages",l_waSent:t=>`Sent a WhatsApp message to ${t}`,g_waSent:t=>`WhatsApp message to ${t}`,l_notify:"Sent a summary to your WhatsApp",g_notify:"Summary sent to your WhatsApp",
- nextRun:"Next run",lastRun:"Last run",autoRun:"Scheduled job",late:" · missed run, done now",toastDone:"Sanad ran a scheduled job",open:"Open",
+ nextRun:"Next run",lastRun:"Last run",autoRun:"Scheduled job",late:" · missed run, done now",toastDone:"Opas ran a scheduled job",open:"Open",
  days:["Monday","Tuesday","Wednesday","Thursday","Friday"],dshort:["Mon","Tue","Wed","Thu","Fri"],
  s_leads:"Leads without reply",s_value:"Their estimated value",s_overdue:"Overdue invoices",s_today:"Appointments today",noLog:"Nothing done yet in this session.",
  conn:(n,ai)=>`Connected to ${n} apps · ${ai?"Powered by Claude":"Demo mode"}`,
@@ -245,7 +245,7 @@ en:{tagline:"Knows your business",n_chat:"Chat",n_inbox:"Inbox",n_whatsapp:"What
  from:"From",subject:"Subject",received:"Received",value:"Estimated value",sendReply:"Send reply",notLead:"Not a lead",replySent:"✓ Reply sent",jobCreated:"✓ Job created",viewJobs:"View jobs",
  draftBtn:"Draft reply",leadPill:v=>"Lead · "+v,replied:"Replied",st:{overdue:"Overdue",sent:"Sent",paid:"Paid"},remind:"Send reminder",markPaid:"Mark paid",
  remindersSent:n=>`${n} reminder${n>1?"s":""} sent`,overdueBy:n=>`${n} days overdue`,dueIn:n=>`Due in ${n} days`,paidTxt:"Paid",
- invSub:(n,s)=>`${n} overdue invoices totalling ${s}. Sanad can chase them politely for you.`,allPaid:"Every invoice that's due has been paid.",
+ invSub:(n,s)=>`${n} overdue invoices totalling ${s}. Opas can chase them politely for you.`,allPaid:"Every invoice that's due has been paid.",
  active:"Active",paused:"Paused",runNow:"Run now",del:"Delete",noJobs:"No jobs yet.",toggleJob:"Turn job on or off",
  greet:o=>`Good morning ${o} 👋`,alert:v=>`Quick heads-up — you have a potential ${v} inquiry that hasn't been replied to yet. I drafted a reply with times you're free this week. Want me to send it?`,
  sentMsg:n=>`Done ✅ Reply sent to ${n}.`,hold:s=>` I'll put it in your calendar as soon as they confirm (${s}).`,draftTitle:n=>`Draft reply to ${n}:`,
@@ -261,23 +261,23 @@ en:{tagline:"Knows your business",n_chat:"Chat",n_inbox:"Inbox",n_whatsapp:"What
  d_leads:n=>`You have ${n} potential clients without a reply. I drafted a reply for each with your free times — review and send:`,d_allrep:"Every lead has a reply. Inbox zero.",
  d_day:(d,list,l,o,free)=>`Today is ${d}: ${list||"no appointments"}.\n${l} leads without a reply and ${o} overdue invoices.\nNext free slots: ${free}.`,
  d_help:"I'm in demo mode, so I understand a few commands: reply to new leads, chase invoices, check your day, move an appointment, or set a recurring job such as “Every Monday, check my week”.",
- d_fail:m=>"I couldn't finish that: "+m,err:"Couldn't reach the assistant right now.",rate:" (usage limit, try again shortly).",keyTitle:"Access code",keyDesc:"Enter the Sanad access code for this device. You only need to do this once.",keySave:"Save",keyCancel:"Cancel",keyWrong:"Wrong access code. Try again.",keyNeed:"Enter the access code first, then send your message again.",
+ d_fail:m=>"I couldn't finish that: "+m,err:"Couldn't reach the assistant right now.",rate:" (usage limit, try again shortly).",keyTitle:"Access code",keyDesc:"Enter the Opas access code for this device. You only need to do this once.",keySave:"Save",keyCancel:"Cancel",keyWrong:"Wrong access code. Try again.",keyNeed:"Enter the access code first, then send your message again.",
  apps:[["Email","Read inquiries and send replies"],["Calendar","Know your schedule and book meetings"],["Invoicing & accounts","Track payments and remind clients"],["Team chat","Post schedules and updates to your team"],["Tracking sheets","Log the week's jobs and totals"],["Social messages","Answer inquiries from direct messages"],["Documents","Contracts and quotes"],["WhatsApp","Answer customers' WhatsApp messages"]]},
 fi:{tagline:"Tuntee yrityksesi",n_chat:"Keskustelu",n_inbox:"Saapuneet",n_whatsapp:"WhatsApp",n_invoices:"Laskut",n_calendar:"Kalenteri",n_jobs:"Tehtävät",n_apps:"Sovellukset",n_biz:"Yritykseni",newChat:"Uusi keskustelu",
- ph:"Kysy mitä vain… esim. Joka maanantai klo 8 tarkista viikkoni ja karhua maksamattomat laskut",send:"Lähetä",glance:"Pikakatsaus",recent:"Mitä Sanad teki",
- inboxSub:"Tarjouspyynnöt ja viestit. Sanad tunnistaa mahdolliset asiakkaat ja arvioi niiden arvon.",calTitle:"Tämä viikko",calSub:"Kalenteri, jonka Sanad tarkistaa ennen kuin ehdottaa aikoja asiakkaille.",
- jobsSub:"Ohjeita, jotka Sanad toistaa aikataulun mukaan. Kirjoita ne omin sanoin täällä tai keskustelussa.",jobWhat:"Mitä Sanadin pitää tehdä?",jobWhen:"Milloin?",addJob:"Lisää tehtävä",
- appsSub:"Mitä useamman sovelluksen yhdistät, sitä enemmän Sanad voi tehdä puolestasi.",bizSub:"Tämän Sanad tietää sinusta ja käyttää jokaisessa vastauksessa, jonka se kirjoittaa nimissäsi.",
- f_name:"Yrityksen nimi",f_owner:"Omistaja",f_type:"Mitä teet",f_hours:"Aukioloajat",f_tone:"Kirjoitustyyli",f_services:"Palvelut ja hinnat",f_notes:"Mitä Sanadin pitää tietää",
+ ph:"Kysy mitä vain… esim. Joka maanantai klo 8 tarkista viikkoni ja karhua maksamattomat laskut",send:"Lähetä",glance:"Pikakatsaus",recent:"Mitä Opas teki",
+ inboxSub:"Tarjouspyynnöt ja viestit. Opas tunnistaa mahdolliset asiakkaat ja arvioi niiden arvon.",calTitle:"Tämä viikko",calSub:"Kalenteri, jonka Opas tarkistaa ennen kuin ehdottaa aikoja asiakkaille.",
+ jobsSub:"Ohjeita, jotka Opas toistaa aikataulun mukaan. Kirjoita ne omin sanoin täällä tai keskustelussa.",jobWhat:"Mitä Oppaan pitää tehdä?",jobWhen:"Milloin?",addJob:"Lisää tehtävä",
+ appsSub:"Mitä useamman sovelluksen yhdistät, sitä enemmän Opas voi tehdä puolestasi.",bizSub:"Tämän Opas tietää sinusta ja käyttää jokaisessa vastauksessa, jonka se kirjoittaa nimissäsi.",
+ f_name:"Yrityksen nimi",f_owner:"Omistaja",f_type:"Mitä teet",f_hours:"Aukioloajat",f_tone:"Kirjoitustyyli",f_services:"Palvelut ja hinnat",f_notes:"Mitä Oppaan pitää tietää",
  reset:"Palauta esimerkkitiedot",autosave:"Tallentuu automaattisesti",saved:"Tallennettu ✓",tones:["Ystävällinen ja asiallinen","Muodollinen","Lyhyt ja suora","Lämmin ja henkilökohtainen"],
  freqs:["Päivittäin","Viikoittain","Kuukausittain (1. päivä)"],jobDay:"Päivä",jobTime:"Kellonaika",wdays:["maanantai","tiistai","keskiviikko","torstai","perjantai","lauantai","sunnuntai"],
  wDaily:t=>`Päivittäin ${t}`,wWeekly:(d,t)=>`Joka ${d} ${t}`,wMonthly:t=>`Kuun 1. päivä ${t}`,
- jobsNote:"Tehtävät suoritetaan itsestään sovittuun aikaan, kun Sanad on auki välilehdellä. Jos se oli suljettuna, väliin jääneet tehtävät suoritetaan heti kun avaat sen.",
- waSub:"Asiakkaiden WhatsApp-keskustelut. Sanad tunnistaa uudet liidit täältäkin ja ehdottaa vastauksia.",notifyTitle:"Sanad WhatsAppissasi",notifyDesc:"Saat hälytykset ja tehtävien tulokset WhatsApp-viesteinä, joten sovellusta ei tarvitse avata.",notifyLabel:"Lähetä minulle hälytykset ja yhteenvedot WhatsAppiin",phone:"Puhelinnumerosi",
+ jobsNote:"Tehtävät suoritetaan itsestään sovittuun aikaan, kun Opas on auki välilehdellä. Jos se oli suljettuna, väliin jääneet tehtävät suoritetaan heti kun avaat sen.",
+ waSub:"Asiakkaiden WhatsApp-keskustelut. Opas tunnistaa uudet liidit täältäkin ja ehdottaa vastauksia.",notifyTitle:"Opas WhatsAppissasi",notifyDesc:"Saat hälytykset ja tehtävien tulokset WhatsApp-viesteinä, joten sovellusta ei tarvitse avata.",notifyLabel:"Lähetä minulle hälytykset ja yhteenvedot WhatsAppiin",phone:"Puhelinnumerosi",
  simNote:"Esimerkkikeskusteluja. Oikea WhatsApp-yhteys vaatii WhatsApp Business -tilin ja palvelimen.",suggest:"Ehdota vastausta",newLbl:"Uusi",waLive:"Yhdistetty oikeaan WhatsApp Business -numeroosi. Uudet viestit näkyvät täällä noin 15 sekunnissa.",waWindow:"Asiakas ei ole kirjoittanut viimeisen 24 tunnin aikana, joten WhatsApp sallii vain hyväksytyn viestipohjan. Odota asiakkaan viestiä tai soita.",waNew:n=>`Uusi WhatsApp-viesti: ${n}`,waFail:m=>"WhatsApp: "+m,typeMsg:"Kirjoita viesti",pickChat:"Valitse keskustelu",chLbl:"Kanava",chMail:"Sähköposti",msgLbl:"Viesti",
  draftWa:(first,slot,owner)=>`Hei ${first}! Kiitos viestistä 😊 Kyllä, voimme auttaa. Pääsisin katsomaan kohdetta ${slot} — sopisiko se? Käynti on maksuton. – ${owner}`,
  l_wa:"Luin WhatsApp-viestit",l_waSent:t=>`Lähetin WhatsApp-viestin: ${t}`,g_waSent:t=>`WhatsApp-viesti: ${t}`,l_notify:"Lähetin yhteenvedon WhatsAppiisi",g_notify:"Yhteenveto lähetetty WhatsAppiisi",
- nextRun:"Seuraava ajo",lastRun:"Viimeksi ajettu",autoRun:"Ajastettu tehtävä",late:" · väliin jäänyt ajo, tehty nyt",toastDone:"Sanad suoritti ajastetun tehtävän",open:"Avaa",
+ nextRun:"Seuraava ajo",lastRun:"Viimeksi ajettu",autoRun:"Ajastettu tehtävä",late:" · väliin jäänyt ajo, tehty nyt",toastDone:"Opas suoritti ajastetun tehtävän",open:"Avaa",
  days:["maanantai","tiistai","keskiviikko","torstai","perjantai"],dshort:["ma","ti","ke","to","pe"],
  s_leads:"Vastaamattomat liidit",s_value:"Niiden arvioitu arvo",s_overdue:"Erääntyneet laskut",s_today:"Tämän päivän tapaamiset",noLog:"Ei vielä toimia tässä istunnossa.",
  conn:(n,ai)=>`Yhdistetty ${n} sovellukseen · ${ai?"Clauden voimin":"Demotila"}`,
@@ -285,7 +285,7 @@ fi:{tagline:"Tuntee yrityksesi",n_chat:"Keskustelu",n_inbox:"Saapuneet",n_whatsa
  from:"Lähettäjä",subject:"Aihe",received:"Saapunut",value:"Arvioitu arvo",sendReply:"Lähetä vastaus",notLead:"Ei liidi",replySent:"✓ Vastaus lähetetty",jobCreated:"✓ Tehtävä luotu",viewJobs:"Näytä tehtävät",
  draftBtn:"Luonnostele vastaus",leadPill:v=>"Liidi · "+v,replied:"Vastattu",st:{overdue:"Erääntynyt",sent:"Lähetetty",paid:"Maksettu"},remind:"Lähetä muistutus",markPaid:"Merkitse maksetuksi",
  remindersSent:n=>`${n} muistutus${n>1?"ta":""} lähetetty`,overdueBy:n=>`${n} päivää myöhässä`,dueIn:n=>`Erääntyy ${n} päivän päästä`,paidTxt:"Maksettu",
- invSub:(n,s)=>`${n} erääntynyttä laskua, yhteensä ${s}. Sanad voi karhuta ne kohteliaasti puolestasi.`,allPaid:"Kaikki erääntyneet laskut on maksettu.",
+ invSub:(n,s)=>`${n} erääntynyttä laskua, yhteensä ${s}. Opas voi karhuta ne kohteliaasti puolestasi.`,allPaid:"Kaikki erääntyneet laskut on maksettu.",
  active:"Käytössä",paused:"Keskeytetty",runNow:"Suorita nyt",del:"Poista",noJobs:"Ei vielä tehtäviä.",toggleJob:"Ota tehtävä käyttöön tai pois",
  greet:o=>`Huomenta ${o} 👋`,alert:v=>`Pikahuomio — sinulla on mahdollinen ${v} arvoinen tarjouspyyntö, johon ei ole vielä vastattu. Luonnostelin vastauksen, jossa on vapaat aikasi tällä viikolla. Lähetänkö sen?`,
  sentMsg:n=>`Valmis ✅ Vastaus lähetetty: ${n}.`,hold:s=>` Lisään tapaamisen kalenteriisi heti, kun asiakas vahvistaa (${s}).`,draftTitle:n=>`Vastausluonnos: ${n}`,
@@ -301,23 +301,23 @@ fi:{tagline:"Tuntee yrityksesi",n_chat:"Keskustelu",n_inbox:"Saapuneet",n_whatsa
  d_leads:n=>`Sinulla on ${n} mahdollista asiakasta ilman vastausta. Luonnostelin jokaiselle vastauksen vapailla ajoillasi — tarkista ja lähetä:`,d_allrep:"Kaikkiin liideihin on vastattu.",
  d_day:(d,list,l,o,free)=>`Tänään on ${d}: ${list||"ei tapaamisia"}.\n${l} vastaamatonta liidiä ja ${o} erääntynyttä laskua.\nSeuraavat vapaat ajat: ${free}.`,
  d_help:"Olen demotilassa, joten ymmärrän muutaman komennon: vastaa uusiin liideihin, karhua laskut, tarkista päiväni, siirrä tapaaminen tai luo toistuva tehtävä, esim. ”Joka maanantai tarkista viikkoni”.",
- d_fail:m=>"En saanut tätä valmiiksi: "+m,err:"Avustajaan ei saatu yhteyttä juuri nyt.",rate:" (käyttöraja, yritä hetken päästä).",keyTitle:"Käyttökoodi",keyDesc:"Anna Sanadin käyttökoodi tälle laitteelle. Tämä tarvitaan vain kerran.",keySave:"Tallenna",keyCancel:"Peruuta",keyWrong:"Väärä käyttökoodi. Yritä uudelleen.",keyNeed:"Anna ensin käyttökoodi ja lähetä viesti sitten uudelleen.",
+ d_fail:m=>"En saanut tätä valmiiksi: "+m,err:"Avustajaan ei saatu yhteyttä juuri nyt.",rate:" (käyttöraja, yritä hetken päästä).",keyTitle:"Käyttökoodi",keyDesc:"Anna Oppaan käyttökoodi tälle laitteelle. Tämä tarvitaan vain kerran.",keySave:"Tallenna",keyCancel:"Peruuta",keyWrong:"Väärä käyttökoodi. Yritä uudelleen.",keyNeed:"Anna ensin käyttökoodi ja lähetä viesti sitten uudelleen.",
  apps:[["Sähköposti","Lue tarjouspyynnöt ja lähetä vastaukset"],["Kalenteri","Tunne aikataulusi ja varaa tapaamiset"],["Laskutus ja kirjanpito","Seuraa maksuja ja muistuta asiakkaita"],["Tiimin chat","Jaa aikataulut ja päivitykset tiimille"],["Seurantataulukot","Kirjaa viikon työt ja summat"],["Somen viestit","Vastaa yksityisviestien kyselyihin"],["Asiakirjat","Sopimukset ja tarjoukset"],["WhatsApp","Vastaa asiakkaiden WhatsApp-viesteihin"]]},
 sv:{tagline:"Känner ditt företag",n_chat:"Chatt",n_inbox:"Inkorg",n_whatsapp:"WhatsApp",n_invoices:"Fakturor",n_calendar:"Kalender",n_jobs:"Uppgifter",n_apps:"Appar",n_biz:"Mitt företag",newChat:"Ny chatt",
- ph:"Fråga vad som helst… t.ex. Varje måndag kl. 8, kolla min vecka och jaga obetalda fakturor",send:"Skicka",glance:"Översikt",recent:"Vad Sanad gjorde",
- inboxSub:"Förfrågningar och meddelanden. Sanad hittar möjliga kunder och uppskattar vad de är värda.",calTitle:"Den här veckan",calSub:"Kalendern Sanad kollar innan den föreslår tider för kunder.",
- jobsSub:"Instruktioner som Sanad upprepar enligt schema. Skriv dem med egna ord här eller i chatten.",jobWhat:"Vad ska Sanad göra?",jobWhen:"När?",addJob:"Lägg till uppgift",
- appsSub:"Ju fler appar du ansluter, desto mer kan Sanad göra åt dig i dem.",bizSub:"Det här vet Sanad om dig och använder i varje svar den skriver i ditt namn.",
- f_name:"Företagsnamn",f_owner:"Ägare",f_type:"Vad du gör",f_hours:"Öppettider",f_tone:"Skrivton",f_services:"Tjänster och priser",f_notes:"Saker Sanad ska veta",
+ ph:"Fråga vad som helst… t.ex. Varje måndag kl. 8, kolla min vecka och jaga obetalda fakturor",send:"Skicka",glance:"Översikt",recent:"Vad Opas gjorde",
+ inboxSub:"Förfrågningar och meddelanden. Opas hittar möjliga kunder och uppskattar vad de är värda.",calTitle:"Den här veckan",calSub:"Kalendern Opas kollar innan den föreslår tider för kunder.",
+ jobsSub:"Instruktioner som Opas upprepar enligt schema. Skriv dem med egna ord här eller i chatten.",jobWhat:"Vad ska Opas göra?",jobWhen:"När?",addJob:"Lägg till uppgift",
+ appsSub:"Ju fler appar du ansluter, desto mer kan Opas göra åt dig i dem.",bizSub:"Det här vet Opas om dig och använder i varje svar den skriver i ditt namn.",
+ f_name:"Företagsnamn",f_owner:"Ägare",f_type:"Vad du gör",f_hours:"Öppettider",f_tone:"Skrivton",f_services:"Tjänster och priser",f_notes:"Saker Opas ska veta",
  reset:"Återställ demodata",autosave:"Sparas automatiskt",saved:"Sparat ✓",tones:["Vänlig och professionell","Formell","Kort och rak","Varm och personlig"],
  freqs:["Dagligen","Varje vecka","Varje månad (den 1:a)"],jobDay:"Dag",jobTime:"Tid",wdays:["måndag","tisdag","onsdag","torsdag","fredag","lördag","söndag"],
  wDaily:t=>`Dagligen ${t}`,wWeekly:(d,t)=>`Varje ${d} ${t}`,wMonthly:t=>`Den 1:a varje månad ${t}`,
- jobsNote:"Uppgifterna körs av sig själva vid angiven tid medan Sanad är öppen i en flik. Om den var stängd körs missade uppgifter så fort du öppnar den.",
- waSub:"Kundchattar från WhatsApp. Sanad hittar nya leads här också och föreslår svar.",notifyTitle:"Sanad på din WhatsApp",notifyDesc:"Få larm och resultat från uppgifter som WhatsApp-meddelanden, utan att öppna appen.",notifyLabel:"Skicka larm och sammanfattningar till min WhatsApp",phone:"Ditt telefonnummer",
+ jobsNote:"Uppgifterna körs av sig själva vid angiven tid medan Opas är öppen i en flik. Om den var stängd körs missade uppgifter så fort du öppnar den.",
+ waSub:"Kundchattar från WhatsApp. Opas hittar nya leads här också och föreslår svar.",notifyTitle:"Opas på din WhatsApp",notifyDesc:"Få larm och resultat från uppgifter som WhatsApp-meddelanden, utan att öppna appen.",notifyLabel:"Skicka larm och sammanfattningar till min WhatsApp",phone:"Ditt telefonnummer",
  simNote:"Exempelkonversationer. En riktig WhatsApp-koppling kräver ett WhatsApp Business-konto och en server.",suggest:"Föreslå svar",newLbl:"Ny",waLive:"Ansluten till ditt riktiga WhatsApp Business-nummer. Nya meddelanden syns här inom cirka 15 sekunder.",waWindow:"Kunden har inte skrivit under de senaste 24 timmarna, så WhatsApp tillåter bara en godkänd mall. Vänta på kundens meddelande eller ring.",waNew:n=>`Nytt WhatsApp-meddelande från ${n}`,waFail:m=>"WhatsApp: "+m,typeMsg:"Skriv ett meddelande",pickChat:"Välj en konversation",chLbl:"Kanal",chMail:"E-post",msgLbl:"Meddelande",
  draftWa:(first,slot,owner)=>`Hej ${first}! Tack för meddelandet 😊 Ja, vi kan hjälpa till. Jag kan komma och titta ${slot} — passar det? Besöket är kostnadsfritt. – ${owner}`,
  l_wa:"Läste WhatsApp-meddelanden",l_waSent:t=>`Skickade ett WhatsApp-meddelande till ${t}`,g_waSent:t=>`WhatsApp-meddelande till ${t}`,l_notify:"Skickade en sammanfattning till din WhatsApp",g_notify:"Sammanfattning skickad till din WhatsApp",
- nextRun:"Nästa körning",lastRun:"Senast körd",autoRun:"Schemalagd uppgift",late:" · missad körning, gjord nu",toastDone:"Sanad körde en schemalagd uppgift",open:"Öppna",
+ nextRun:"Nästa körning",lastRun:"Senast körd",autoRun:"Schemalagd uppgift",late:" · missad körning, gjord nu",toastDone:"Opas körde en schemalagd uppgift",open:"Öppna",
  days:["måndag","tisdag","onsdag","torsdag","fredag"],dshort:["mån","tis","ons","tor","fre"],
  s_leads:"Obesvarade leads",s_value:"Deras uppskattade värde",s_overdue:"Förfallna fakturor",s_today:"Möten i dag",noLog:"Inget gjort ännu i den här sessionen.",
  conn:(n,ai)=>`Ansluten till ${n} appar · ${ai?"Drivs av Claude":"Demoläge"}`,
@@ -325,7 +325,7 @@ sv:{tagline:"Känner ditt företag",n_chat:"Chatt",n_inbox:"Inkorg",n_whatsapp:"
  from:"Från",subject:"Ämne",received:"Mottaget",value:"Uppskattat värde",sendReply:"Skicka svar",notLead:"Inte en lead",replySent:"✓ Svar skickat",jobCreated:"✓ Uppgift skapad",viewJobs:"Visa uppgifter",
  draftBtn:"Skriv svar",leadPill:v=>"Lead · "+v,replied:"Besvarad",st:{overdue:"Förfallen",sent:"Skickad",paid:"Betald"},remind:"Skicka påminnelse",markPaid:"Markera betald",
  remindersSent:n=>`${n} påminnelse${n>1?"r":""} skickad${n>1?"e":""}`,overdueBy:n=>`${n} dagar försenad`,dueIn:n=>`Förfaller om ${n} dagar`,paidTxt:"Betald",
- invSub:(n,s)=>`${n} förfallna fakturor på totalt ${s}. Sanad kan jaga dem artigt åt dig.`,allPaid:"Alla förfallna fakturor är betalda.",
+ invSub:(n,s)=>`${n} förfallna fakturor på totalt ${s}. Opas kan jaga dem artigt åt dig.`,allPaid:"Alla förfallna fakturor är betalda.",
  active:"Aktiv",paused:"Pausad",runNow:"Kör nu",del:"Ta bort",noJobs:"Inga uppgifter ännu.",toggleJob:"Slå på eller av uppgiften",
  greet:o=>`God morgon ${o} 👋`,alert:v=>`Snabb påminnelse — du har en möjlig förfrågan värd ${v} som ingen har svarat på ännu. Jag har skrivit ett svar med tider då du är ledig den här veckan. Ska jag skicka det?`,
  sentMsg:n=>`Klart ✅ Svar skickat till ${n}.`,hold:s=>` Jag lägger in det i din kalender så fort kunden bekräftar (${s}).`,draftTitle:n=>`Svarsutkast till ${n}:`,
@@ -341,7 +341,7 @@ sv:{tagline:"Känner ditt företag",n_chat:"Chatt",n_inbox:"Inkorg",n_whatsapp:"
  d_leads:n=>`Du har ${n} möjliga kunder utan svar. Jag har skrivit ett svar till var och en med dina lediga tider — granska och skicka:`,d_allrep:"Alla leads har fått svar.",
  d_day:(d,list,l,o,free)=>`I dag är det ${d}: ${list||"inga möten"}.\n${l} obesvarade leads och ${o} förfallna fakturor.\nNästa lediga tider: ${free}.`,
  d_help:"Jag är i demoläge, så jag förstår några kommandon: svara nya leads, jaga fakturor, kolla min dag, flytta ett möte eller skapa en återkommande uppgift som ”Varje måndag, kolla min vecka”.",
- d_fail:m=>"Jag kunde inte slutföra det: "+m,err:"Kunde inte nå assistenten just nu.",rate:" (användningsgräns, försök snart igen).",keyTitle:"Åtkomstkod",keyDesc:"Ange Sanads åtkomstkod för den här enheten. Det behövs bara en gång.",keySave:"Spara",keyCancel:"Avbryt",keyWrong:"Fel åtkomstkod. Försök igen.",keyNeed:"Ange åtkomstkoden först och skicka sedan meddelandet igen.",
+ d_fail:m=>"Jag kunde inte slutföra det: "+m,err:"Kunde inte nå assistenten just nu.",rate:" (användningsgräns, försök snart igen).",keyTitle:"Åtkomstkod",keyDesc:"Ange Opas åtkomstkod för den här enheten. Det behövs bara en gång.",keySave:"Spara",keyCancel:"Avbryt",keyWrong:"Fel åtkomstkod. Försök igen.",keyNeed:"Ange åtkomstkoden först och skicka sedan meddelandet igen.",
  apps:[["E-post","Läs förfrågningar och skicka svar"],["Kalender","Känn till ditt schema och boka möten"],["Fakturering och bokföring","Följ betalningar och påminn kunder"],["Teamchatt","Dela scheman och uppdateringar med teamet"],["Uppföljningsark","Logga veckans jobb och summor"],["Sociala meddelanden","Svara på förfrågningar i direktmeddelanden"],["Dokument","Avtal och offerter"],["WhatsApp","Svara på kundernas WhatsApp-meddelanden"]]}
 };
 const APPK=["mail","wa","cal","inv","team","sheets","social","docs"];
@@ -466,7 +466,7 @@ const TOOLS=[
   run(i){need("cal");const e=state.events.find(x=>x.id===i.event_id);if(!e)throw new Error(T().e_noev);e.d=Math.max(0,Math.min(4,i.d|0));e.s=+i.s;addLog(T().g_moved(tr(e.title),slot(e.d,e.s)));return{ok:true}}},
  {name:"post_to_team",label:()=>T().l_team,description:"Post a message to the team chat channel.",inputSchema:{type:"object",properties:{message:{type:"string"}},required:["message"]},
   run(i){need("team");addLog(T().g_team(i.message.slice(0,60)));return{ok:true}}},
- {name:"create_job",label:()=>T().l_job,description:"Create a recurring job that Sanad runs automatically at the scheduled time. instruction is what to do each run (without the schedule words). freq: daily, weekly or monthly (runs on the 1st). weekday for weekly: 0=Monday..6=Sunday. time: HH:MM 24h.",inputSchema:{type:"object",properties:{instruction:{type:"string"},freq:{type:"string",enum:["daily","weekly","monthly"]},weekday:{type:"integer"},time:{type:"string"}},required:["instruction","freq","time"]},
+ {name:"create_job",label:()=>T().l_job,description:"Create a recurring job that Opas runs automatically at the scheduled time. instruction is what to do each run (without the schedule words). freq: daily, weekly or monthly (runs on the 1st). weekday for weekly: 0=Monday..6=Sunday. time: HH:MM 24h.",inputSchema:{type:"object",properties:{instruction:{type:"string"},freq:{type:"string",enum:["daily","weekly","monthly"]},weekday:{type:"integer"},time:{type:"string"}},required:["instruction","freq","time"]},
   run(i){if(cur&&cur.auto)throw new Error("Not allowed during a scheduled run");const tm=/^\d{1,2}:\d{2}$/.test(i.time||"")?i.time.padStart(5,"0"):"08:00";
    const j=newJob(i.instruction,{freq:["daily","weekly","monthly"].includes(i.freq)?i.freq:"daily",dow:Math.max(0,Math.min(6,i.weekday|0)),time:tm});if(cur)cur.job=j;return{ok:true,schedule:whenLabel(j.sched),next_run:new Date(nextAfter(j.sched,Date.now())).toString()}}}
 ];
@@ -481,7 +481,7 @@ function runTool(name,input,m){
 /* ---------- Claude ---------- */
 function context(){
  const b=state.biz,langName=LANGS.find(l=>l[0]===state.lang)[2];
- return `You are "Sanad", an AI assistant working for ${b.owner}, owner of "${tr(b.name)}" (${tr(b.type)}), a small business in Finland.
+ return `You are "Opas", an AI assistant working for ${b.owner}, owner of "${tr(b.name)}" (${tr(b.type)}), a small business in Finland.
 You know this business well:
 - Opening hours: ${tr(b.hours)}
 - Services and prices:\n${tr(b.services)}
@@ -512,7 +512,7 @@ async function askClaude(text,m){
 }
 
 /* ---------- server mode: Claude via api.php on the website ---------- */
-const KEYK="sanad-key";
+const KEYK="opas-key";
 function askKey(wrong){
  const d=$("keyDlg"),x=T();if(!d||d.open)return;
  $("keyT").textContent=x.keyTitle;$("keyD").textContent=x.keyDesc;$("keyS").textContent=x.keySave;$("keyX").textContent=x.keyCancel;
@@ -520,7 +520,7 @@ function askKey(wrong){
 }
 $("keyDlg").addEventListener("close",()=>{if($("keyDlg").returnValue==="ok"){const v=$("keyIn").value.trim();if(v)localStorage.setItem(KEYK,v)}});
 async function srvPost(body){
- let r;try{r=await fetch("api.php",{method:"POST",headers:{"Content-Type":"application/json","X-Sanad-Key":localStorage.getItem(KEYK)||""},body:JSON.stringify(body)})}
+ let r;try{r=await fetch("api.php",{method:"POST",headers:{"Content-Type":"application/json","X-Opas-Key":localStorage.getItem(KEYK)||""},body:JSON.stringify(body)})}
  catch(e){throw Object.assign(new Error("network"),{code:"network"})}
  let j={};try{j=await r.json()}catch(e){}
  if(r.status===401){localStorage.removeItem(KEYK);askKey(true);throw Object.assign(new Error("key"),{code:"need_key"})}
@@ -559,7 +559,7 @@ async function probeServer(){
 const waNum=p=>{let d=String(p||"").replace(/\D+/g,"");if(d.startsWith("00"))d=d.slice(2);else if(d.startsWith("0"))d="358"+d.slice(1);return d};
 const waTime=ts=>{const d=new Date(ts*1000),n=new Date(),hm=String(d.getHours()).padStart(2,"0")+"."+String(d.getMinutes()).padStart(2,"0");return d.toDateString()===n.toDateString()?hm:d.getDate()+"."+(d.getMonth()+1)+". "+hm};
 async function waFetch(opts){
- let r;try{r=await fetch("wa.php",{...opts,headers:{"Content-Type":"application/json","X-Sanad-Key":localStorage.getItem(KEYK)||""}})}catch(e){throw new Error("network")}
+ let r;try{r=await fetch("wa.php",{...opts,headers:{"Content-Type":"application/json","X-Opas-Key":localStorage.getItem(KEYK)||""}})}catch(e){throw new Error("network")}
  let j={};try{j=await r.json()}catch(e){}
  if(r.status===401){askKey(true);throw new Error(T().keyNeed)}
  if(!r.ok||j.type==="error"){const t=j.error?.type;throw new Error(t==="window_closed"?T().waWindow:T().waFail(j.error?.message||r.status))}
@@ -646,7 +646,7 @@ async function runJob(j,late){
  j.last=Date.now();j.runs=(j.runs||0)+1;save();
  const x=T();await ask(tr(j.text),whenLabel(j.sched)+(late?x.late:""));
  if(state.notify.on&&state.apps.wa){const m=[...state.chat].reverse().find(c=>c.role==="b");if(m){
-  if(WAL){if(state.notify.phone&&m.text){try{await waFetch({method:"POST",body:JSON.stringify({to:state.notify.phone,text:"Sanad – "+tr(j.text).slice(0,80)+"\n\n"+m.text.slice(0,3500)})});m.steps.push({t:x.l_notify+" ("+state.notify.phone+")"});addLog(x.g_notify)}catch(err){m.steps.push({t:err.message,err:1})}}}
+  if(WAL){if(state.notify.phone&&m.text){try{await waFetch({method:"POST",body:JSON.stringify({to:state.notify.phone,text:"Opas – "+tr(j.text).slice(0,80)+"\n\n"+m.text.slice(0,3500)})});m.steps.push({t:x.l_notify+" ("+state.notify.phone+")"});addLog(x.g_notify)}catch(err){m.steps.push({t:err.message,err:1})}}}
   else{m.steps.push({t:x.l_notify+(state.notify.phone?" ("+state.notify.phone+")":"")});addLog(x.g_notify)}
   save();renderAll()}}
  if(view()!=="chat"||document.hidden){$("toastTx").textContent=x.toastDone+": "+tr(j.text).slice(0,60);$("toastGo").textContent=x.open;$("toastGo").href="#chat";$("toast").hidden=false;

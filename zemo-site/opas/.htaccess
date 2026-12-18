@@ -1,4 +1,4 @@
-# Sanad – Zemo-Services
+# Opas – Zemo-Services
 # Älä näytä hakukoneissa
 <IfModule mod_headers.c>
   Header set X-Robots-Tag "noindex, nofollow"
@@ -17,8 +17,8 @@ RedirectMatch 404 /data/
 # ("Password Protect Directories" / "Salasanasuojatut hakemistot")
 # tai poista #-merkit alta ja korjaa .htpasswd-tiedoston polku.
 # AuthType Basic
-# AuthName "Zemo-Services Sanad"
-# AuthUserFile /home/KAYTTAJATUNNUS/.htpasswds/sanad.htpasswd
+# AuthName "Zemo-Services Opas"
+# AuthUserFile /home/KAYTTAJATUNNUS/.htpasswds/opas.htpasswd
 # Require valid-user
 
 

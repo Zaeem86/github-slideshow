@@ -1,11 +1,11 @@
 <?php
 /**
- * Sanad – WhatsApp-webhook.
+ * Opas – WhatsApp-webhook.
  * Meta (WhatsApp Cloud API) kutsuu tätä osoitetta, kun asiakas lähettää viestin
  * tai lähetetyn viestin tila muuttuu. Viestit tallennetaan palvelimelle, ja
  * sovellus hakee ne wa.php:n kautta.
  *
- * Webhook-osoite Metan hallintapaneeliin: https://zemo-services.fi/sanad/webhook.php
+ * Webhook-osoite Metan hallintapaneeliin: https://zemo-services.fi/opas/webhook.php
  */
 
 declare(strict_types=1);
@@ -15,7 +15,7 @@ require __DIR__ . '/lib.php';
 header('X-Robots-Tag: noindex, nofollow');
 header('Cache-Control: no-store');
 
-$wa = wa_config(sanad_config());
+$wa = wa_config(opas_config());
 if ($wa === null) {
     http_response_code(503);
     exit('WhatsApp not configured');

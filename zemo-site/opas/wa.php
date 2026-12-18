@@ -1,6 +1,6 @@
 <?php
 /**
- * Sanad – WhatsApp sovellukselle.
+ * Opas – WhatsApp sovellukselle.
  *   GET  wa.php?status=1   onko WhatsApp käytössä (ei vaadi käyttökoodia)
  *   GET  wa.php            keskustelut (vaatii käyttökoodin)
  *   POST wa.php {to, text} lähettää viestin WhatsApp Cloud API:n kautta
@@ -11,7 +11,7 @@ declare(strict_types=1);
 require __DIR__ . '/lib.php';
 json_headers();
 
-$config = sanad_config();
+$config = opas_config();
 $wa = wa_config($config);
 
 if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['status'])) {
@@ -78,7 +78,7 @@ try {
         ],
     );
 } catch (Throwable $e) {
-    error_log('Sanad wa.php: ' . $e->getMessage());
+    error_log('Opas wa.php: ' . $e->getMessage());
     fail(504, 'connection_error', 'Yhteys WhatsAppiin epäonnistui.');
 }
 
@@ -86,7 +86,7 @@ $body = json_decode((string) $res->getBody(), true);
 if ($res->getStatusCode() >= 400 || !isset($body['messages'][0]['id'])) {
     $err = $body['error'] ?? [];
     $code = (int) ($err['code'] ?? 0);
-    error_log('Sanad wa.php: WhatsApp error ' . $code . ' ' . ($err['message'] ?? ''));
+    error_log('Opas wa.php: WhatsApp error ' . $code . ' ' . ($err['message'] ?? ''));
     if ($code === 131047) {
         fail(409, 'window_closed', 'Asiakas ei ole kirjoittanut 24 tuntiin. WhatsApp sallii silloin vain hyväksytyn viestipohjan.');
     }

@@ -1,6 +1,6 @@
 <?php
 /**
- * Sanad – yhteiset apufunktiot (api.php, wa.php, webhook.php).
+ * Opas – yhteiset apufunktiot (api.php, wa.php, webhook.php).
  * Tätä tiedostoa ei avata suoraan selaimesta.
  */
 
@@ -33,13 +33,13 @@ function json_headers(): void
 }
 
 /** Asetukset: ensisijaisesti julkisen kansion ulkopuolelta (turvallisin), muuten tästä kansiosta. */
-function sanad_config(): array
+function opas_config(): array
 {
     static $config = null;
     if ($config !== null) {
         return $config;
     }
-    foreach ([dirname(__DIR__, 2) . '/sanad-config.php', __DIR__ . '/config.php'] as $p) {
+    foreach ([dirname(__DIR__, 2) . '/opas-config.php', __DIR__ . '/config.php'] as $p) {
         if (is_file($p)) {
             $c = require $p;
             return $config = is_array($c) ? $c : [];
@@ -56,7 +56,7 @@ function is_placeholder(mixed $v): bool
 function require_vendor(): void
 {
     if (!is_file(__DIR__ . '/vendor/autoload.php')) {
-        fail(503, 'not_installed', 'vendor-kansio puuttuu: lataa koko sanad-kansio palvelimelle.');
+        fail(503, 'not_installed', 'vendor-kansio puuttuu: lataa koko opas-kansio palvelimelle.');
     }
     require_once __DIR__ . '/vendor/autoload.php';
 }
@@ -78,7 +78,7 @@ function require_same_origin(): void
 function require_access_code(array $config): void
 {
     $code = (string) ($config['access_code'] ?? '');
-    if ($code !== '' && !hash_equals($code, (string) ($_SERVER['HTTP_X_SANAD_KEY'] ?? ''))) {
+    if ($code !== '' && !hash_equals($code, (string) ($_SERVER['HTTP_X_OPAS_KEY'] ?? ''))) {
         fail(401, 'unauthorized', 'Väärä tai puuttuva käyttökoodi.');
     }
 }
@@ -87,7 +87,7 @@ function require_access_code(array $config): void
 function rate_limit(string $bucket, int $perHour): void
 {
     $ip = $_SERVER['REMOTE_ADDR'] ?? 'x';
-    $file = sys_get_temp_dir() . '/sanad_rl_' . hash('sha256', $bucket . $ip . __DIR__);
+    $file = sys_get_temp_dir() . '/opas_rl_' . hash('sha256', $bucket . $ip . __DIR__);
     $now = time();
     $fh = @fopen($file, 'c+');
     if ($fh === false) {
@@ -134,7 +134,7 @@ function wa_config(array $config): ?array
 /** Viestien tallennuskansio: julkisen kansion ulkopuolelle, jos mahdollista. */
 function wa_data_file(): string
 {
-    $outside = dirname(__DIR__, 2) . '/sanad-data';
+    $outside = dirname(__DIR__, 2) . '/opas-data';
     if (is_dir($outside) || @mkdir($outside, 0700)) {
         if (is_writable($outside)) {
             return $outside . '/whatsapp.json';

@@ -1,8 +1,8 @@
 <?php
 /**
- * Sanad – asetukset.
- * 1) Kopioi tämä tiedosto nimellä sanad-config.php KOTIKANSIOOSI (public_html-kansion
- *    yläpuolelle) – turvallisin paikka. Tai nimellä config.php tähän sanad-kansioon.
+ * Opas – asetukset.
+ * 1) Kopioi tämä tiedosto nimellä opas-config.php KOTIKANSIOOSI (public_html-kansion
+ *    yläpuolelle) – turvallisin paikka. Tai nimellä config.php tähän opas-kansioon.
  * 2) Lisää avaimet ja vaihda käyttökoodi.
  */
 return [
