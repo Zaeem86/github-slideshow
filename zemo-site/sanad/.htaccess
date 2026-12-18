@@ -7,10 +7,11 @@ DirectoryIndex index.html
 Options -Indexes
 
 # Estä asetus- ja kirjastotiedostojen suora lataus
-<FilesMatch "^(config\.php|config\.example\.php|composer\.(json|lock))$">
+<FilesMatch "^(config\.php|config\.example\.php|lib\.php|composer\.(json|lock))$">
   Require all denied
 </FilesMatch>
 RedirectMatch 404 /vendor/
+RedirectMatch 404 /data/
 
 # Salasanasuojaus (suositeltu): luo tunnus hallintapaneelissa
 # ("Password Protect Directories" / "Salasanasuojatut hakemistot")
@@ -19,3 +20,10 @@ RedirectMatch 404 /vendor/
 # AuthName "Zemo-Services Sanad"
 # AuthUserFile /home/KAYTTAJATUNNUS/.htpasswds/sanad.htpasswd
 # Require valid-user
+
+
+# WhatsApp-webhookin on oltava Metan tavoitettavissa ilman salasanaa
+# (se tarkistaa itse Metan allekirjoituksen).
+<Files "webhook.php">
+  Require all granted
+</Files>

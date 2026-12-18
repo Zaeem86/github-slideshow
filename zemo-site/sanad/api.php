@@ -16,93 +16,27 @@ use Anthropic\Core\Exceptions\APIConnectionException;
 use Anthropic\Core\Exceptions\APIStatusException;
 use GuzzleHttp\Client as GuzzleClient;
 
-header('Content-Type: application/json; charset=utf-8');
-header('Cache-Control: no-store');
-header('X-Content-Type-Options: nosniff');
-header('X-Robots-Tag: noindex, nofollow');
+require __DIR__ . '/lib.php';
+json_headers();
+require_vendor();
 
-function out(int $status, array $data): never
-{
-    http_response_code($status);
-    echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-    exit;
-}
-
-function fail(int $status, string $type, string $message): never
-{
-    out($status, ['type' => 'error', 'error' => ['type' => $type, 'message' => $message]]);
-}
-
-// ---------- kirjasto ----------
-if (!is_file(__DIR__ . '/vendor/autoload.php')) {
-    fail(503, 'not_installed', 'vendor-kansio puuttuu: lataa koko sanad-kansio palvelimelle.');
-}
-require __DIR__ . '/vendor/autoload.php';
-
-// ---------- asetukset ----------
-// Ensisijaisesti julkisen kansion ulkopuolelta (turvallisin), muuten tästä kansiosta.
-$configPaths = [
-    dirname(__DIR__, 2) . '/sanad-config.php',
-    __DIR__ . '/config.php',
-];
-$config = null;
-foreach ($configPaths as $p) {
-    if (is_file($p)) {
-        $config = require $p;
-        break;
-    }
-}
-if (!is_array($config) || empty($config['anthropic_api_key']) || str_contains((string) $config['anthropic_api_key'], 'XXXX')) {
-    fail(503, 'not_configured', 'Sanad API ei ole vielä käytössä: lisää API-avain tiedostoon config.php.');
+$config = sanad_config();
+if (is_placeholder($config['anthropic_api_key'] ?? null)) {
+    fail(503, 'not_configured', 'Sanad API ei ole vielä käytössä: lisää API-avain asetustiedostoon.');
 }
 $model = (string) ($config['model'] ?? 'claude-opus-5-5');
 $effort = (string) ($config['effort'] ?? 'medium');
-$accessCode = (string) ($config['access_code'] ?? '');
-$perHour = (int) ($config['max_requests_per_hour'] ?? 150);
 
 // ---------- tilan tarkistus (GET) ----------
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
-    out(200, ['ok' => true, 'model' => $model, 'needs_code' => $accessCode !== '']);
+    out(200, ['ok' => true, 'model' => $model, 'needs_code' => (string) ($config['access_code'] ?? '') !== '']);
 }
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     fail(405, 'method_not_allowed', 'Vain POST.');
 }
-
-// ---------- sama alkuperä ----------
-$origin = $_SERVER['HTTP_ORIGIN'] ?? '';
-if ($origin !== '') {
-    $o = parse_url($origin);
-    $originHost = isset($o['host']) ? $o['host'] . (isset($o['port']) ? ':' . $o['port'] : '') : '';
-    if ($originHost === '' || strcasecmp($originHost, (string) ($_SERVER['HTTP_HOST'] ?? '')) !== 0) {
-        fail(403, 'forbidden', 'Väärä alkuperä.');
-    }
-}
-
-// ---------- käyttökoodi ----------
-if ($accessCode !== '') {
-    $given = (string) ($_SERVER['HTTP_X_SANAD_KEY'] ?? '');
-    if (!hash_equals($accessCode, $given)) {
-        fail(401, 'unauthorized', 'Väärä tai puuttuva käyttökoodi.');
-    }
-}
-
-// ---------- yksinkertainen nopeusrajoitus (IP / tunti) ----------
-$ip = $_SERVER['REMOTE_ADDR'] ?? 'x';
-$rlFile = sys_get_temp_dir() . '/sanad_rl_' . hash('sha256', $ip . __DIR__);
-$now = time();
-$hits = [];
-if (is_file($rlFile)) {
-    $hits = array_values(array_filter(
-        json_decode((string) file_get_contents($rlFile), true) ?: [],
-        fn ($t) => is_int($t) && $t > $now - 3600,
-    ));
-}
-if (count($hits) >= $perHour) {
-    header('Retry-After: 600');
-    fail(429, 'rate_limited', 'Liikaa pyyntöjä. Yritä hetken päästä uudelleen.');
-}
-$hits[] = $now;
-@file_put_contents($rlFile, json_encode($hits), LOCK_EX);
+require_same_origin();
+require_access_code($config);
+rate_limit('claude', (int) ($config['max_requests_per_hour'] ?? 150));
 
 // ---------- pyynnön luku ja tarkistus ----------
 $raw = file_get_contents('php://input');

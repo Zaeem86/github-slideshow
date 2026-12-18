@@ -144,6 +144,7 @@ label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
 .wb.me{align-self:flex-end;background:light-dark(#d9fdd3,#1f4a2f)}
 .wb time{display:block;text-align:end;font-size:12px;color:var(--mute)}
 .wacomp{padding:10px;border-top:1px solid var(--line);background:var(--card);display:flex;flex-direction:column;gap:8px}
+.waerr{color:var(--warn);font-size:14px}.waerr:empty{display:none}
 .wacomp textarea{width:100%;min-height:70px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg);font-size:16px;resize:vertical}
 @media(max-width:700px){.wa{grid-template-columns:minmax(0,1fr)}.walist{border-inline-end:0;border-bottom:1px solid var(--line)}}
 .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 10px}
@@ -236,7 +237,7 @@ en:{tagline:"Knows your business",n_chat:"Chat",n_inbox:"Inbox",n_whatsapp:"What
  wDaily:t=>`Daily ${t}`,wWeekly:(d,t)=>`Every ${d} ${t}`,wMonthly:t=>`1st of each month ${t}`,
  jobsNote:"Jobs run on their own at the set time while Sanad is open in a tab. If it was closed, missed jobs run as soon as you open it.",
  waSub:"Customer chats from WhatsApp. Sanad spots new leads here too and suggests replies.",notifyTitle:"Sanad on your WhatsApp",notifyDesc:"Get alerts and job results as WhatsApp messages, so you don't have to open the app.",notifyLabel:"Send me alerts and summaries on WhatsApp",phone:"Your phone number",
- simNote:"Sample conversations. A real WhatsApp connection needs a WhatsApp Business account and a server.",suggest:"Suggest a reply",typeMsg:"Type a message",pickChat:"Pick a conversation",chLbl:"Channel",chMail:"Email",msgLbl:"Message",
+ simNote:"Sample conversations. A real WhatsApp connection needs a WhatsApp Business account and a server.",suggest:"Suggest a reply",newLbl:"New",waLive:"Connected to your real WhatsApp Business number. New messages appear here within about 15 seconds.",waWindow:"This customer hasn't written in the last 24 hours, so WhatsApp only allows an approved template message. Wait for them to write, or call them.",waNew:n=>`New WhatsApp message from ${n}`,waFail:m=>"WhatsApp: "+m,typeMsg:"Type a message",pickChat:"Pick a conversation",chLbl:"Channel",chMail:"Email",msgLbl:"Message",
  draftWa:(first,slot,owner)=>`Hi ${first}! Thanks for your message 😊 Yes, we can help. I could come and take a look ${slot} — would that work? The visit is free. – ${owner}`,
  l_wa:"Read WhatsApp messages",l_waSent:t=>`Sent a WhatsApp message to ${t}`,g_waSent:t=>`WhatsApp message to ${t}`,l_notify:"Sent a summary to your WhatsApp",g_notify:"Summary sent to your WhatsApp",
  nextRun:"Next run",lastRun:"Last run",autoRun:"Scheduled job",late:" · missed run, done now",toastDone:"Sanad ran a scheduled job",open:"Open",
@@ -276,7 +277,7 @@ fi:{tagline:"Tuntee yrityksesi",n_chat:"Keskustelu",n_inbox:"Saapuneet",n_whatsa
  wDaily:t=>`Päivittäin ${t}`,wWeekly:(d,t)=>`Joka ${d} ${t}`,wMonthly:t=>`Kuun 1. päivä ${t}`,
  jobsNote:"Tehtävät suoritetaan itsestään sovittuun aikaan, kun Sanad on auki välilehdellä. Jos se oli suljettuna, väliin jääneet tehtävät suoritetaan heti kun avaat sen.",
  waSub:"Asiakkaiden WhatsApp-keskustelut. Sanad tunnistaa uudet liidit täältäkin ja ehdottaa vastauksia.",notifyTitle:"Sanad WhatsAppissasi",notifyDesc:"Saat hälytykset ja tehtävien tulokset WhatsApp-viesteinä, joten sovellusta ei tarvitse avata.",notifyLabel:"Lähetä minulle hälytykset ja yhteenvedot WhatsAppiin",phone:"Puhelinnumerosi",
- simNote:"Esimerkkikeskusteluja. Oikea WhatsApp-yhteys vaatii WhatsApp Business -tilin ja palvelimen.",suggest:"Ehdota vastausta",typeMsg:"Kirjoita viesti",pickChat:"Valitse keskustelu",chLbl:"Kanava",chMail:"Sähköposti",msgLbl:"Viesti",
+ simNote:"Esimerkkikeskusteluja. Oikea WhatsApp-yhteys vaatii WhatsApp Business -tilin ja palvelimen.",suggest:"Ehdota vastausta",newLbl:"Uusi",waLive:"Yhdistetty oikeaan WhatsApp Business -numeroosi. Uudet viestit näkyvät täällä noin 15 sekunnissa.",waWindow:"Asiakas ei ole kirjoittanut viimeisen 24 tunnin aikana, joten WhatsApp sallii vain hyväksytyn viestipohjan. Odota asiakkaan viestiä tai soita.",waNew:n=>`Uusi WhatsApp-viesti: ${n}`,waFail:m=>"WhatsApp: "+m,typeMsg:"Kirjoita viesti",pickChat:"Valitse keskustelu",chLbl:"Kanava",chMail:"Sähköposti",msgLbl:"Viesti",
  draftWa:(first,slot,owner)=>`Hei ${first}! Kiitos viestistä 😊 Kyllä, voimme auttaa. Pääsisin katsomaan kohdetta ${slot} — sopisiko se? Käynti on maksuton. – ${owner}`,
  l_wa:"Luin WhatsApp-viestit",l_waSent:t=>`Lähetin WhatsApp-viestin: ${t}`,g_waSent:t=>`WhatsApp-viesti: ${t}`,l_notify:"Lähetin yhteenvedon WhatsAppiisi",g_notify:"Yhteenveto lähetetty WhatsAppiisi",
  nextRun:"Seuraava ajo",lastRun:"Viimeksi ajettu",autoRun:"Ajastettu tehtävä",late:" · väliin jäänyt ajo, tehty nyt",toastDone:"Sanad suoritti ajastetun tehtävän",open:"Avaa",
@@ -316,7 +317,7 @@ sv:{tagline:"Känner ditt företag",n_chat:"Chatt",n_inbox:"Inkorg",n_whatsapp:"
  wDaily:t=>`Dagligen ${t}`,wWeekly:(d,t)=>`Varje ${d} ${t}`,wMonthly:t=>`Den 1:a varje månad ${t}`,
  jobsNote:"Uppgifterna körs av sig själva vid angiven tid medan Sanad är öppen i en flik. Om den var stängd körs missade uppgifter så fort du öppnar den.",
  waSub:"Kundchattar från WhatsApp. Sanad hittar nya leads här också och föreslår svar.",notifyTitle:"Sanad på din WhatsApp",notifyDesc:"Få larm och resultat från uppgifter som WhatsApp-meddelanden, utan att öppna appen.",notifyLabel:"Skicka larm och sammanfattningar till min WhatsApp",phone:"Ditt telefonnummer",
- simNote:"Exempelkonversationer. En riktig WhatsApp-koppling kräver ett WhatsApp Business-konto och en server.",suggest:"Föreslå svar",typeMsg:"Skriv ett meddelande",pickChat:"Välj en konversation",chLbl:"Kanal",chMail:"E-post",msgLbl:"Meddelande",
+ simNote:"Exempelkonversationer. En riktig WhatsApp-koppling kräver ett WhatsApp Business-konto och en server.",suggest:"Föreslå svar",newLbl:"Ny",waLive:"Ansluten till ditt riktiga WhatsApp Business-nummer. Nya meddelanden syns här inom cirka 15 sekunder.",waWindow:"Kunden har inte skrivit under de senaste 24 timmarna, så WhatsApp tillåter bara en godkänd mall. Vänta på kundens meddelande eller ring.",waNew:n=>`Nytt WhatsApp-meddelande från ${n}`,waFail:m=>"WhatsApp: "+m,typeMsg:"Skriv ett meddelande",pickChat:"Välj en konversation",chLbl:"Kanal",chMail:"E-post",msgLbl:"Meddelande",
  draftWa:(first,slot,owner)=>`Hej ${first}! Tack för meddelandet 😊 Ja, vi kan hjälpa till. Jag kan komma och titta ${slot} — passar det? Besöket är kostnadsfritt. – ${owner}`,
  l_wa:"Läste WhatsApp-meddelanden",l_waSent:t=>`Skickade ett WhatsApp-meddelande till ${t}`,g_waSent:t=>`WhatsApp-meddelande till ${t}`,l_notify:"Skickade en sammanfattning till din WhatsApp",g_notify:"Sammanfattning skickad till din WhatsApp",
  nextRun:"Nästa körning",lastRun:"Senast körd",autoRun:"Schemalagd uppgift",late:" · missad körning, gjord nu",toastDone:"Sanad körde en schemalagd uppgift",open:"Öppna",
@@ -355,7 +356,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const $=id=>document.getElementById(id);
 const ic=p=>`<svg class="i" viewBox="0 0 24 24"><path d="${p}"/></svg>`;
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
-let state,S=null,cur=null,busy=false;
+let state,S=null,cur=null,busy=false,WAL=false;
 const T=()=>L[state.lang]||L.en;
 const tr=x=>x&&typeof x==="object"?(x[state.lang]??x.en):x;
 const hm=h=>{const m=Math.round((h%1)*60);return`${state.lang==="fi"?Math.floor(h):String(Math.floor(h)).padStart(2,"0")}${state.lang==="fi"?".":":"}${String(m).padStart(2,"0")}`};
@@ -453,7 +454,7 @@ const TOOLS=[
  {name:"get_whatsapp",label:()=>T().l_wa,description:"List WhatsApp conversations with customers: id, name, phone, whether it is a lead, estimated value in EUR, whether replied, and the messages (from customer or owner).",inputSchema:{type:"object",properties:{}},
   run(){need("wa");return state.wa.map(w=>({id:w.id,from:w.from,phone:w.phone,lead:w.lead,value_eur:w.value,replied:w.replied,messages:w.msgs.map(m=>({from:m.me?"owner":"customer",text:tr(m.text),time:m.t}))}))}},
  {name:"send_whatsapp",label:i=>T().l_waSent(i.to||state.wa.find(w=>w.id===i.thread_id)?.from||""),description:"Send a WhatsApp message in an existing conversation (thread_id). Keep it short and friendly, in the customer's language.",inputSchema:{type:"object",properties:{thread_id:{type:"string"},to:{type:"string"},message:{type:"string"}},required:["message"]},
-  run(i){need("wa");const w=state.wa.find(x=>x.id===i.thread_id||x.from===i.to);if(!w)throw new Error("No such WhatsApp conversation");w.msgs.push({me:1,text:i.message,t:hmNow()});w.replied=true;addLog(T().g_waSent(w.from));return{sent:true}}},
+  run(i){need("wa");const w=state.wa.find(x=>x.id===i.thread_id||x.from===i.to||(i.to&&x.id===waNum(i.to)));if(WAL)return waSend(w?w.id:i.to,i.message);if(!w)throw new Error("No such WhatsApp conversation");w.msgs.push({me:1,text:i.message,t:hmNow()});w.replied=true;addLog(T().g_waSent(w.from));return{sent:true}}},
  {name:"list_invoices",label:()=>T().l_inv,description:"List invoices: id, client, amount in EUR, days until due (negative = overdue), status (overdue, sent, paid), reminders sent.",inputSchema:{type:"object",properties:{}},
   run(){need("inv");return state.invoices.map(v=>({id:v.id,client:v.client,amount_eur:v.amount,days_until_due:v.dd,status:v.status,reminders:v.reminders}))}},
  {name:"send_invoice_reminder",label:i=>T().l_rem(i.invoice_id),description:"Send a polite payment reminder for an unpaid invoice.",inputSchema:{type:"object",properties:{invoice_id:{type:"string"},message:{type:"string"}},required:["invoice_id"]},
@@ -475,8 +476,9 @@ const TOOLS=[
 const byName=Object.fromEntries(TOOLS.map(t=>[t.name,t]));
 function runTool(name,input,m){
  const t=byName[name];input=input||{};
- try{const r=t.run(input);m.steps.push({t:t.label(input)});save();renderAll();return r}
- catch(e){m.steps.push({t:e.message,err:1});renderMsgs();throw e}
+ const ok=r=>{m.steps.push({t:t.label(input)});save();renderAll();return r},bad=e=>{m.steps.push({t:e.message,err:1});renderMsgs();throw e};
+ let r;try{r=t.run(input)}catch(e){bad(e)}
+ return r&&typeof r.then==="function"?r.then(ok,bad):ok(r);
 }
 
 /* ---------- Claude ---------- */
@@ -556,6 +558,43 @@ async function probeServer(){
   if(j&&j.ok){S=srvSample;renderSide();if(j.needs_code&&!localStorage.getItem(KEYK))askKey(false)}}catch(e){}
 }
 
+/* ---------- real WhatsApp via wa.php (WhatsApp Business Cloud API) ---------- */
+const waNum=p=>{let d=String(p||"").replace(/\D+/g,"");if(d.startsWith("00"))d=d.slice(2);else if(d.startsWith("0"))d="358"+d.slice(1);return d};
+const waTime=ts=>{const d=new Date(ts*1000),n=new Date(),hm=String(d.getHours()).padStart(2,"0")+"."+String(d.getMinutes()).padStart(2,"0");return d.toDateString()===n.toDateString()?hm:d.getDate()+"."+(d.getMonth()+1)+". "+hm};
+async function waFetch(opts){
+ let r;try{r=await fetch("wa.php",{...opts,headers:{"Content-Type":"application/json","X-Sanad-Key":localStorage.getItem(KEYK)||""}})}catch(e){throw new Error("network")}
+ let j={};try{j=await r.json()}catch(e){}
+ if(r.status===401){askKey(true);throw new Error(T().keyNeed)}
+ if(!r.ok||j.type==="error"){const t=j.error?.type;throw new Error(t==="window_closed"?T().waWindow:T().waFail(j.error?.message||r.status))}
+ return j;
+}
+function waMerge(threads,first){
+ const x=T(),old=Object.fromEntries(state.wa.map(w=>[w.id,w]));const fresh=[];
+ state.wa=threads.map(t=>{const o=old[t.id],msgs=t.msgs.map(m=>({me:m.me?1:0,text:m.text,t:waTime(m.ts),st:m.status||"",err:m.error||""}));
+  const ins=msgs.filter(m=>!m.me).length,last=msgs[msgs.length-1];
+  const lead=o?(o.lead||(ins>(o.ins||0)&&!last?.me)):(!!last&&!last.me);
+  if(!first&&ins>(o?.ins||0)&&last&&!last.me)fresh.push(t.name||"+"+t.id);
+  return{id:t.id,ch:"wa",live:1,from:t.name||"+"+t.id,phone:"+"+t.id,value:o?.value||0,lead,replied:!!last?.me,win:t.window_open,ins,rd:todayIdx,rs:9,msgs}});
+ for(const n of fresh){addLog(x.waNew(n));if(view()!=="whatsapp"){$("toastTx").textContent=x.waNew(n);$("toastGo").textContent=x.open;$("toastGo").href="#whatsapp";$("toast").hidden=false}if(document.hidden)document.title="(1) "+baseTitle}
+}
+let waBusy=false,waLoaded=false;
+async function waSync(){
+ if(!WAL||waBusy)return;waBusy=true;
+ try{const j=await waFetch({method:"GET"});waMerge(j.threads||[],!waLoaded);waLoaded=true;save();renderAll()}catch(e){}finally{waBusy=false}
+}
+async function waSend(to,text){
+ const j=await waFetch({method:"POST",body:JSON.stringify({to,text})});
+ let w=state.wa.find(x=>x.id===j.thread_id);
+ if(!w){w={id:j.thread_id,ch:"wa",live:1,from:"+"+j.thread_id,phone:"+"+j.thread_id,value:0,lead:false,ins:0,rd:todayIdx,rs:9,msgs:[]};state.wa.unshift(w)}
+ w.msgs.push({me:1,text,t:waTime(j.message.ts),st:"sent"});w.replied=true;addLog(T().g_waSent(w.from));
+ return{sent:true,to:w.phone};
+}
+async function probeWa(){
+ try{const r=await fetch("wa.php?status=1");if(!r.ok)return;const j=await r.json();
+  if(j&&j.configured){WAL=true;state.apps.wa=true;state.wa=state.wa.filter(w=>w.live);await waSync();setInterval(waSync,15000);
+   if(j.needs_code&&!localStorage.getItem(KEYK))askKey(false)}}catch(e){}
+}
+
 /* ---------- demo mode (when Claude isn't available) ---------- */
 const RX={rec:/\b(every|each|daily|weekly|joka|päivittäin|viikoittain|varje|dagligen)\b/i,inv:/invoice|unpaid|overdue|chase|lasku|karhu|maksama|erääntyn|faktur|obetal|förfall|jaga|påminn/i,move:/move|reschedul|siirrä|flytta/i,
  lead:/whatsapp|repl|lead|inquir|e-?mail|vastaa|liidi|sähköpost|tarjouspyyn|asiakka|svara|förfrågan|mejl|e-post|kund/i,day:/day|week|calendar|schedule|päiv|viikko|kalenter|dag|vecka|kalender|möte/i};
@@ -609,8 +648,11 @@ async function ask(text,auto){
 async function runJob(j,late){
  j.last=Date.now();j.runs=(j.runs||0)+1;save();
  const x=T();await ask(tr(j.text),whenLabel(j.sched)+(late?x.late:""));
- if(state.notify.on&&state.apps.wa){const m=[...state.chat].reverse().find(c=>c.role==="b");if(m){m.steps.push({t:x.l_notify+(state.notify.phone?" ("+state.notify.phone+")":"")});addLog(x.g_notify);save();renderAll()}}
- if(view()!=="chat"||document.hidden){$("toastTx").textContent=x.toastDone+": "+tr(j.text).slice(0,60);$("toastGo").textContent=x.open;$("toast").hidden=false;
+ if(state.notify.on&&state.apps.wa){const m=[...state.chat].reverse().find(c=>c.role==="b");if(m){
+  if(WAL){if(state.notify.phone&&m.text){try{await waFetch({method:"POST",body:JSON.stringify({to:state.notify.phone,text:"Sanad – "+tr(j.text).slice(0,80)+"\n\n"+m.text.slice(0,3500)})});m.steps.push({t:x.l_notify+" ("+state.notify.phone+")"});addLog(x.g_notify)}catch(err){m.steps.push({t:err.message,err:1})}}}
+  else{m.steps.push({t:x.l_notify+(state.notify.phone?" ("+state.notify.phone+")":"")});addLog(x.g_notify)}
+  save();renderAll()}}
+ if(view()!=="chat"||document.hidden){$("toastTx").textContent=x.toastDone+": "+tr(j.text).slice(0,60);$("toastGo").textContent=x.open;$("toastGo").href="#chat";$("toast").hidden=false;
   if(document.hidden)document.title="(1) "+baseTitle}
 }
 const baseTitle=document.title;
@@ -705,11 +747,12 @@ function applyLang(){
 let selWa=null;
 function renderWa(){
  const x=T();if(!selWa||!state.wa.find(w=>w.id===selWa))selWa=state.wa[0]?.id;
- $("waList").innerHTML=state.wa.map(w=>{const l=w.msgs[w.msgs.length-1];return`<button type="button" data-wa="${esc(w.id)}" aria-current="${w.id===selWa}"><strong>${esc(w.from)}${w.lead&&!w.replied?`<i>${esc(money(w.value))}</i>`:""}</strong><span>${l.me?"✓ ":""}${esc(tr(l.text))}</span></button>`}).join("");
+ $("waList").innerHTML=state.wa.map(w=>{const l=w.msgs[w.msgs.length-1];return`<button type="button" data-wa="${esc(w.id)}" aria-current="${w.id===selWa}"><strong>${esc(w.from)}${w.lead&&!w.replied?`<i>${w.value?esc(money(w.value)):esc(x.newLbl)}</i>`:""}</strong><span>${l.me?"✓ ":""}${esc(tr(l.text))}</span></button>`}).join("");
  const w=state.wa.find(t=>t.id===selWa);
- $("waPane").innerHTML=w?`<div class="wahead"><strong>${esc(w.from)}</strong><small>${esc(w.phone)}</small></div><div class="wamsgs" id="waMsgs">${w.msgs.map(m=>`<div class="wb ${m.me?"me":""}">${esc(tr(m.text))}<time>${esc(m.t)}${m.me?" ✓✓":""}</time></div>`).join("")}</div>
- <form class="wacomp" id="waForm"><textarea id="waText" aria-label="${x.typeMsg}" placeholder="${x.typeMsg}"></textarea><div class="row"><button type="button" class="btn ghost" id="waSuggest">${x.suggest}</button><button class="btn acc">${x.send}</button></div></form>`:`<p class="note" style="padding:16px">${x.pickChat}</p>`;
+ $("waPane").innerHTML=w?`<div class="wahead"><strong>${esc(w.from)}</strong><small>${esc(w.phone)}</small></div><div class="wamsgs" id="waMsgs">${w.msgs.map(m=>`<div class="wb ${m.me?"me":""}">${esc(tr(m.text))}<time>${esc(m.t)}${m.me?(m.st==="read"?" ✓✓":m.st==="failed"?" ⚠ "+esc(m.err):m.st==="sent"?" ✓":" ✓✓"):""}</time></div>`).join("")}</div>
+ <form class="wacomp" id="waForm"><div class="waerr" id="waErr" role="alert">${w.live&&w.win===false?esc(x.waWindow):""}</div><textarea id="waText" aria-label="${x.typeMsg}" placeholder="${x.typeMsg}"></textarea><div class="row"><button type="button" class="btn ghost" id="waSuggest">${x.suggest}</button><button class="btn acc">${x.send}</button></div></form>`:`<p class="note" style="padding:16px">${x.pickChat}</p>`;
  const mm=$("waMsgs");if(mm)mm.scrollTop=mm.scrollHeight;
+ if(WAL)document.querySelector('#v-whatsapp [data-t="simNote"]').textContent=x.waLive;
  $("notifyTg").setAttribute("aria-checked",!!state.notify.on);if(document.activeElement!==$("ownerPhone"))$("ownerPhone").value=state.notify.phone||"";
 }
 $("v-whatsapp").addEventListener("click",async e=>{
@@ -720,8 +763,9 @@ $("v-whatsapp").addEventListener("click",async e=>{
   if(S){const btn=e.target;btn.disabled=true;try{const r=await S(context()+"\n\nWrite one short, friendly WhatsApp reply (no greeting line breaks, max 3 sentences) to this customer, in the customer's language. Offer a free visit at one of these times if relevant: "+freeSlots(2).map(f=>f.label).join(", ")+". Sign with the owner's first name. Reply with the message text only.\n\nConversation:\n"+w.msgs.map(m=>(m.me?"Owner: ":w.from+": ")+tr(m.text)).join("\n"),{cache:false});if(r.text)ta.value=r.text.trim()}catch(err){}btn.disabled=false}
  }
 });
-$("v-whatsapp").addEventListener("submit",e=>{e.preventDefault();const t=$("waText").value.trim();if(!t)return;
- try{runTool("send_whatsapp",{thread_id:selWa,message:t},{steps:[]})}catch(err){$("waText").value=err.message}});
+$("v-whatsapp").addEventListener("submit",async e=>{e.preventDefault();const t=$("waText").value.trim();if(!t)return;
+ const btn=e.target.querySelector(".btn.acc");btn.disabled=true;
+ try{await runTool("send_whatsapp",{thread_id:selWa,message:t},{steps:[]})}catch(err){btn.disabled=false;$("waText").value=t;$("waErr").textContent=err.message}});
 $("ownerPhone").addEventListener("input",e=>{state.notify.phone=e.target.value;save()});
 function renderAll(){applyLang();renderNav();renderWa();renderSide();renderInbox();renderInv();renderCal();renderJobs();renderApps();renderBiz();renderMsgs()}
 function view(){const h=location.hash.slice(1);return VIEWS.includes(h)?h:"chat"}
@@ -731,11 +775,11 @@ function show(){const v=view();for(const k of VIEWS)$("v-"+k).classList.toggle("
 $("comp").addEventListener("submit",e=>{e.preventDefault();const q=$("q"),t=q.value;q.value="";ask(t)});
 $("chips").addEventListener("click",e=>{const b=e.target.closest("button");if(b)ask(b.textContent)});
 $("clearChat").addEventListener("click",()=>{if(busy)return;state.chat=[];proactive();save();renderMsgs(true)});
-$("msgs").addEventListener("click",e=>{
+$("msgs").addEventListener("click",async e=>{
  const s=e.target.closest("[data-send]"),k=e.target.closest("[data-skip]");
  if(s){const em=findLead(s.dataset.id);const body=document.querySelector(`textarea[data-k="${s.dataset.send}"]`).value;
   const m={role:"b",text:"",steps:[]};
-  try{if(em.ch==="wa")runTool("send_whatsapp",{thread_id:em.id,message:body},m);else runTool("send_email",{to:em.from,subject:"Re: "+tr(em.subject),body,reply_to_id:em.id},m);m.text=T().sentMsg(em.from);if(state.apps.cal)m.text+=T().hold(freeSlots(1)[0].label)}catch(err){m.text=err.message}
+  try{if(em.ch==="wa")await runTool("send_whatsapp",{thread_id:em.id,message:body},m);else runTool("send_email",{to:em.from,subject:"Re: "+tr(em.subject),body,reply_to_id:em.id},m);m.text=T().sentMsg(em.from);if(state.apps.cal)m.text+=T().hold(freeSlots(1)[0].label)}catch(err){m.text=err.message}
   state.chat.push(m);save();renderAll();renderMsgs(true)}
  if(k){const em=findLead(k.dataset.skip);em.lead=false;addLog(T().g_notlead(em.from));save();renderAll()}
 });
@@ -768,7 +812,7 @@ function start(d){
  window.claude?.hot?.snapshot?.(()=>state);
  renderAll();show();
  if(window.claude?.use)window.claude.use("sample").then(s=>{S=s||null;renderSide()}).catch(()=>{});
- else if(/^https?:$/.test(location.protocol))probeServer();
+ else if(/^https?:$/.test(location.protocol)){probeServer();probeWa()}
  setTimeout(tick,4000);setInterval(tick,20000);
 }
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
