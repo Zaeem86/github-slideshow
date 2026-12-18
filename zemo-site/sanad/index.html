@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#0F2A35">
+<title>Zemo-Services · Sanad</title>
+<meta name="claude:search" content="Sanad is an AI assistant app for Zemo-Services, a Finnish snow clearing, yard work, gutter and home cleaning company, in Finnish, Swedish and English. The owner chats with it to answer leads from email and WhatsApp, chase unpaid invoices, plan the week and set scheduled jobs. Navy and teal interface with chat, inbox, WhatsApp, invoices, calendar, jobs and connected apps views.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f1f5f9,#091C24);--card:light-dark(#fff,#0F2A35);--ink:light-dark(#0F2A35,#e2e8f0);--mute:light-dark(#64748b,#94a3b8);--line:light-dark(#e2e8f0,#1d4152);--acc:#1CC7B1;--acct:light-dark(#0a7c6e,#1CC7B1);--navy:#0F2A35;--soft:light-dark(#e8faf7,#0f3b3d);--ok:light-dark(#0a7c6e,#4fd1c0);--warn:light-dark(#b45309,#fbbf24);--warnbg:light-dark(#fef3c7,#3a2a0a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100dvh}
+aside{background:#091C24;color:#eceef0;padding:20px 14px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100dvh}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:19px;padding:4px 4px 18px;white-space:nowrap;letter-spacing:-.01em}
+.brand small{display:block;font-size:12px;font-weight:400;color:#94a3b8;line-height:1.2}
+nav a{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;color:#cbd5e1;text-decoration:none;min-height:44px}
+nav a:hover{background:#12303c}
+nav a.on{background:#0F2A35;color:#fff}
+nav a.on svg{stroke:var(--acc)}
+nav a b{margin-inline-start:auto;background:var(--acc);color:var(--navy);font-size:12px;border-radius:20px;padding:0 8px;font-weight:600}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.foot{margin-top:auto;font-size:13px;color:#94a3b8;padding:10px 4px;border-top:1px solid #1d4152;display:flex;flex-direction:column;gap:10px}
+.foot strong{color:#eceef0;display:block;font-weight:600}
+.langs{display:flex;gap:4px}
+.langs button{flex:1;border:1px solid #1d4152;background:transparent;color:#cbd5e1;border-radius:8px;min-height:36px;font-size:13px}
+.langs button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--navy)}
+.mlang{display:none}
+main{padding:24px clamp(16px,3vw,36px) 40px;max-width:1240px;width:100%}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.1;margin:0 0 6px;font-weight:600}
+h2{font-size:18px;margin:0 0 12px;font-weight:600}
+.sub{color:var(--mute);margin:0 0 22px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.btn{border-radius:.75rem;border:0;background:var(--ink);color:var(--bg);border-radius:10px;padding:10px 16px;min-height:44px;font-weight:600}
+.btn.acc{background:var(--acc);color:var(--navy)}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.pill{display:inline-block;font-size:13px;border-radius:20px;padding:1px 10px;background:var(--bg);color:var(--mute)}
+.pill.bad{background:var(--warnbg);color:var(--warn)}
+.pill.good{color:var(--ok)}
+.view{display:none}.view.on{display:block}
+
+.chatwrap{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;align-items:start}
+.chat{display:flex;flex-direction:column;height:calc(100dvh - 64px);background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden}
+.chead{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line)}
+.chead strong{font-size:18px}
+.chead span{font-size:13px;color:var(--mute);display:block;line-height:1.2}
+.msgs{flex:1;overflow-y:auto;padding:20px 18px;display:flex;flex-direction:column;gap:14px}
+.m{max-width:min(560px,88%);white-space:pre-wrap;overflow-wrap:anywhere}
+.m.u{align-self:flex-end;background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:18px 18px 4px 18px}
+.m.b{align-self:flex-start}
+.m.a{align-self:center;text-align:center;background:var(--soft);color:var(--ink);padding:8px 14px;border-radius:14px;font-size:14px}
+.m.a b{color:var(--acct);display:block;font-size:13px}
+.toast{position:fixed;bottom:20px;inset-inline-end:20px;z-index:9;background:var(--navy);color:#fff;border-radius:14px;padding:12px 16px;display:flex;gap:12px;align-items:center;max-width:calc(100vw - 40px);box-shadow:0 8px 30px #0004}
+.toast[hidden]{display:none}
+.toast a{color:var(--acc);font-weight:600}
+@media(max-width:820px){.toast{bottom:84px}}
+.m.b .tx{background:var(--bg);padding:10px 14px;border-radius:18px 18px 18px 4px}
+.m.b .tx:empty{display:none}
+.steps{list-style:none;margin:0 0 6px;padding:0;font-size:14px;color:var(--mute)}
+.steps li{display:flex;gap:6px;align-items:center}
+.steps li::before{content:"";width:14px;height:14px;border-radius:50%;border:2px solid var(--ok);flex:none;background:radial-gradient(var(--ok) 35%,transparent 40%)}
+.steps li.err::before{border-color:var(--warn);background:radial-gradient(var(--warn) 35%,transparent 40%)}
+.lead{border:1px solid var(--line);border-radius:16px;padding:14px;background:var(--card);margin-top:8px;white-space:normal}
+.lead dl{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:0 0 8px;font-size:14px;background:var(--bg);border-radius:12px;padding:10px 12px}
+.lead dt{color:var(--mute)}.lead dd{margin:0;font-weight:600}
+.lead textarea{width:100%;min-height:130px;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);font-size:16px;resize:vertical}
+.jobcard{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:8px;white-space:normal;background:var(--card)}
+.jobcard strong{color:var(--ok)}
+.typing{display:inline-flex;gap:4px;padding:12px 14px;background:var(--bg);border-radius:18px}
+.typing i{width:7px;height:7px;border-radius:50%;background:var(--mute);animation:bl 1s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes bl{50%{opacity:.25}}
+.chips{display:flex;gap:8px;padding:0 18px 10px;overflow-x:auto}
+.chips button{flex:none;border:1px solid var(--line);background:var(--card);border-radius:20px;padding:6px 14px;min-height:40px;font-size:14px}
+.chips button:hover{border-color:var(--acc)}
+form.comp{display:flex;gap:8px;padding:12px 14px;border-top:1px solid var(--line)}
+form.comp input{flex:1;border:1px solid var(--line);border-radius:24px;padding:10px 16px;background:var(--bg);font-size:16px;min-height:46px}
+form.comp button{width:46px;height:46px;border-radius:50%;border:0;background:var(--acc);color:var(--navy);display:grid;place-items:center}
+.side{display:flex;flex-direction:column;gap:14px}
+.stat{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.stat:last-child{border:0}
+.stat b{font-size:22px;font-weight:600;white-space:nowrap}
+.stat b.acc{color:var(--acct)}
+.log{list-style:none;margin:0;padding:0;font-size:14px}
+.log li{padding:8px 0;border-bottom:1px solid var(--line)}
+.log li:last-child{border:0}
+.log time{display:block;color:var(--mute);font-size:13px}
+.note{font-size:13px;color:var(--mute)}
+
+.list{display:flex;flex-direction:column;gap:10px}
+.item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center}
+.item p{margin:2px 0 0;color:var(--mute);font-size:14px}
+.item .amt{font-size:22px;font-weight:600}
+.mailbody{grid-column:1/-1;background:var(--bg);border-radius:10px;padding:10px 12px;font-size:15px}
+
+.cal{display:grid;grid-template-columns:52px repeat(5,minmax(0,1fr));background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.cal .hd{padding:10px 4px;text-align:center;font-weight:600;border-bottom:1px solid var(--line);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cal .hd.today span{background:var(--acc);color:var(--navy);border-radius:8px;padding:0 8px}
+.cal .col{position:relative;border-inline-start:1px solid var(--line);background:repeating-linear-gradient(var(--card) 0 47px,var(--line) 47px 48px)}
+.cal .hrs{font-size:12px;color:var(--mute)}
+.cal .hrs div{height:48px;padding:2px 6px}
+.ev{position:absolute;inset-inline:4px;border-radius:8px;padding:4px 8px;font-size:13px;line-height:1.3;overflow:hidden;background:light-dark(#dfe3ea,#2a2e36);border-inline-start:3px solid #6b7280}
+.ev.c1{background:var(--soft);border-color:var(--acc)}
+.ev.c2{background:light-dark(#dcefe4,#163323);border-color:var(--ok)}
+.ev small{display:block;color:var(--mute)}
+
+.hub{position:relative;aspect-ratio:1;max-width:460px;margin:0 auto 24px;border-radius:50%;background:radial-gradient(circle,var(--card) 0 58%,transparent 58.5%)}
+.hub svg.lines{position:absolute;inset:0;width:100%;height:100%}
+.hub .core{position:absolute;inset:38%;border-radius:50%;background:var(--navy);display:grid;place-items:center;box-shadow:0 0 0 10px var(--soft)}
+.node{position:absolute;width:100px;transform:translate(-50%,-50%);text-align:center;font-size:13px;line-height:1.25;border:0;background:none;padding:0}
+.node span{display:grid;place-items:center;width:56px;height:56px;margin:0 auto 4px;border-radius:16px;background:var(--card);border:2px solid var(--line);color:var(--mute)}
+.node.on span{border-color:var(--acc);color:var(--acct)}
+.applist{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.tg{position:relative;width:50px;height:30px;border-radius:20px;background:var(--line);border:0;flex:none}
+.tg::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s}
+.tg[aria-checked=true]{background:var(--acc)}
+.tg[aria-checked=true]::after{inset-inline-start:23px}
+
+label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
+.f input,.f textarea,.f select{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg);font-size:16px;min-height:44px}
+.f textarea{min-height:110px;resize:vertical}
+.wa{display:grid;grid-template-columns:300px minmax(0,1fr);background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;min-height:440px}
+.walist{border-inline-end:1px solid var(--line);display:flex;flex-direction:column}
+.walist button{display:block;width:100%;text-align:start;border:0;border-bottom:1px solid var(--line);background:none;padding:12px 14px;min-height:64px}
+.walist button[aria-current=true]{background:var(--bg)}
+.walist strong{display:flex;justify-content:space-between;gap:8px;font-weight:600}
+.walist span{display:block;color:var(--mute);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.walist i{font-style:normal;background:var(--acc);color:var(--navy);border-radius:20px;font-size:12px;padding:0 7px;font-weight:600}
+.wapane{display:flex;flex-direction:column;background:light-dark(#efeae2,#17191c)}
+.wahead{padding:12px 16px;border-bottom:1px solid var(--line);background:var(--card)}
+.wahead small{display:block;color:var(--mute)}
+.wamsgs{flex:1;padding:16px;display:flex;flex-direction:column;gap:8px;overflow-y:auto;max-height:420px}
+.wb{max-width:80%;padding:7px 11px;border-radius:10px;background:var(--card);align-self:flex-start;white-space:pre-wrap;overflow-wrap:anywhere;box-shadow:0 1px 0 #0001}
+.wb.me{align-self:flex-end;background:light-dark(#d9fdd3,#1f4a2f)}
+.wb time{display:block;text-align:end;font-size:12px;color:var(--mute)}
+.wacomp{padding:10px;border-top:1px solid var(--line);background:var(--card);display:flex;flex-direction:column;gap:8px}
+.wacomp textarea{width:100%;min-height:70px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg);font-size:16px;resize:vertical}
+@media(max-width:700px){.wa{grid-template-columns:minmax(0,1fr)}.walist{border-inline-end:0;border-bottom:1px solid var(--line)}}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 10px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:0 18px}
+
+@media(max-width:1100px){.chatwrap{grid-template-columns:minmax(0,1fr)}.side{display:none}}
+@media(max-width:820px){
+ .app{grid-template-columns:minmax(0,1fr)}
+ aside{position:fixed;inset:auto 0 0 0;height:auto;flex-direction:row;padding:6px;z-index:5;justify-content:space-around}
+ .brand,.foot{display:none}
+ nav{display:contents}
+ nav a{flex-direction:column;gap:0;font-size:11px;padding:6px 2px;position:relative;text-align:center}
+ nav a b{position:absolute;top:2px;inset-inline-start:55%;margin:0;padding:0 5px}
+ main{padding:12px 12px 90px}
+ .chat{height:calc(100dvh - 160px)}
+ .mlang{display:flex;justify-content:flex-end;margin-bottom:10px}
+ .mlang .langs{width:180px}.mlang .langs button{border-color:var(--line);color:var(--ink)}
+}
+@media(max-width:560px){nav a span{display:none}nav a{min-width:44px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside>
+ <div class="brand"><svg width="36" height="36" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="22" fill="#0F2A35" stroke="#1d4152" stroke-width="3"/><rect x="20" y="20" width="60" height="15" rx="2.5" fill="#fff"/><polygon points="61.7,35 80,35 38.3,65 20,65" fill="#1CC7B1"/><rect x="20" y="65" width="60" height="15" rx="2.5" fill="#fff"/></svg><div>Zemo-Services<small>Sanad · <span data-t="tagline">Knows your business</span></small></div></div>
+ <nav id="nav"></nav>
+ <div class="foot"><div><strong id="bizName"></strong><span id="bizType"></span></div><div class="langs" data-langs></div></div>
+</aside>
+<main>
+ <div class="mlang"><div class="langs" data-langs></div></div>
+ <section class="view" id="v-chat">
+  <div class="chatwrap">
+   <div class="chat">
+    <div class="chead"><svg width="38" height="38" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="22" fill="#0F2A35" stroke="#1d4152" stroke-width="3"/><rect x="20" y="20" width="60" height="15" rx="2.5" fill="#fff"/><polygon points="61.7,35 80,35 38.3,65 20,65" fill="#1CC7B1"/><rect x="20" y="65" width="60" height="15" rx="2.5" fill="#fff"/></svg><div><strong>Sanad</strong><span id="connLine"></span></div><button class="btn ghost" id="clearChat" style="margin-inline-start:auto;font-size:14px" data-t="newChat">New chat</button></div>
+    <div class="msgs" id="msgs" aria-live="polite"></div>
+    <div class="chips" id="chips"></div>
+    <form class="comp" id="comp"><input id="q" autocomplete="off" data-tp="ph"><button data-ta="send"><svg class="i" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></form>
+   </div>
+   <div class="side">
+    <div class="card"><h2 data-t="glance">At a glance</h2><div id="stats"></div></div>
+    <div class="card"><h2 data-t="recent">What Sanad did</h2><ul class="log" id="log"></ul></div>
+   </div>
+  </div>
+ </section>
+
+ <section class="view" id="v-inbox"><h1 data-t="n_inbox">Inbox</h1><p class="sub" data-t="inboxSub"></p><div class="list" id="inbox"></div></section>
+ <section class="view" id="v-whatsapp"><h1>WhatsApp</h1><p class="sub" data-t="waSub"></p>
+  <div class="wa"><div class="walist" id="waList"></div><div class="wapane" id="waPane"></div></div>
+  <div class="card f" style="margin-top:16px"><h2 data-t="notifyTitle"></h2><p class="note" data-t="notifyDesc" style="margin:0 0 6px"></p>
+   <div class="row" style="flex-wrap:nowrap"><span style="flex:1" data-t="notifyLabel"></span><button type="button" class="tg" role="switch" id="notifyTg" aria-checked="false" data-ta="notifyLabel"></button></div>
+   <label for="ownerPhone" data-t="phone"></label><input id="ownerPhone" type="tel" placeholder="+358 40 000 0000" autocomplete="tel"></div>
+  <p class="note" data-t="simNote"></p></section>
+ <section class="view" id="v-invoices"><h1 data-t="n_invoices">Invoices</h1><p class="sub" id="invSub"></p><div class="list" id="invoices"></div></section>
+ <section class="view" id="v-calendar"><h1 data-t="calTitle">This week</h1><p class="sub" data-t="calSub"></p><div class="cal" id="cal"></div></section>
+ <section class="view" id="v-jobs"><h1 data-t="n_jobs">Jobs</h1><p class="sub" data-t="jobsSub"></p>
+  <form class="card f" id="jobForm" style="margin-bottom:14px"><div class="grid2"><div><label for="jobText" data-t="jobWhat"></label><input id="jobText" required></div><div class="grid3"><div><label for="jobFreq" data-t="jobWhen"></label><select id="jobFreq"></select></div><div id="jobDayBox"><label for="jobDay" data-t="jobDay"></label><select id="jobDay"></select></div><div><label for="jobTime" data-t="jobTime"></label><input id="jobTime" type="time" value="08:00" required></div></div></div><div class="row" style="margin-top:12px"><button class="btn acc" data-t="addJob"></button></div></form>
+  <p class="note" data-t="jobsNote" style="margin:0 0 12px"></p><div class="list" id="jobs"></div></section>
+ <section class="view" id="v-apps"><h1 data-t="n_apps">Apps</h1><p class="sub" data-t="appsSub"></p><div class="hub" id="hub"></div><div class="applist" id="apps"></div></section>
+ <section class="view" id="v-biz"><h1 data-t="n_biz">My business</h1><p class="sub" data-t="bizSub"></p>
+  <form class="card f" id="bizForm"><div class="grid2">
+   <div><label for="b-name" data-t="f_name"></label><input id="b-name"></div>
+   <div><label for="b-owner" data-t="f_owner"></label><input id="b-owner"></div>
+   <div><label for="b-type" data-t="f_type"></label><input id="b-type"></div>
+   <div><label for="b-hours" data-t="f_hours"></label><input id="b-hours"></div>
+   <div><label for="b-tone" data-t="f_tone"></label><select id="b-tone"></select></div>
+  </div>
+  <label for="b-services" data-t="f_services"></label><textarea id="b-services"></textarea>
+  <label for="b-notes" data-t="f_notes"></label><textarea id="b-notes"></textarea>
+  <div class="row" style="margin-top:14px"><button type="button" class="btn ghost" id="resetAll" data-t="reset"></button><span class="note" id="saved" data-t="autosave"></span></div>
+  </form></section>
+</main>
+<div class="toast" id="toast" hidden role="status"><span id="toastTx"></span><a href="#chat" id="toastGo"></a></div>
+</div>
+
+<script>
+{
+/* ---------- translations ---------- */
+const LANGS=[["en","EN","English"],["fi","FI","Suomi"],["sv","SV","Svenska"]];
+const L={
+en:{tagline:"Knows your business",n_chat:"Chat",n_inbox:"Inbox",n_whatsapp:"WhatsApp",n_invoices:"Invoices",n_calendar:"Calendar",n_jobs:"Jobs",n_apps:"Apps",n_biz:"My business",newChat:"New chat",
+ ph:"Ask anything… e.g. Every Monday at 8, check my week and chase unpaid invoices",send:"Send",glance:"At a glance",recent:"What Sanad did",
+ inboxSub:"Inquiries and messages. Sanad spots potential clients and estimates what they're worth.",calTitle:"This week",calSub:"The calendar Sanad checks before offering times to clients.",
+ jobsSub:"Instructions Sanad repeats on schedule. Write them in plain words, here or in the chat.",jobWhat:"What should Sanad do?",jobWhen:"When?",addJob:"Add job",
+ appsSub:"The more apps you connect, the more work Sanad can do for you in them.",bizSub:"What Sanad knows about you, and uses in every reply it writes in your name.",
+ f_name:"Business name",f_owner:"Owner",f_type:"What you do",f_hours:"Opening hours",f_tone:"Writing tone",f_services:"Services and prices",f_notes:"Things Sanad should know",
+ reset:"Reset demo data",autosave:"Saved automatically",saved:"Saved ✓",tones:["Friendly and professional","Formal","Short and direct","Warm and personal"],
+ freqs:["Daily","Weekly","Monthly (on the 1st)"],jobDay:"Day",jobTime:"Time",wdays:["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"],
+ wDaily:t=>`Daily ${t}`,wWeekly:(d,t)=>`Every ${d} ${t}`,wMonthly:t=>`1st of each month ${t}`,
+ jobsNote:"Jobs run on their own at the set time while Sanad is open in a tab. If it was closed, missed jobs run as soon as you open it.",
+ waSub:"Customer chats from WhatsApp. Sanad spots new leads here too and suggests replies.",notifyTitle:"Sanad on your WhatsApp",notifyDesc:"Get alerts and job results as WhatsApp messages, so you don't have to open the app.",notifyLabel:"Send me alerts and summaries on WhatsApp",phone:"Your phone number",
+ simNote:"Sample conversations. A real WhatsApp connection needs a WhatsApp Business account and a server.",suggest:"Suggest a reply",typeMsg:"Type a message",pickChat:"Pick a conversation",chLbl:"Channel",chMail:"Email",msgLbl:"Message",
+ draftWa:(first,slot,owner)=>`Hi ${first}! Thanks for your message 😊 Yes, we can help. I could come and take a look ${slot} — would that work? The visit is free. – ${owner}`,
+ l_wa:"Read WhatsApp messages",l_waSent:t=>`Sent a WhatsApp message to ${t}`,g_waSent:t=>`WhatsApp message to ${t}`,l_notify:"Sent a summary to your WhatsApp",g_notify:"Summary sent to your WhatsApp",
+ nextRun:"Next run",lastRun:"Last run",autoRun:"Scheduled job",late:" · missed run, done now",toastDone:"Sanad ran a scheduled job",open:"Open",
+ days:["Monday","Tuesday","Wednesday","Thursday","Friday"],dshort:["Mon","Tue","Wed","Thu","Fri"],
+ s_leads:"Leads without reply",s_value:"Their estimated value",s_overdue:"Overdue invoices",s_today:"Appointments today",noLog:"Nothing done yet in this session.",
+ conn:(n,ai)=>`Connected to ${n} apps · ${ai?"Powered by Claude":"Demo mode"}`,
+ chips:["Reply to new leads","Check my day","Chase overdue invoices","Every Monday at 8, check my week and chase unpaid invoices"],
+ from:"From",subject:"Subject",received:"Received",value:"Estimated value",sendReply:"Send reply",notLead:"Not a lead",replySent:"✓ Reply sent",jobCreated:"✓ Job created",viewJobs:"View jobs",
+ draftBtn:"Draft reply",leadPill:v=>"Lead · "+v,replied:"Replied",st:{overdue:"Overdue",sent:"Sent",paid:"Paid"},remind:"Send reminder",markPaid:"Mark paid",
+ remindersSent:n=>`${n} reminder${n>1?"s":""} sent`,overdueBy:n=>`${n} days overdue`,dueIn:n=>`Due in ${n} days`,paidTxt:"Paid",
+ invSub:(n,s)=>`${n} overdue invoices totalling ${s}. Sanad can chase them politely for you.`,allPaid:"Every invoice that's due has been paid.",
+ active:"Active",paused:"Paused",runNow:"Run now",del:"Delete",noJobs:"No jobs yet.",toggleJob:"Turn job on or off",
+ greet:o=>`Good morning ${o} 👋`,alert:v=>`Quick heads-up — you have a potential ${v} inquiry that hasn't been replied to yet. I drafted a reply with times you're free this week. Want me to send it?`,
+ sentMsg:n=>`Done ✅ Reply sent to ${n}.`,hold:s=>` I'll put it in your calendar as soon as they confirm (${s}).`,draftTitle:n=>`Draft reply to ${n}:`,
+ draft:(first,subj,slots,owner,biz)=>`Hi ${first},\n\nThanks for getting in touch with ${biz}. We'd love to help with "${subj}".\nIf needed we do a free assessment visit — I could come by ${slots.join(" or ")}. Which suits you better? You'll get a fixed-price quote after the visit.\n\nBest regards,\n${owner}\n${biz}`,
+ or:" or ",
+ l_inbox:"Read the inbox",l_sent:t=>`Sent an email to ${t}`,l_inv:"Checked invoices",l_rem:id=>`Sent a reminder for invoice #${id}`,l_paid:id=>`Marked invoice #${id} as paid`,
+ l_cal:n=>`Checked this week's calendar: ${n} appointments`,l_add:t=>`Added "${t}" to the calendar`,l_move:s=>`Moved an appointment to ${s}`,l_team:"Posted to the team chat",l_job:"Created a scheduled job",
+ e_conn:a=>`"${a}" isn't connected. Connect it on the Apps page.`,e_noinv:"No invoice with that number.",e_paid:"That invoice is already paid.",e_noev:"Appointment not found.",
+ g_sent:t=>`Email sent to ${t}`,g_rem:(id,c)=>`Reminder for invoice #${id} to ${c}`,g_paid:id=>`Invoice #${id} paid`,g_new:(t,s)=>`New appointment: ${t} — ${s}`,g_moved:(t,s)=>`Moved "${t}" to ${s}`,
+ g_team:m=>"Team message: "+m,g_job:w=>"Scheduled job: "+w,g_app:(on,n)=>`${on?"Connected":"Disconnected"} ${n}`,g_notlead:n=>`Marked ${n} as not a lead`,
+ d_job:(n,inv,w)=>`You have ${n} appointments this week${inv?` and ${inv}`:""}. I'll do this automatically: ${w}.`,d_inv:(n,s)=>`${n} unpaid invoices (${s})`,
+ d_rem:n=>`I sent a friendly reminder to ${n} clients:`,d_noover:"There are no overdue invoices right now.",d_moved:(t,s)=>`Moved "${t}" to ${s}.`,
+ d_leads:n=>`You have ${n} potential clients without a reply. I drafted a reply for each with your free times — review and send:`,d_allrep:"Every lead has a reply. Inbox zero.",
+ d_day:(d,list,l,o,free)=>`Today is ${d}: ${list||"no appointments"}.\n${l} leads without a reply and ${o} overdue invoices.\nNext free slots: ${free}.`,
+ d_help:"I'm in demo mode, so I understand a few commands: reply to new leads, chase invoices, check your day, move an appointment, or set a recurring job such as “Every Monday, check my week”.",
+ d_fail:m=>"I couldn't finish that: "+m,err:"Couldn't reach the assistant right now.",rate:" (usage limit, try again shortly).",
+ apps:[["Email","Read inquiries and send replies"],["Calendar","Know your schedule and book meetings"],["Invoicing & accounts","Track payments and remind clients"],["Team chat","Post schedules and updates to your team"],["Tracking sheets","Log the week's jobs and totals"],["Social messages","Answer inquiries from direct messages"],["Documents","Contracts and quotes"],["WhatsApp","Answer customers' WhatsApp messages"]]},
+fi:{tagline:"Tuntee yrityksesi",n_chat:"Keskustelu",n_inbox:"Saapuneet",n_whatsapp:"WhatsApp",n_invoices:"Laskut",n_calendar:"Kalenteri",n_jobs:"Tehtävät",n_apps:"Sovellukset",n_biz:"Yritykseni",newChat:"Uusi keskustelu",
+ ph:"Kysy mitä vain… esim. Joka maanantai klo 8 tarkista viikkoni ja karhua maksamattomat laskut",send:"Lähetä",glance:"Pikakatsaus",recent:"Mitä Sanad teki",
+ inboxSub:"Tarjouspyynnöt ja viestit. Sanad tunnistaa mahdolliset asiakkaat ja arvioi niiden arvon.",calTitle:"Tämä viikko",calSub:"Kalenteri, jonka Sanad tarkistaa ennen kuin ehdottaa aikoja asiakkaille.",
+ jobsSub:"Ohjeita, jotka Sanad toistaa aikataulun mukaan. Kirjoita ne omin sanoin täällä tai keskustelussa.",jobWhat:"Mitä Sanadin pitää tehdä?",jobWhen:"Milloin?",addJob:"Lisää tehtävä",
+ appsSub:"Mitä useamman sovelluksen yhdistät, sitä enemmän Sanad voi tehdä puolestasi.",bizSub:"Tämän Sanad tietää sinusta ja käyttää jokaisessa vastauksessa, jonka se kirjoittaa nimissäsi.",
+ f_name:"Yrityksen nimi",f_owner:"Omistaja",f_type:"Mitä teet",f_hours:"Aukioloajat",f_tone:"Kirjoitustyyli",f_services:"Palvelut ja hinnat",f_notes:"Mitä Sanadin pitää tietää",
+ reset:"Palauta esimerkkitiedot",autosave:"Tallentuu automaattisesti",saved:"Tallennettu ✓",tones:["Ystävällinen ja asiallinen","Muodollinen","Lyhyt ja suora","Lämmin ja henkilökohtainen"],
+ freqs:["Päivittäin","Viikoittain","Kuukausittain (1. päivä)"],jobDay:"Päivä",jobTime:"Kellonaika",wdays:["maanantai","tiistai","keskiviikko","torstai","perjantai","lauantai","sunnuntai"],
+ wDaily:t=>`Päivittäin ${t}`,wWeekly:(d,t)=>`Joka ${d} ${t}`,wMonthly:t=>`Kuun 1. päivä ${t}`,
+ jobsNote:"Tehtävät suoritetaan itsestään sovittuun aikaan, kun Sanad on auki välilehdellä. Jos se oli suljettuna, väliin jääneet tehtävät suoritetaan heti kun avaat sen.",
+ waSub:"Asiakkaiden WhatsApp-keskustelut. Sanad tunnistaa uudet liidit täältäkin ja ehdottaa vastauksia.",notifyTitle:"Sanad WhatsAppissasi",notifyDesc:"Saat hälytykset ja tehtävien tulokset WhatsApp-viesteinä, joten sovellusta ei tarvitse avata.",notifyLabel:"Lähetä minulle hälytykset ja yhteenvedot WhatsAppiin",phone:"Puhelinnumerosi",
+ simNote:"Esimerkkikeskusteluja. Oikea WhatsApp-yhteys vaatii WhatsApp Business -tilin ja palvelimen.",suggest:"Ehdota vastausta",typeMsg:"Kirjoita viesti",pickChat:"Valitse keskustelu",chLbl:"Kanava",chMail:"Sähköposti",msgLbl:"Viesti",
+ draftWa:(first,slot,owner)=>`Hei ${first}! Kiitos viestistä 😊 Kyllä, voimme auttaa. Pääsisin katsomaan kohdetta ${slot} — sopisiko se? Käynti on maksuton. – ${owner}`,
+ l_wa:"Luin WhatsApp-viestit",l_waSent:t=>`Lähetin WhatsApp-viestin: ${t}`,g_waSent:t=>`WhatsApp-viesti: ${t}`,l_notify:"Lähetin yhteenvedon WhatsAppiisi",g_notify:"Yhteenveto lähetetty WhatsAppiisi",
+ nextRun:"Seuraava ajo",lastRun:"Viimeksi ajettu",autoRun:"Ajastettu tehtävä",late:" · väliin jäänyt ajo, tehty nyt",toastDone:"Sanad suoritti ajastetun tehtävän",open:"Avaa",
+ days:["maanantai","tiistai","keskiviikko","torstai","perjantai"],dshort:["ma","ti","ke","to","pe"],
+ s_leads:"Vastaamattomat liidit",s_value:"Niiden arvioitu arvo",s_overdue:"Erääntyneet laskut",s_today:"Tämän päivän tapaamiset",noLog:"Ei vielä toimia tässä istunnossa.",
+ conn:(n,ai)=>`Yhdistetty ${n} sovellukseen · ${ai?"Clauden voimin":"Demotila"}`,
+ chips:["Vastaa uusiin liideihin","Tarkista päiväni","Karhua erääntyneet laskut","Joka maanantai klo 8 tarkista viikkoni ja karhua maksamattomat laskut"],
+ from:"Lähettäjä",subject:"Aihe",received:"Saapunut",value:"Arvioitu arvo",sendReply:"Lähetä vastaus",notLead:"Ei liidi",replySent:"✓ Vastaus lähetetty",jobCreated:"✓ Tehtävä luotu",viewJobs:"Näytä tehtävät",
+ draftBtn:"Luonnostele vastaus",leadPill:v=>"Liidi · "+v,replied:"Vastattu",st:{overdue:"Erääntynyt",sent:"Lähetetty",paid:"Maksettu"},remind:"Lähetä muistutus",markPaid:"Merkitse maksetuksi",
+ remindersSent:n=>`${n} muistutus${n>1?"ta":""} lähetetty`,overdueBy:n=>`${n} päivää myöhässä`,dueIn:n=>`Erääntyy ${n} päivän päästä`,paidTxt:"Maksettu",
+ invSub:(n,s)=>`${n} erääntynyttä laskua, yhteensä ${s}. Sanad voi karhuta ne kohteliaasti puolestasi.`,allPaid:"Kaikki erääntyneet laskut on maksettu.",
+ active:"Käytössä",paused:"Keskeytetty",runNow:"Suorita nyt",del:"Poista",noJobs:"Ei vielä tehtäviä.",toggleJob:"Ota tehtävä käyttöön tai pois",
+ greet:o=>`Huomenta ${o} 👋`,alert:v=>`Pikahuomio — sinulla on mahdollinen ${v} arvoinen tarjouspyyntö, johon ei ole vielä vastattu. Luonnostelin vastauksen, jossa on vapaat aikasi tällä viikolla. Lähetänkö sen?`,
+ sentMsg:n=>`Valmis ✅ Vastaus lähetetty: ${n}.`,hold:s=>` Lisään tapaamisen kalenteriisi heti, kun asiakas vahvistaa (${s}).`,draftTitle:n=>`Vastausluonnos: ${n}`,
+ draft:(first,subj,slots,owner,biz)=>`Hei ${first},\n\nKiitos yhteydenotostasi! ${biz} auttaa mielellään asiassa "${subj}".\nTeemme tarvittaessa maksuttoman arviokäynnin — pääsisin paikalle ${slots.join(" tai ")}. Kumpi sopii sinulle paremmin? Käynnin jälkeen saat kiinteähintaisen tarjouksen.\n\nYstävällisin terveisin,\n${owner}\n${biz}`,
+ or:" tai ",
+ l_inbox:"Luin saapuneet viestit",l_sent:t=>`Lähetin sähköpostin: ${t}`,l_inv:"Tarkistin laskut",l_rem:id=>`Lähetin muistutuksen laskusta #${id}`,l_paid:id=>`Merkitsin laskun #${id} maksetuksi`,
+ l_cal:n=>`Tarkistin viikon kalenterin: ${n} tapaamista`,l_add:t=>`Lisäsin kalenteriin: ${t}`,l_move:s=>`Siirsin tapaamisen: ${s}`,l_team:"Lähetin viestin tiimin chattiin",l_job:"Loin ajastetun tehtävän",
+ e_conn:a=>`"${a}" ei ole yhdistetty. Yhdistä se Sovellukset-sivulla.`,e_noinv:"Laskua ei löydy tällä numerolla.",e_paid:"Lasku on jo maksettu.",e_noev:"Tapaamista ei löydy.",
+ g_sent:t=>`Sähköposti lähetetty: ${t}`,g_rem:(id,c)=>`Muistutus laskusta #${id}: ${c}`,g_paid:id=>`Lasku #${id} maksettu`,g_new:(t,s)=>`Uusi tapaaminen: ${t} — ${s}`,g_moved:(t,s)=>`Siirretty "${t}": ${s}`,
+ g_team:m=>"Viesti tiimille: "+m,g_job:w=>"Ajastettu tehtävä: "+w,g_app:(on,n)=>`${on?"Yhdistetty":"Irrotettu"}: ${n}`,g_notlead:n=>`${n} merkitty ei-liidiksi`,
+ d_job:(n,inv,w)=>`Sinulla on tällä viikolla ${n} tapaamista${inv?` ja ${inv}`:""}. Hoidan tämän jatkossa automaattisesti: ${w}.`,d_inv:(n,s)=>`${n} maksamatonta laskua (${s})`,
+ d_rem:n=>`Lähetin ystävällisen muistutuksen ${n} asiakkaalle:`,d_noover:"Erääntyneitä laskuja ei ole juuri nyt.",d_moved:(t,s)=>`Siirsin "${t}": ${s}.`,
+ d_leads:n=>`Sinulla on ${n} mahdollista asiakasta ilman vastausta. Luonnostelin jokaiselle vastauksen vapailla ajoillasi — tarkista ja lähetä:`,d_allrep:"Kaikkiin liideihin on vastattu.",
+ d_day:(d,list,l,o,free)=>`Tänään on ${d}: ${list||"ei tapaamisia"}.\n${l} vastaamatonta liidiä ja ${o} erääntynyttä laskua.\nSeuraavat vapaat ajat: ${free}.`,
+ d_help:"Olen demotilassa, joten ymmärrän muutaman komennon: vastaa uusiin liideihin, karhua laskut, tarkista päiväni, siirrä tapaaminen tai luo toistuva tehtävä, esim. ”Joka maanantai tarkista viikkoni”.",
+ d_fail:m=>"En saanut tätä valmiiksi: "+m,err:"Avustajaan ei saatu yhteyttä juuri nyt.",rate:" (käyttöraja, yritä hetken päästä).",
+ apps:[["Sähköposti","Lue tarjouspyynnöt ja lähetä vastaukset"],["Kalenteri","Tunne aikataulusi ja varaa tapaamiset"],["Laskutus ja kirjanpito","Seuraa maksuja ja muistuta asiakkaita"],["Tiimin chat","Jaa aikataulut ja päivitykset tiimille"],["Seurantataulukot","Kirjaa viikon työt ja summat"],["Somen viestit","Vastaa yksityisviestien kyselyihin"],["Asiakirjat","Sopimukset ja tarjoukset"],["WhatsApp","Vastaa asiakkaiden WhatsApp-viesteihin"]]},
+sv:{tagline:"Känner ditt företag",n_chat:"Chatt",n_inbox:"Inkorg",n_whatsapp:"WhatsApp",n_invoices:"Fakturor",n_calendar:"Kalender",n_jobs:"Uppgifter",n_apps:"Appar",n_biz:"Mitt företag",newChat:"Ny chatt",
+ ph:"Fråga vad som helst… t.ex. Varje måndag kl. 8, kolla min vecka och jaga obetalda fakturor",send:"Skicka",glance:"Översikt",recent:"Vad Sanad gjorde",
+ inboxSub:"Förfrågningar och meddelanden. Sanad hittar möjliga kunder och uppskattar vad de är värda.",calTitle:"Den här veckan",calSub:"Kalendern Sanad kollar innan den föreslår tider för kunder.",
+ jobsSub:"Instruktioner som Sanad upprepar enligt schema. Skriv dem med egna ord här eller i chatten.",jobWhat:"Vad ska Sanad göra?",jobWhen:"När?",addJob:"Lägg till uppgift",
+ appsSub:"Ju fler appar du ansluter, desto mer kan Sanad göra åt dig i dem.",bizSub:"Det här vet Sanad om dig och använder i varje svar den skriver i ditt namn.",
+ f_name:"Företagsnamn",f_owner:"Ägare",f_type:"Vad du gör",f_hours:"Öppettider",f_tone:"Skrivton",f_services:"Tjänster och priser",f_notes:"Saker Sanad ska veta",
+ reset:"Återställ demodata",autosave:"Sparas automatiskt",saved:"Sparat ✓",tones:["Vänlig och professionell","Formell","Kort och rak","Varm och personlig"],
+ freqs:["Dagligen","Varje vecka","Varje månad (den 1:a)"],jobDay:"Dag",jobTime:"Tid",wdays:["måndag","tisdag","onsdag","torsdag","fredag","lördag","söndag"],
+ wDaily:t=>`Dagligen ${t}`,wWeekly:(d,t)=>`Varje ${d} ${t}`,wMonthly:t=>`Den 1:a varje månad ${t}`,
+ jobsNote:"Uppgifterna körs av sig själva vid angiven tid medan Sanad är öppen i en flik. Om den var stängd körs missade uppgifter så fort du öppnar den.",
+ waSub:"Kundchattar från WhatsApp. Sanad hittar nya leads här också och föreslår svar.",notifyTitle:"Sanad på din WhatsApp",notifyDesc:"Få larm och resultat från uppgifter som WhatsApp-meddelanden, utan att öppna appen.",notifyLabel:"Skicka larm och sammanfattningar till min WhatsApp",phone:"Ditt telefonnummer",
+ simNote:"Exempelkonversationer. En riktig WhatsApp-koppling kräver ett WhatsApp Business-konto och en server.",suggest:"Föreslå svar",typeMsg:"Skriv ett meddelande",pickChat:"Välj en konversation",chLbl:"Kanal",chMail:"E-post",msgLbl:"Meddelande",
+ draftWa:(first,slot,owner)=>`Hej ${first}! Tack för meddelandet 😊 Ja, vi kan hjälpa till. Jag kan komma och titta ${slot} — passar det? Besöket är kostnadsfritt. – ${owner}`,
+ l_wa:"Läste WhatsApp-meddelanden",l_waSent:t=>`Skickade ett WhatsApp-meddelande till ${t}`,g_waSent:t=>`WhatsApp-meddelande till ${t}`,l_notify:"Skickade en sammanfattning till din WhatsApp",g_notify:"Sammanfattning skickad till din WhatsApp",
+ nextRun:"Nästa körning",lastRun:"Senast körd",autoRun:"Schemalagd uppgift",late:" · missad körning, gjord nu",toastDone:"Sanad körde en schemalagd uppgift",open:"Öppna",
+ days:["måndag","tisdag","onsdag","torsdag","fredag"],dshort:["mån","tis","ons","tor","fre"],
+ s_leads:"Obesvarade leads",s_value:"Deras uppskattade värde",s_overdue:"Förfallna fakturor",s_today:"Möten i dag",noLog:"Inget gjort ännu i den här sessionen.",
+ conn:(n,ai)=>`Ansluten till ${n} appar · ${ai?"Drivs av Claude":"Demoläge"}`,
+ chips:["Svara nya leads","Kolla min dag","Jaga förfallna fakturor","Varje måndag kl. 8, kolla min vecka och jaga obetalda fakturor"],
+ from:"Från",subject:"Ämne",received:"Mottaget",value:"Uppskattat värde",sendReply:"Skicka svar",notLead:"Inte en lead",replySent:"✓ Svar skickat",jobCreated:"✓ Uppgift skapad",viewJobs:"Visa uppgifter",
+ draftBtn:"Skriv svar",leadPill:v=>"Lead · "+v,replied:"Besvarad",st:{overdue:"Förfallen",sent:"Skickad",paid:"Betald"},remind:"Skicka påminnelse",markPaid:"Markera betald",
+ remindersSent:n=>`${n} påminnelse${n>1?"r":""} skickad${n>1?"e":""}`,overdueBy:n=>`${n} dagar försenad`,dueIn:n=>`Förfaller om ${n} dagar`,paidTxt:"Betald",
+ invSub:(n,s)=>`${n} förfallna fakturor på totalt ${s}. Sanad kan jaga dem artigt åt dig.`,allPaid:"Alla förfallna fakturor är betalda.",
+ active:"Aktiv",paused:"Pausad",runNow:"Kör nu",del:"Ta bort",noJobs:"Inga uppgifter ännu.",toggleJob:"Slå på eller av uppgiften",
+ greet:o=>`God morgon ${o} 👋`,alert:v=>`Snabb påminnelse — du har en möjlig förfrågan värd ${v} som ingen har svarat på ännu. Jag har skrivit ett svar med tider då du är ledig den här veckan. Ska jag skicka det?`,
+ sentMsg:n=>`Klart ✅ Svar skickat till ${n}.`,hold:s=>` Jag lägger in det i din kalender så fort kunden bekräftar (${s}).`,draftTitle:n=>`Svarsutkast till ${n}:`,
+ draft:(first,subj,slots,owner,biz)=>`Hej ${first},\n\nTack för att du hörde av dig till ${biz}. Vi hjälper gärna till med "${subj}".\nVid behov gör vi ett kostnadsfritt bedömningsbesök — jag kan komma ${slots.join(" eller ")}. Vilken tid passar dig bäst? Efter besöket får du en offert med fast pris.\n\nVänliga hälsningar,\n${owner}\n${biz}`,
+ or:" eller ",
+ l_inbox:"Läste inkorgen",l_sent:t=>`Skickade ett mejl till ${t}`,l_inv:"Kollade fakturorna",l_rem:id=>`Skickade en påminnelse om faktura #${id}`,l_paid:id=>`Markerade faktura #${id} som betald`,
+ l_cal:n=>`Kollade veckans kalender: ${n} möten`,l_add:t=>`Lade till "${t}" i kalendern`,l_move:s=>`Flyttade ett möte till ${s}`,l_team:"Skrev i teamchatten",l_job:"Skapade en schemalagd uppgift",
+ e_conn:a=>`"${a}" är inte ansluten. Anslut den på sidan Appar.`,e_noinv:"Ingen faktura med det numret.",e_paid:"Fakturan är redan betald.",e_noev:"Mötet hittades inte.",
+ g_sent:t=>`Mejl skickat till ${t}`,g_rem:(id,c)=>`Påminnelse om faktura #${id} till ${c}`,g_paid:id=>`Faktura #${id} betald`,g_new:(t,s)=>`Nytt möte: ${t} — ${s}`,g_moved:(t,s)=>`Flyttade "${t}" till ${s}`,
+ g_team:m=>"Meddelande till teamet: "+m,g_job:w=>"Schemalagd uppgift: "+w,g_app:(on,n)=>`${on?"Anslöt":"Kopplade från"} ${n}`,g_notlead:n=>`${n} markerad som inte en lead`,
+ d_job:(n,inv,w)=>`Du har ${n} möten den här veckan${inv?` och ${inv}`:""}. Jag gör det här automatiskt: ${w}.`,d_inv:(n,s)=>`${n} obetalda fakturor (${s})`,
+ d_rem:n=>`Jag skickade en vänlig påminnelse till ${n} kunder:`,d_noover:"Det finns inga förfallna fakturor just nu.",d_moved:(t,s)=>`Flyttade "${t}" till ${s}.`,
+ d_leads:n=>`Du har ${n} möjliga kunder utan svar. Jag har skrivit ett svar till var och en med dina lediga tider — granska och skicka:`,d_allrep:"Alla leads har fått svar.",
+ d_day:(d,list,l,o,free)=>`I dag är det ${d}: ${list||"inga möten"}.\n${l} obesvarade leads och ${o} förfallna fakturor.\nNästa lediga tider: ${free}.`,
+ d_help:"Jag är i demoläge, så jag förstår några kommandon: svara nya leads, jaga fakturor, kolla min dag, flytta ett möte eller skapa en återkommande uppgift som ”Varje måndag, kolla min vecka”.",
+ d_fail:m=>"Jag kunde inte slutföra det: "+m,err:"Kunde inte nå assistenten just nu.",rate:" (användningsgräns, försök snart igen).",
+ apps:[["E-post","Läs förfrågningar och skicka svar"],["Kalender","Känn till ditt schema och boka möten"],["Fakturering och bokföring","Följ betalningar och påminn kunder"],["Teamchatt","Dela scheman och uppdateringar med teamet"],["Uppföljningsark","Logga veckans jobb och summor"],["Sociala meddelanden","Svara på förfrågningar i direktmeddelanden"],["Dokument","Avtal och offerter"],["WhatsApp","Svara på kundernas WhatsApp-meddelanden"]]}
+};
+const APPK=["mail","wa","cal","inv","team","sheets","social","docs"];
+const APPI={wa:"M4 20l1.3-3.9A8.5 8.5 0 1 1 8 19zM9 9c0 3 3 6 6 6l1-1.5-2-1-1 1c-1-.5-2-1.5-2.5-2.5l1-1-1-2z",mail:"M3 6h18v12H3zM3 7l9 6 9-6",cal:"M4 6h16v14H4zM4 10h16M8 3v4M16 3v4",inv:"M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6",team:"M4 5h16v11H9l-5 4z",sheets:"M4 4h16v16H4zM4 10h16M4 15h16M10 4v16",social:"M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M8 12h.01M12 12h.01M16 12h.01",docs:"M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7"};
+const ICON={whatsapp:"M4 20l1.3-3.9A8.5 8.5 0 1 1 8 19zM9 9c0 3 3 6 6 6l1-1.5-2-1-1 1c-1-.5-2-1.5-2.5-2.5l1-1-1-2z",chat:"M4 5h16v11H9l-5 4z",inbox:"M3 6h18v12H3zM3 7l9 6 9-6",invoices:"M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6",calendar:"M4 6h16v14H4zM4 10h16M8 3v4M16 3v4",jobs:"M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 7v5l3 2",apps:"M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",biz:"M3 10l2-6h14l2 6M4 10v10h16V10M3 10h18M9 20v-5h6v5"};
+const VIEWS=["chat","inbox","whatsapp","invoices","calendar","jobs","apps","biz"];
+
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=id=>document.getElementById(id);
+const ic=p=>`<svg class="i" viewBox="0 0 24 24"><path d="${p}"/></svg>`;
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+let state,S=null,cur=null,busy=false;
+const T=()=>L[state.lang]||L.en;
+const tr=x=>x&&typeof x==="object"?(x[state.lang]??x.en):x;
+const hm=h=>{const m=Math.round((h%1)*60);return`${state.lang==="fi"?Math.floor(h):String(Math.floor(h)).padStart(2,"0")}${state.lang==="fi"?".":":"}${String(m).padStart(2,"0")}`};
+const slot=(d,s)=>`${T().days[d]} ${hm(s)}`;
+const hmNow=()=>{const d=new Date();return String(d.getHours()).padStart(2,"0")+"."+String(d.getMinutes()).padStart(2,"0")};
+const now=()=>new Date().toLocaleTimeString(state.lang,{hour:"2-digit",minute:"2-digit"});
+const money=n=>Number(n).toLocaleString({en:"en-IE",fi:"fi-FI",sv:"sv-FI"}[state.lang],{style:"currency",currency:"EUR",maximumFractionDigits:0});
+let todayIdx=new Date().getDay()-1;if(todayIdx<0||todayIdx>4)todayIdx=0;
+
+function seed(lang){return{lang,
+ biz:{name:"Zemo-Services",owner:"Zaeem",type:{en:"Snow clearing, yard work, gutter and roof care, and home cleaning",fi:"Lumityöt, pihatyöt, rännien ja katon huolto sekä kotisiivous",sv:"Snöröjning, gårdsarbete, takränne- och takvård samt hemstädning"},
+  hours:{en:"Mon–Fri 8–17, snow work as the weather requires",fi:"ma–pe klo 8–17, lumityöt sään mukaan",sv:"mån–fre kl. 8–17, snöarbete enligt väder"},tone:0,
+  services:{en:"Snow clearing by hand, roof snow removal, sanding and salting: winter season from €50/month, sanding +€35\nYard work (lawn, hedges, spring and autumn clean-up): from €64\nGutter cleaning + roof cleaning: €249 incl. 40 m of gutters, extra €5/m\nHome cleaning: weekly €43/h, every other week €45/h, monthly €47/h, one-off €49/h\nMove-out cleaning and window washing: quote\nPrices incl. VAT 25.5%",fi:"Lumityöt käsin, kattojen lumenpudotus, hiekoitus ja suolaus: talvikausi alk. 50 €/kk, hiekoitus +35 €\nPihatyöt (nurmikko, pensasaidat, kevät- ja syyssiivous): alk. 64 €\nRännien puhdistus + katon puhdistus: 249 € sis. 40 m rännejä, lisämetrit 5 €/m\nKotisiivous: joka viikko 43 €/h, joka toinen viikko 45 €/h, kerran kuussa 47 €/h, kertasiivous 49 €/h\nMuuttosiivous ja ikkunanpesu: tarjouksen mukaan\nHinnat sis. ALV 25,5 %",sv:"Snöröjning för hand, snö från tak, sandning och saltning: vintersäsong från 50 €/mån, sandning +35 €\nGårdsarbete (gräsmatta, häckar, vår- och höststädning): från 64 €\nRengöring av takrännor + tak: 249 € inkl. 40 m rännor, extra 5 €/m\nHemstädning: varje vecka 43 €/h, varannan vecka 45 €/h, en gång i månaden 47 €/h, engångsstädning 49 €/h\nFlyttstädning och fönstertvätt: enligt offert\nPriserna inkl. moms 25,5 %"},
+  notes:{en:"Service area: Uusimaa and the capital region (Porvoo, Sipoo, Askola, Pornainen, Loviisa, Myrskylä, Pukkila, Mäntsälä, Kerava, Järvenpää, Tuusula, Vantaa, Helsinki, Espoo). Household tax credit 40% of the labour share (deductible €150/year) — mention it in quotes. Free assessment visit when needed. Phone 044 965 4417, info@zemo-services.fi. Answer in the customer's language (Finnish or Swedish).",fi:"Palvelualue: Uusimaa ja pääkaupunkiseutu (Porvoo, Sipoo, Askola, Pornainen, Loviisa, Myrskylä, Pukkila, Mäntsälä, Kerava, Järvenpää, Tuusula, Vantaa, Helsinki, Espoo). Kotitalousvähennys 40 % työn osuudesta (omavastuu 150 €/v) — mainitse se tarjouksissa. Maksuton arviokäynti tarvittaessa. Puhelin 044 965 4417, info@zemo-services.fi. Vastaa asiakkaan kielellä (suomi tai ruotsi).",sv:"Serviceområde: Nyland och huvudstadsregionen (Borgå, Sibbo, Askola, Borgnäs, Lovisa, Mörskom, Pukkila, Mäntsälä, Kervo, Träskända, Tusby, Vanda, Helsingfors, Esbo). Hushållsavdrag 40 % av arbetsandelen (självrisk 150 €/år) — nämn det i offerter. Kostnadsfritt bedömningsbesök vid behov. Telefon 044 965 4417, info@zemo-services.fi. Svara på kundens språk (finska eller svenska)."}},
+ apps:{mail:true,wa:true,cal:true,inv:true,team:false,sheets:false,social:false,docs:false},
+ notify:{on:false,phone:""},
+ wa:WASEED(),
+ emails:[
+  {id:"e1",from:"Riikka Laaksonen",subject:{en:"Snow clearing for the 2026–27 winter season",fi:"Lumityöt talvikaudelle 2026–27",sv:"Snöröjning för vintersäsongen 2026–27"},body:{en:"Hello! I manage As Oy Keravan Koivikko (12 flats). We're looking for someone to clear snow by hand from the stairs and walkways, plus sanding. Could you send a quote for the season?",fi:"Hei! Isännöin As Oy Keravan Koivikkoa (12 asuntoa). Etsimme tekijää, joka hoitaa portaiden ja kulkuväylien lumityöt käsin sekä hiekoituksen. Voisitteko lähettää tarjouksen koko kaudesta?",sv:"Hej! Jag förvaltar As Oy Keravan Koivikko (12 lägenheter). Vi söker någon som skottar trappor och gångar för hand och sandar. Kan ni skicka en offert för hela säsongen?"},rd:1,rs:7.6,value:2400,lead:true,replied:false},
+  {id:"e2",from:"Henrik Lindström",lang:"sv",subject:{en:"Städning varannan vecka (cleaning every other week)",fi:"Städning varannan vecka (siivous joka toinen viikko)",sv:"Städning varannan vecka"},body:{en:"Hej! Vi söker hemstädning varannan vecka till vårt hus i Borgå, ca 120 m². Vad kostar det? (Swedish: cleaning every other week for a 120 m² house in Porvoo)",fi:"Hej! Vi söker hemstädning varannan vecka till vårt hus i Borgå, ca 120 m². Vad kostar det? (ruotsiksi: siivous joka toinen viikko, 120 m² talo Porvoossa)",sv:"Hej! Vi söker hemstädning varannan vecka till vårt hus i Borgå, ca 120 m². Vad kostar det?"},rd:0,rs:14.3,value:3500,lead:true,replied:false},
+  {id:"e3",from:"Hiekka & Suola Oy",subject:{en:"Order confirmation: sanding grit 2 t",fi:"Tilausvahvistus: hiekoitussepeli 2 t",sv:"Orderbekräftelse: sandningsgrus 2 t"},body:{en:"Your order of 2 tonnes of sanding grit can be picked up from Wednesday.",fi:"Tilaamanne 2 tonnia hiekoitussepeliä on noudettavissa keskiviikosta alkaen.",sv:"Er beställning på 2 ton sandningsgrus kan hämtas från onsdag."},rd:0,rs:10.5,value:0,lead:false,replied:false},
+  {id:"e4",from:"Marja Virtanen",subject:{en:"Window washing next week?",fi:"Ikkunanpesu ensi viikolla?",sv:"Fönstertvätt nästa vecka?"},body:{en:"Could you add window washing to next week's cleaning? How much extra would it be?",fi:"Voisiko ensi viikon siivoukseen lisätä ikkunanpesun? Paljonko se maksaa lisää?",sv:"Kan ni lägga till fönstertvätt i nästa veckas städning? Vad kostar det extra?"},rd:0,rs:19.75,value:0,lead:false,replied:false}],
+ invoices:[
+  {id:"1042",client:"As Oy Tuusulan Rinne",amount:640,dd:-10,status:"overdue",reminders:0},
+  {id:"1047",client:"Mikko Heinonen",amount:249,dd:-4,status:"overdue",reminders:0},
+  {id:"1051",client:"Marja Virtanen",amount:270,dd:7,status:"sent",reminders:0},
+  {id:"1039",client:"Anna Kallio",amount:180,dd:0,status:"paid",reminders:0}],
+ events:[
+  {id:"c1",title:{en:"Snow round — Kerava & Järvenpää",fi:"Lumikierros — Kerava & Järvenpää",sv:"Snörunda — Kervo & Träskända"},d:0,s:8,dur:2,c:1},
+  {id:"c2",title:{en:"Weekly planning",fi:"Viikkopalaveri",sv:"Veckomöte"},d:0,s:15.5,dur:.5,c:0},
+  {id:"c3",title:{en:"Home cleaning — Virtanen",fi:"Kotisiivous — Virtanen",sv:"Hemstädning — Virtanen"},d:1,s:9,dur:3,c:1},
+  {id:"c4",title:{en:"Gutters — Heinonen",fi:"Rännit — Heinonen",sv:"Takrännor — Heinonen"},d:2,s:10,dur:2,c:1},
+  {id:"c5",title:{en:"Pick up sanding grit",fi:"Hiekoitussepelin nouto",sv:"Hämta sandningsgrus"},d:2,s:14,dur:1,c:0},
+  {id:"c6",title:{en:"Assessment visit — As Oy Tuusulan Rinne",fi:"Arviokäynti — As Oy Tuusulan Rinne",sv:"Bedömningsbesök — As Oy Tuusulan Rinne"},d:3,s:13,dur:1,c:1},
+  {id:"c7",title:{en:"Home cleaning — Kallio",fi:"Kotisiivous — Kallio",sv:"Hemstädning — Kallio"},d:4,s:9,dur:3,c:1}],
+ jobs:[{id:"j1",text:{en:"Summarise my new messages and tell me about potential customers",fi:"Tiivistä uudet viestini ja kerro mahdollisista asiakkaista",sv:"Sammanfatta mina nya meddelanden och berätta om möjliga kunder"},sched:{freq:"daily",dow:0,time:"07:00"},on:true,last:Date.now(),runs:0}],
+ log:[],chat:[]};}
+function WASEED(){return[
+  {id:"w1",ch:"wa",from:"Timo Korhonen",phone:"+358 40 555 0142",value:249,lead:true,replied:false,rd:0,rs:18.3,
+   msgs:[{me:0,t:"18.18",text:{fi:"Moi! Meidän rännit tulvii joka sateella 😩 Ehtisittekö puhdistaa ne vielä ennen pakkasia? Omakotitalo Järvenpäässä.",en:"Hi! Our gutters overflow every time it rains 😩 Could you clean them before the frost? Detached house in Järvenpää.",sv:"Hej! Våra takrännor svämmar över varje gång det regnar 😩 Hinner ni rensa dem före frosten? Egnahemshus i Träskända."}}]},
+  {id:"w2",ch:"wa",from:"Laura Nieminen",phone:"+358 50 555 0178",value:300,lead:true,replied:false,rd:1,rs:12.1,
+   msgs:[{me:0,t:"12.04",text:{fi:"Hei, tarvitsisin muuttosiivouksen 30.12. kaksioon Vantaalla, 55 m².",en:"Hi, I need a move-out cleaning on 30 Dec for a one-bedroom flat in Vantaa, 55 m².",sv:"Hej, jag behöver flyttstädning den 30.12 i en tvåa i Vanda, 55 m²."}},{me:0,t:"12.06",text:{fi:"Paljonko se suunnilleen maksaa?",en:"Roughly how much would it cost?",sv:"Ungefär vad kostar det?"}}]},
+  {id:"w3",ch:"wa",from:"Pekka Saarinen",phone:"+358 44 555 0110",value:0,lead:false,replied:true,rd:0,rs:7.9,
+   msgs:[{me:1,t:"07.48",text:{fi:"Huomenta! Auraus tehty ja portaat hiekoitettu ✅",en:"Morning! Snow cleared and the stairs sanded ✅",sv:"God morgon! Snön är röjd och trappan sandad ✅"}},{me:0,t:"07.55",text:{fi:"Kiitos, näyttää hyvältä!",en:"Thanks, looks great!",sv:"Tack, ser bra ut!"}}]}]}
+const KEY="zemo-v1";
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
+function guessLang(){return "fi"}
+function load(d){if(d&&d.biz)return d;try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.biz)return s}catch(e){}return seed(guessLang())}
+function addLog(text){state.log.unshift({text,t:now()});state.log=state.log.slice(0,30)}
+
+const APPL=["mail","cal","inv","team","sheets","social","docs","wa"],appT=(k,x=T())=>x.apps[APPL.indexOf(k)];
+const appName=k=>appT(k)[0];
+const leads=()=>[...state.emails,...(state.apps.wa?state.wa:[])].filter(e=>e.lead&&!e.replied);
+const findLead=id=>state.emails.find(x=>x.id===id)||state.wa.find(x=>x.id===id);
+const lastIn=w=>[...w.msgs].reverse().find(m=>!m.me);
+const overdue=()=>state.invoices.filter(i=>i.status==="overdue");
+const dueTxt=v=>v.status==="paid"?T().paidTxt:v.dd<0?T().overdueBy(-v.dd):T().dueIn(v.dd);
+function freeSlots(n=4){
+ const out=[];
+ for(let k=0;k<5&&out.length<n;k++){const d=(todayIdx+k)%5;
+  for(let h=10;h<=16&&out.length<n;h++){if(!state.events.some(e=>e.d===d&&h<e.s+e.dur&&h+1>e.s)){out.push({d,s:h,label:slot(d,h)});h+=2}}}
+ return out;
+}
+const draftFor=e=>{const X=L[e.lang]||T(),sl=freeSlots(2).map(f=>`${X.days[f.d]} ${hm(f.s)}`),sub=e.subject&&typeof e.subject==="object"?(e.subject[e.lang]??tr(e.subject)):tr(e.subject);
+ return e.ch==="wa"?X.draftWa(e.from.split(" ")[0],sl[0]||"",state.biz.owner):X.draft(e.from.split(" ")[0],sub,sl,state.biz.owner,tr(state.biz.name))};
+const need=k=>{if(!state.apps[k])throw new Error(T().e_conn(appName(k)))};
+const findInv=id=>state.invoices.find(x=>x.id===String(id).replace("#",""));
+
+/* ---------- schedules ---------- */
+const WD7=[/mon(?!th)|maanan|månd/i,/tue|tiist|tisd/i,/wed|keskiv|onsd/i,/thu|torst|torsd/i,/fri|perjan|fred/i,/sat|lauant|lörd/i,/sun|sunnunt|sönd/i];
+function parseWhen(t){
+ t=String(t||"");let m=t.match(/(\d{1,2})[:.](\d{2})/)||t.match(/(?:klo|kl\.?|at)\s*(\d{1,2})/i);
+ const time=m?String(Math.min(23,+m[1])).padStart(2,"0")+":"+(m[2]||"00"):"08:00";
+ if(/month|kuu|månad/i.test(t))return{freq:"monthly",dow:0,time};
+ const w=WD7.findIndex(r=>r.test(t));return w>=0?{freq:"weekly",dow:w,time}:{freq:"daily",dow:0,time};
+}
+function nextAfter(sc,t){
+ const [h,mi]=sc.time.split(":").map(Number),d=new Date(t);
+ for(let k=0;k<400;k++){const c=new Date(d.getFullYear(),d.getMonth(),d.getDate()+k,h,mi);
+  if(c.getTime()<=t)continue;
+  if(sc.freq==="daily"||(sc.freq==="weekly"&&(c.getDay()+6)%7===sc.dow)||(sc.freq==="monthly"&&c.getDate()===1))return c.getTime()}
+ return Infinity;
+}
+function whenLabel(sc){const x=T(),[h,mi]=sc.time.split(":").map(Number),t=hm(h+mi/60);
+ return sc.freq==="daily"?x.wDaily(t):sc.freq==="weekly"?x.wWeekly(x.wdays[sc.dow],t):x.wMonthly(t)}
+const fmtWhen=ms=>new Date(ms).toLocaleString(state.lang,{weekday:"short",day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"});
+function newJob(text,sched){const j={id:"j"+Date.now(),text,sched,on:true,last:Date.now(),runs:0};state.jobs.push(j);addLog(T().g_job(whenLabel(sched)));return j}
+
+/* ---------- tools ---------- */
+const TOOLS=[
+ {name:"get_inbox",label:()=>T().l_inbox,description:"List inbox emails: id, sender, subject, body, received, estimated value in EUR, whether it is a lead and whether it was replied to.",inputSchema:{type:"object",properties:{}},
+  run(){need("mail");return state.emails.map(e=>({id:e.id,from:e.from,subject:tr(e.subject),body:tr(e.body),received:slot(e.rd,e.rs),value_eur:e.value,lead:e.lead,replied:e.replied}))}},
+ {name:"send_email",label:i=>T().l_sent(i.to),description:"Send an email in the owner's name. Use reply_to_id when answering an inbox email (marks it replied). Write it in the client's language.",inputSchema:{type:"object",properties:{to:{type:"string"},subject:{type:"string"},body:{type:"string"},reply_to_id:{type:"string"}},required:["to","body"]},
+  run(i){need("mail");const e=state.emails.find(x=>x.id===i.reply_to_id||x.from===i.to);if(e)e.replied=true;addLog(T().g_sent(i.to));return{sent:true}}},
+ {name:"get_whatsapp",label:()=>T().l_wa,description:"List WhatsApp conversations with customers: id, name, phone, whether it is a lead, estimated value in EUR, whether replied, and the messages (from customer or owner).",inputSchema:{type:"object",properties:{}},
+  run(){need("wa");return state.wa.map(w=>({id:w.id,from:w.from,phone:w.phone,lead:w.lead,value_eur:w.value,replied:w.replied,messages:w.msgs.map(m=>({from:m.me?"owner":"customer",text:tr(m.text),time:m.t}))}))}},
+ {name:"send_whatsapp",label:i=>T().l_waSent(i.to||state.wa.find(w=>w.id===i.thread_id)?.from||""),description:"Send a WhatsApp message in an existing conversation (thread_id). Keep it short and friendly, in the customer's language.",inputSchema:{type:"object",properties:{thread_id:{type:"string"},to:{type:"string"},message:{type:"string"}},required:["message"]},
+  run(i){need("wa");const w=state.wa.find(x=>x.id===i.thread_id||x.from===i.to);if(!w)throw new Error("No such WhatsApp conversation");w.msgs.push({me:1,text:i.message,t:hmNow()});w.replied=true;addLog(T().g_waSent(w.from));return{sent:true}}},
+ {name:"list_invoices",label:()=>T().l_inv,description:"List invoices: id, client, amount in EUR, days until due (negative = overdue), status (overdue, sent, paid), reminders sent.",inputSchema:{type:"object",properties:{}},
+  run(){need("inv");return state.invoices.map(v=>({id:v.id,client:v.client,amount_eur:v.amount,days_until_due:v.dd,status:v.status,reminders:v.reminders}))}},
+ {name:"send_invoice_reminder",label:i=>T().l_rem(i.invoice_id),description:"Send a polite payment reminder for an unpaid invoice.",inputSchema:{type:"object",properties:{invoice_id:{type:"string"},message:{type:"string"}},required:["invoice_id"]},
+  run(i){need("inv");const v=findInv(i.invoice_id);if(!v)throw new Error(T().e_noinv);if(v.status==="paid")throw new Error(T().e_paid);v.reminders++;addLog(T().g_rem(v.id,v.client));return{sent:true,client:v.client,amount_eur:v.amount}}},
+ {name:"mark_invoice_paid",label:i=>T().l_paid(i.invoice_id),description:"Mark an invoice as paid.",inputSchema:{type:"object",properties:{invoice_id:{type:"string"}},required:["invoice_id"]},
+  run(i){need("inv");const v=findInv(i.invoice_id);if(!v)throw new Error(T().e_noinv);v.status="paid";addLog(T().g_paid(v.id));return{ok:true}}},
+ {name:"get_calendar",label:()=>T().l_cal(state.events.length),description:"List this week's events. d is the day index 0=Monday..4=Friday, s the start hour (decimal, 24h), dur in hours. Also returns free one-hour slots.",inputSchema:{type:"object",properties:{}},
+  run(){need("cal");return{today:L.en.days[todayIdx],events:state.events.map(e=>({id:e.id,title:tr(e.title),day:L.en.days[e.d],d:e.d,s:e.s,dur:e.dur})),free:freeSlots(6).map(x=>({d:x.d,s:x.s,label:x.label}))}}},
+ {name:"add_event",label:i=>T().l_add(i.title),description:"Add or hold a calendar event. d = day index 0..4 (Monday..Friday), s = start hour 8..18.",inputSchema:{type:"object",properties:{title:{type:"string"},d:{type:"integer"},s:{type:"number"},dur:{type:"number"}},required:["title","d","s"]},
+  run(i){need("cal");const ev={id:"c"+Date.now(),title:i.title,d:Math.max(0,Math.min(4,i.d|0)),s:Math.max(8,Math.min(18,+i.s)),dur:+i.dur||1,c:2};state.events.push(ev);addLog(T().g_new(ev.title,slot(ev.d,ev.s)));return{ok:true}}},
+ {name:"move_event",label:i=>T().l_move(slot(Math.max(0,Math.min(4,i.d|0)),+i.s||9)),description:"Move an existing event to a new day index (0..4) and start hour.",inputSchema:{type:"object",properties:{event_id:{type:"string"},d:{type:"integer"},s:{type:"number"}},required:["event_id","d","s"]},
+  run(i){need("cal");const e=state.events.find(x=>x.id===i.event_id);if(!e)throw new Error(T().e_noev);e.d=Math.max(0,Math.min(4,i.d|0));e.s=+i.s;addLog(T().g_moved(tr(e.title),slot(e.d,e.s)));return{ok:true}}},
+ {name:"post_to_team",label:()=>T().l_team,description:"Post a message to the team chat channel.",inputSchema:{type:"object",properties:{message:{type:"string"}},required:["message"]},
+  run(i){need("team");addLog(T().g_team(i.message.slice(0,60)));return{ok:true}}},
+ {name:"create_job",label:()=>T().l_job,description:"Create a recurring job that Sanad runs automatically at the scheduled time. instruction is what to do each run (without the schedule words). freq: daily, weekly or monthly (runs on the 1st). weekday for weekly: 0=Monday..6=Sunday. time: HH:MM 24h.",inputSchema:{type:"object",properties:{instruction:{type:"string"},freq:{type:"string",enum:["daily","weekly","monthly"]},weekday:{type:"integer"},time:{type:"string"}},required:["instruction","freq","time"]},
+  run(i){if(cur&&cur.auto)throw new Error("Not allowed during a scheduled run");const tm=/^\d{1,2}:\d{2}$/.test(i.time||"")?i.time.padStart(5,"0"):"08:00";
+   const j=newJob(i.instruction,{freq:["daily","weekly","monthly"].includes(i.freq)?i.freq:"daily",dow:Math.max(0,Math.min(6,i.weekday|0)),time:tm});if(cur)cur.job=j;return{ok:true,schedule:whenLabel(j.sched),next_run:new Date(nextAfter(j.sched,Date.now())).toString()}}}
+];
+const byName=Object.fromEntries(TOOLS.map(t=>[t.name,t]));
+function runTool(name,input,m){
+ const t=byName[name];input=input||{};
+ try{const r=t.run(input);m.steps.push({t:t.label(input)});save();renderAll();return r}
+ catch(e){m.steps.push({t:e.message,err:1});renderMsgs();throw e}
+}
+
+/* ---------- Claude ---------- */
+function context(){
+ const b=state.biz,langName=LANGS.find(l=>l[0]===state.lang)[2];
+ return `You are "Sanad", an AI assistant working for ${b.owner}, owner of "${tr(b.name)}" (${tr(b.type)}), a small business in Finland.
+You know this business well:
+- Opening hours: ${tr(b.hours)}
+- Services and prices:\n${tr(b.services)}
+- Notes: ${tr(b.notes)}
+- Tone for client emails: ${L.en.tones[b.tone]??b.tone}
+- Currency: EUR
+Today is ${L.en.days[todayIdx]}. Connected apps: ${APPK.filter(k=>state.apps[k]).map(k=>appT(k,L.en)[0]).join(", ")||"none"}. Not connected: ${APPK.filter(k=>!state.apps[k]).map(k=>appT(k,L.en)[0]).join(", ")}.
+Rules:
+- Reply to the owner in ${langName}, briefly, like a capable colleague. No Markdown headings or tables; short lines, bullets when useful.
+- Emails to clients go in the client's own language (Finnish, Swedish or English, judging by their message).
+- Use the tools to get real data; never invent numbers or appointments.
+- Do what the owner asks. If they ask to reply to a client without saying "send", write the draft and ask before sending.
+- When offering times to a client, use free slots from the calendar.
+- For a recurring request ("every day", "every Monday", "joka maanantai", "varje måndag"…) create a job with create_job, then run it once now if useful.
+- If you need an app that isn't connected, say so and suggest connecting it on the Apps page.
+- Leads also arrive on WhatsApp (get_whatsapp). Answer those with send_whatsapp: short and chatty, not like an email.`;
+}
+async function askClaude(text,m){
+ const autoNote=m.auto?"\n\nThis is an automatic scheduled run of a recurring job (the owner set it up earlier and may not be watching). Do the job now with the tools and report briefly what you did. Do not create jobs. Invoice reminders may be sent; for emails to clients, write drafts and ask the owner before sending.":"";
+ const h=state.chat.filter(x=>x!==m&&x.text&&!x.card).map(x=>({role:x.role==="u"?"user":"assistant",content:x.text}));
+ const merged=[];for(const x of h.slice(-14)){const l=merged[merged.length-1];if(l&&l.role===x.role)l.content+="\n"+x.content;else merged.push({...x})}
+ while(merged.length&&merged[0].role!=="user")merged.shift();
+ const last=merged[merged.length-1];last.content=context()+autoNote+"\n\n---\n"+(m.auto?"Scheduled job: ":"Owner's message: ")+last.content;
+ const r=await S(merged,{cache:false,
+  tools:TOOLS.map(t=>({name:t.name,description:t.description,inputSchema:t.inputSchema,execute:inp=>runTool(t.name,inp,m)})),
+  onText:({text})=>{m.text=text==="Thinking..."?"":text;renderMsgs()}});
+ m.text=r.text;
+}
+
+/* ---------- demo mode (when Claude isn't available) ---------- */
+const RX={rec:/\b(every|each|daily|weekly|joka|päivittäin|viikoittain|varje|dagligen)\b/i,inv:/invoice|unpaid|overdue|chase|lasku|karhu|maksama|erääntyn|faktur|obetal|förfall|jaga|påminn/i,move:/move|reschedul|siirrä|flytta/i,
+ lead:/whatsapp|repl|lead|inquir|e-?mail|vastaa|liidi|sähköpost|tarjouspyyn|asiakka|svara|förfrågan|mejl|e-post|kund/i,day:/day|week|calendar|schedule|päiv|viikko|kalenter|dag|vecka|kalender|möte/i};
+async function askDemo(t,m){
+ const x=T(),step=async(n,i)=>{await wait(450);renderMsgs();return runTool(n,i,m)},out=[];
+ try{
+ if(!m.auto&&RX.rec.test(t)){
+  const sc=parseWhen(t),c=await step("get_calendar");let inv="";
+  if(RX.inv.test(t)){const o=(await step("list_invoices")).filter(i=>i.status==="overdue");if(o.length)inv=x.d_inv(o.length,money(o.reduce((a,b)=>a+b.amount_eur,0)))}
+  await step("create_job",{instruction:t,freq:sc.freq,weekday:sc.dow,time:sc.time});
+  m.text=x.d_job(c.events.length,inv,whenLabel(sc));return;
+ }
+ if(RX.move.test(t)){
+  const c=await step("get_calendar");const e=c.events.find(ev=>t.toLowerCase().includes(ev.title.split(" ")[0].toLowerCase()))||c.events.find(ev=>ev.d>=todayIdx)||c.events[0];
+  const f=freeSlots(1)[0];await step("move_event",{event_id:e.id,d:f.d,s:f.s});m.text=x.d_moved(e.title,f.label);return;
+ }
+ if(RX.day.test(t)){
+  const c=await step("get_calendar");const td=c.events.filter(e=>e.d===todayIdx).sort((a,b)=>a.s-b.s);
+  out.push(x.d_day(x.days[todayIdx],td.map(e=>`${e.title} (${hm(e.s)})`).join(", "),leads().length,overdue().length,c.free.slice(0,3).map(f=>f.label).join(", ")));
+ }
+ if(RX.inv.test(t)){
+  const o=(await step("list_invoices")).filter(i=>i.status==="overdue");
+  if(!o.length)out.push(x.d_noover);
+  else{for(const v of o)await step("send_invoice_reminder",{invoice_id:v.id});
+   out.push(x.d_rem(o.length)+"\n"+o.map(v=>`• ${v.client} — ${money(v.amount_eur)} (${x.overdueBy(-v.days_until_due)})`).join("\n"))}
+ }
+ if(RX.lead.test(t)){
+  let ls=[];if(state.apps.mail&&!/whatsapp/i.test(t))ls=(await step("get_inbox")).filter(e=>e.lead&&!e.replied);
+  if(state.apps.wa)ls=ls.concat((await step("get_whatsapp")).filter(e=>e.lead&&!e.replied));
+  if(!ls.length&&!state.apps.mail)await step("get_inbox");
+  if(!RX.day.test(t))await step("get_calendar");
+  if(!ls.length)out.push(x.d_allrep);
+  else{out.push(x.d_leads(ls.length));m.leads=ls.map(e=>({id:e.id,draft:draftFor(findLead(e.id))}))}
+ }
+ m.text=out.length?out.join("\n\n"):x.d_help;
+ }catch(e){m.text=x.d_fail(e.message)}
+}
+
+/* ---------- chat flow ---------- */
+async function ask(text,auto){
+ if(busy||!text.trim())return false;busy=true;
+ state.chat.push(auto?{role:"u",text,auto}:{role:"u",text});
+ const m={role:"b",text:"",steps:[],auto:!!auto};cur=m;state.chat.push(m);renderMsgs(true);
+ try{
+  if(S){try{await askClaude(text,m)}catch(e){if(e&&e.code==="not_granted"){S=null;await askDemo(text,m)}else m.text=m.text||(T().err+(e&&e.code==="rate_limited"?T().rate:""))}}
+  else await askDemo(text,m);
+ }finally{cur=null;busy=false;save();renderAll()}
+ return true;
+}
+/* ---------- scheduler: runs due jobs while the page is open ---------- */
+async function runJob(j,late){
+ j.last=Date.now();j.runs=(j.runs||0)+1;save();
+ const x=T();await ask(tr(j.text),whenLabel(j.sched)+(late?x.late:""));
+ if(state.notify.on&&state.apps.wa){const m=[...state.chat].reverse().find(c=>c.role==="b");if(m){m.steps.push({t:x.l_notify+(state.notify.phone?" ("+state.notify.phone+")":"")});addLog(x.g_notify);save();renderAll()}}
+ if(view()!=="chat"||document.hidden){$("toastTx").textContent=x.toastDone+": "+tr(j.text).slice(0,60);$("toastGo").textContent=x.open;$("toast").hidden=false;
+  if(document.hidden)document.title="(1) "+baseTitle}
+}
+const baseTitle=document.title;
+addEventListener("visibilitychange",()=>{if(!document.hidden)document.title=baseTitle});
+async function tick(){
+ if(busy||!state)return;const now=Date.now();
+ const due=state.jobs.find(j=>j.on&&nextAfter(j.sched,j.last)<=now);
+ if(due)await runJob(due,now-nextAfter(due.sched,due.last)>5*60e3);
+ renderJobs();
+}
+function proactive(){
+ const l=leads().sort((a,b)=>b.value-a.value)[0];
+ state.chat.push({role:"b",text:T().greet(state.biz.owner),steps:[]});
+ if(l)state.chat.push({role:"b",card:"lead",id:l.id,draft:draftFor(l),text:T().alert(money(l.value)),steps:[]});
+}
+
+/* ---------- render ---------- */
+function leadCard(id,draft,key){
+ const e=findLead(id),x=T();if(!e)return"";const wa=e.ch==="wa";
+ return `<div class="lead"><dl><dt>${x.from}</dt><dd>${esc(e.from)}</dd><dt>${x.chLbl}</dt><dd>${wa?"WhatsApp":x.chMail}</dd><dt>${wa?x.msgLbl:x.subject}</dt><dd>${esc(wa?tr(lastIn(e)?.text):tr(e.subject))}</dd><dt>${x.received}</dt><dd>${esc(slot(e.rd,e.rs))}</dd><dt>${x.value}</dt><dd>${esc(money(e.value))}</dd></dl>`+
+ (e.replied?`<p class="pill good">${x.replySent}</p>`:`<textarea data-k="${key}" aria-label="${x.draftBtn}">${esc(draft)}</textarea><div class="row" style="margin-top:8px"><button class="btn acc" data-send="${key}" data-id="${esc(id)}">${x.sendReply}</button><button class="btn ghost" data-skip="${esc(id)}">${x.notLead}</button></div>`)+`</div>`;
+}
+function renderMsgs(scroll){
+ const box=$("msgs"),x=T();const atEnd=box.scrollHeight-box.scrollTop-box.clientHeight<80;
+ box.innerHTML=state.chat.map((m,i)=>{
+  if(m.role==="u"&&m.auto)return`<div class="m a"><b>⏰ ${esc(x.autoRun)} · ${esc(m.auto)}</b>${esc(m.text)}</div>`;
+  if(m.role==="u")return`<div class="m u">${esc(m.text)}</div>`;
+  let h=`<div class="m b">`;
+  if(m.steps?.length)h+=`<ul class="steps">${m.steps.map(s=>`<li class="${s.err?"err":""}">${esc(s.t)}</li>`).join("")}</ul>`;
+  if(m===cur&&!m.text)h+=`<div class="typing"><i></i><i></i><i></i></div>`;
+  h+=`<div class="tx">${esc(m.text)}</div>`;
+  if(m.card==="lead")h+=leadCard(m.id,m.draft,i+"");
+  if(m.leads)h+=m.leads.map((l,j)=>leadCard(l.id,l.draft,i+"-"+j)).join("");
+  if(m.job)h+=`<div class="jobcard"><strong>${x.jobCreated}</strong><div>${esc(tr(m.job.text))}</div><span class="pill">${esc(whenLabel(m.job.sched))}</span> <a href="#jobs">${x.viewJobs}</a></div>`;
+  return h+`</div>`;
+ }).join("");
+ if(scroll||atEnd)box.scrollTop=box.scrollHeight;
+}
+function renderSide(){
+ const x=T(),td=state.events.filter(e=>e.d===todayIdx).length;
+ $("stats").innerHTML=[[x.s_leads,leads().length,1],[x.s_value,money(leads().reduce((a,b)=>a+b.value,0)),0],[x.s_overdue,money(overdue().reduce((a,b)=>a+b.amount,0)),1],[x.s_today,td,0]].map(([k,v,a])=>`<div class="stat"><span>${k}</span><b class="${a?"acc":""}">${esc(v)}</b></div>`).join("");
+ $("log").innerHTML=state.log.length?state.log.slice(0,8).map(l=>`<li>${esc(l.text)}<time>${esc(l.t)}</time></li>`).join(""):`<li class="note">${x.noLog}</li>`;
+ $("connLine").textContent=x.conn(APPK.filter(k=>state.apps[k]).length,!!S);
+ $("chips").innerHTML=x.chips.map(c=>`<button type="button">${esc(c)}</button>`).join("");
+}
+function renderNav(){
+ const v=view(),x=T(),badge={inbox:state.emails.filter(e=>e.lead&&!e.replied).length,whatsapp:state.wa.filter(w=>w.lead&&!w.replied).length,invoices:overdue().length};
+ $("nav").innerHTML=VIEWS.map(k=>`<a href="#${k}" class="${k===v?"on":""}" aria-label="${x["n_"+k]}">${ic(ICON[k])}<span>${x["n_"+k]}</span>${badge[k]?`<b>${badge[k]}</b>`:""}</a>`).join("");
+ $("bizName").textContent=tr(state.biz.name);$("bizType").textContent=tr(state.biz.type);
+}
+function renderInbox(){
+ const x=T();
+ $("inbox").innerHTML=state.emails.map(e=>`<div class="card item"><div><strong>${esc(e.from)}</strong> ${e.lead?`<span class="pill ${e.replied?"good":"bad"}">${e.replied?x.replied:esc(x.leadPill(money(e.value)))}</span>`:""}<p>${esc(tr(e.subject))} · ${esc(slot(e.rd,e.rs))}</p></div>${e.lead&&!e.replied?`<button class="btn acc" data-draft="${esc(e.id)}">${x.draftBtn}</button>`:`<span></span>`}<div class="mailbody">${esc(tr(e.body))}</div></div>`).join("");
+}
+function renderInv(){
+ const x=T(),o=overdue();$("invSub").textContent=o.length?x.invSub(o.length,money(o.reduce((a,b)=>a+b.amount,0))):x.allPaid;
+ $("invoices").innerHTML=state.invoices.map(v=>`<div class="card item"><div><strong>#${esc(v.id)} · ${esc(v.client)}</strong> <span class="pill ${v.status==="overdue"?"bad":v.status==="paid"?"good":""}">${x.st[v.status]}</span><p>${esc(dueTxt(v))}${v.reminders?` · ${x.remindersSent(v.reminders)}`:""}</p></div><div class="amt">${esc(money(v.amount))}</div>${v.status!=="paid"?`<div class="row" style="grid-column:1/-1"><button class="btn ghost" data-remind="${esc(v.id)}">${x.remind}</button><button class="btn ghost" data-paid="${esc(v.id)}">${x.markPaid}</button></div>`:""}</div>`).join("");
+}
+function renderCal(){
+ const H=[8,9,10,11,12,13,14,15,16,17],x=T(),wide=innerWidth>700;
+ $("cal").innerHTML=`<div class="hd"></div>`+x.days.map((d,i)=>`<div class="hd ${i===todayIdx?"today":""}"><span>${wide?d:x.dshort[i]}</span></div>`).join("")+
+ `<div class="hrs">${H.map(h=>`<div>${hm(h)}</div>`).join("")}</div>`+
+ x.days.map((_,i)=>`<div class="col" style="height:${H.length*48}px">${state.events.filter(e=>e.d===i).map(e=>`<div class="ev c${e.c}" style="top:${(e.s-8)*48+2}px;height:${Math.max(e.dur*48-4,22)}px">${esc(tr(e.title))}<small>${hm(e.s)}</small></div>`).join("")}</div>`).join("");
+}
+function renderJobs(){
+ const x=T();
+ $("jobs").innerHTML=state.jobs.length?state.jobs.map(j=>`<div class="card item"><div><strong>${esc(tr(j.text))}</strong><p>${esc(whenLabel(j.sched))} · ${j.on?x.active:x.paused}${j.on?`<br>${x.nextRun}: ${esc(fmtWhen(nextAfter(j.sched,Math.max(j.last,Date.now()-1))))}`:""}${j.runs?` · ${x.lastRun}: ${esc(fmtWhen(j.last))}`:""}</p></div><button class="tg" role="switch" aria-checked="${j.on}" aria-label="${x.toggleJob}" data-tgjob="${esc(j.id)}"></button><div class="row" style="grid-column:1/-1"><button class="btn ghost" data-runjob="${esc(j.id)}">${x.runNow}</button><button class="btn ghost" data-deljob="${esc(j.id)}">${x.del}</button></div></div>`).join(""):`<p class="note">${x.noJobs}</p>`;
+}
+function renderApps(){
+ const x=T(),N=APPK.length;
+ const pos=APPK.map((k,i)=>{const t=-Math.PI/2+i*2*Math.PI/N;return{x:50+40*Math.cos(t),y:50+40*Math.sin(t)}});
+ $("hub").innerHTML=`<svg class="lines" viewBox="0 0 100 100" aria-hidden="true">${APPK.map((k,i)=>state.apps[k]?`<line x1="50" y1="50" x2="${pos[i].x}" y2="${pos[i].y}" stroke="#1CC7B1" stroke-width=".6"/>`:"").join("")}</svg><div class="core"><svg width="56%" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="22" fill="#0F2A35" stroke="#1d4152" stroke-width="3"/><rect x="20" y="20" width="60" height="15" rx="2.5" fill="#fff"/><polygon points="61.7,35 80,35 38.3,65 20,65" fill="#1CC7B1"/><rect x="20" y="65" width="60" height="15" rx="2.5" fill="#fff"/></svg></div>`+
+ APPK.map((k,i)=>`<button class="node ${state.apps[k]?"on":""}" style="left:${pos[i].x}%;top:${pos[i].y}%" data-app="${k}" aria-pressed="${state.apps[k]}"><span>${ic(APPI[k])}</span>${appT(k)[0]}</button>`).join("");
+ $("apps").innerHTML=APPK.map((k,i)=>`<div class="card row" style="flex-wrap:nowrap"><div style="flex:1"><strong>${appT(k)[0]}</strong><p class="note" style="margin:2px 0 0">${appT(k)[1]}</p></div><button class="tg" role="switch" aria-checked="${!!state.apps[k]}" aria-label="${appT(k)[0]}" data-app="${k}"></button></div>`).join("");
+}
+function renderBiz(){
+ for(const k of["name","owner","type","hours","services","notes"]){const el=$("b-"+k);if(document.activeElement!==el)el.value=tr(state.biz[k])??""}
+ $("b-tone").innerHTML=T().tones.map((t,i)=>`<option value="${i}">${t}</option>`).join("");$("b-tone").value=state.biz.tone;
+}
+function applyLang(){
+ const x=T();document.documentElement.lang=state.lang;
+ document.querySelectorAll("[data-t]").forEach(e=>e.textContent=x[e.dataset.t]);
+ document.querySelectorAll("[data-tp]").forEach(e=>{e.placeholder=x[e.dataset.tp];e.setAttribute("aria-label",x[e.dataset.tp])});
+ document.querySelectorAll("[data-ta]").forEach(e=>e.setAttribute("aria-label",x[e.dataset.ta]));
+ document.querySelectorAll("[data-langs]").forEach(b=>b.innerHTML=LANGS.map(([k,s,n])=>`<button type="button" data-lang="${k}" aria-pressed="${k===state.lang}" title="${n}">${s}</button>`).join(""));
+ const fv=$("jobFreq").value||"daily",dv=$("jobDay").value||"0";
+ $("jobFreq").innerHTML=["daily","weekly","monthly"].map((f,i)=>`<option value="${f}">${x.freqs[i]}</option>`).join("");$("jobFreq").value=fv;
+ $("jobDay").innerHTML=x.wdays.map((d,i)=>`<option value="${i}">${d}</option>`).join("");$("jobDay").value=dv;
+ $("jobDayBox").hidden=fv!=="weekly";
+ $("jobText").placeholder=x.chips[2];
+}
+let selWa=null;
+function renderWa(){
+ const x=T();if(!selWa||!state.wa.find(w=>w.id===selWa))selWa=state.wa[0]?.id;
+ $("waList").innerHTML=state.wa.map(w=>{const l=w.msgs[w.msgs.length-1];return`<button type="button" data-wa="${esc(w.id)}" aria-current="${w.id===selWa}"><strong>${esc(w.from)}${w.lead&&!w.replied?`<i>${esc(money(w.value))}</i>`:""}</strong><span>${l.me?"✓ ":""}${esc(tr(l.text))}</span></button>`}).join("");
+ const w=state.wa.find(t=>t.id===selWa);
+ $("waPane").innerHTML=w?`<div class="wahead"><strong>${esc(w.from)}</strong><small>${esc(w.phone)}</small></div><div class="wamsgs" id="waMsgs">${w.msgs.map(m=>`<div class="wb ${m.me?"me":""}">${esc(tr(m.text))}<time>${esc(m.t)}${m.me?" ✓✓":""}</time></div>`).join("")}</div>
+ <form class="wacomp" id="waForm"><textarea id="waText" aria-label="${x.typeMsg}" placeholder="${x.typeMsg}"></textarea><div class="row"><button type="button" class="btn ghost" id="waSuggest">${x.suggest}</button><button class="btn acc">${x.send}</button></div></form>`:`<p class="note" style="padding:16px">${x.pickChat}</p>`;
+ const mm=$("waMsgs");if(mm)mm.scrollTop=mm.scrollHeight;
+ $("notifyTg").setAttribute("aria-checked",!!state.notify.on);if(document.activeElement!==$("ownerPhone"))$("ownerPhone").value=state.notify.phone||"";
+}
+$("v-whatsapp").addEventListener("click",async e=>{
+ const b=e.target.closest("[data-wa]");if(b){selWa=b.dataset.wa;renderWa();return}
+ if(e.target.id==="notifyTg"){state.notify.on=!state.notify.on;save();renderWa();return}
+ if(e.target.id==="waSuggest"){const w=state.wa.find(t=>t.id===selWa),ta=$("waText");
+  ta.value=draftFor(w);
+  if(S){const btn=e.target;btn.disabled=true;try{const r=await S(context()+"\n\nWrite one short, friendly WhatsApp reply (no greeting line breaks, max 3 sentences) to this customer, in the customer's language. Offer a free visit at one of these times if relevant: "+freeSlots(2).map(f=>f.label).join(", ")+". Sign with the owner's first name. Reply with the message text only.\n\nConversation:\n"+w.msgs.map(m=>(m.me?"Owner: ":w.from+": ")+tr(m.text)).join("\n"),{cache:false});if(r.text)ta.value=r.text.trim()}catch(err){}btn.disabled=false}
+ }
+});
+$("v-whatsapp").addEventListener("submit",e=>{e.preventDefault();const t=$("waText").value.trim();if(!t)return;
+ try{runTool("send_whatsapp",{thread_id:selWa,message:t},{steps:[]})}catch(err){$("waText").value=err.message}});
+$("ownerPhone").addEventListener("input",e=>{state.notify.phone=e.target.value;save()});
+function renderAll(){applyLang();renderNav();renderWa();renderSide();renderInbox();renderInv();renderCal();renderJobs();renderApps();renderBiz();renderMsgs()}
+function view(){const h=location.hash.slice(1);return VIEWS.includes(h)?h:"chat"}
+function show(){const v=view();for(const k of VIEWS)$("v-"+k).classList.toggle("on",k===v);renderNav();if(v==="chat")renderMsgs(true)}
+
+/* ---------- events ---------- */
+$("comp").addEventListener("submit",e=>{e.preventDefault();const q=$("q"),t=q.value;q.value="";ask(t)});
+$("chips").addEventListener("click",e=>{const b=e.target.closest("button");if(b)ask(b.textContent)});
+$("clearChat").addEventListener("click",()=>{if(busy)return;state.chat=[];proactive();save();renderMsgs(true)});
+$("msgs").addEventListener("click",e=>{
+ const s=e.target.closest("[data-send]"),k=e.target.closest("[data-skip]");
+ if(s){const em=findLead(s.dataset.id);const body=document.querySelector(`textarea[data-k="${s.dataset.send}"]`).value;
+  const m={role:"b",text:"",steps:[]};
+  try{if(em.ch==="wa")runTool("send_whatsapp",{thread_id:em.id,message:body},m);else runTool("send_email",{to:em.from,subject:"Re: "+tr(em.subject),body,reply_to_id:em.id},m);m.text=T().sentMsg(em.from);if(state.apps.cal)m.text+=T().hold(freeSlots(1)[0].label)}catch(err){m.text=err.message}
+  state.chat.push(m);save();renderAll();renderMsgs(true)}
+ if(k){const em=findLead(k.dataset.skip);em.lead=false;addLog(T().g_notlead(em.from));save();renderAll()}
+});
+$("msgs").addEventListener("input",e=>{const t=e.target.closest("textarea[data-k]");if(!t)return;const[i,j]=t.dataset.k.split("-");const m=state.chat[+i];if(j!=null)m.leads[+j].draft=t.value;else m.draft=t.value;save()});
+document.addEventListener("click",e=>{
+ const t=e.target.closest("[data-app],[data-remind],[data-paid],[data-tgjob],[data-runjob],[data-deljob],[data-draft],[data-lang]");if(!t)return;const d=t.dataset,m={role:"b",text:"",steps:[]};
+ if(d.lang){state.lang=d.lang;if(!busy&&!state.chat.some(c=>c.role==="u")){state.chat=[];proactive()}}
+ if(d.app){state.apps[d.app]=!state.apps[d.app];addLog(T().g_app(state.apps[d.app],appName(d.app)))}
+ if(d.remind)try{runTool("send_invoice_reminder",{invoice_id:d.remind},m)}catch(err){}
+ if(d.paid)try{runTool("mark_invoice_paid",{invoice_id:d.paid},m)}catch(err){}
+ if(d.tgjob){const j=state.jobs.find(x=>x.id===d.tgjob);j.on=!j.on;if(j.on)j.last=Date.now()}
+ if(d.deljob)state.jobs=state.jobs.filter(x=>x.id!==d.deljob);
+ if(d.runjob){location.hash="chat";const j=state.jobs.find(x=>x.id===d.runjob);if(!busy)runJob(j,false)}
+ if(d.draft){const em=state.emails.find(x=>x.id===d.draft);state.chat.push({role:"b",card:"lead",id:em.id,draft:draftFor(em),text:T().draftTitle(em.from),steps:[]});location.hash="chat"}
+ save();renderAll();
+});
+$("jobForm").addEventListener("submit",e=>{e.preventDefault();newJob($("jobText").value,{freq:$("jobFreq").value,dow:+$("jobDay").value,time:$("jobTime").value||"08:00"});$("jobText").value="";save();renderAll()});
+$("jobFreq").addEventListener("change",()=>{$("jobDayBox").hidden=$("jobFreq").value!=="weekly"});
+$("toastGo").addEventListener("click",()=>{$("toast").hidden=true});
+$("bizForm").addEventListener("input",e=>{const k=e.target.id.slice(2);if(k in state.biz){state.biz[k]=k==="tone"?+e.target.value:e.target.value;save();renderNav();$("saved").textContent=T().saved}});
+$("resetAll").addEventListener("click",()=>{state=seed(state.lang);proactive();save();renderAll()});
+addEventListener("hashchange",show);
+let rz;addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(renderCal,150)});
+
+function start(d){
+ state=load(d);if(!state.chat.length)proactive();
+ if(!state.wa){state.wa=WASEED();state.apps.wa=true}if(!state.notify)state.notify={on:false,phone:""};
+ for(const j of state.jobs)if(!j.sched){j.sched=parseWhen(tr(j.when));j.last=Date.now();j.runs=0}
+ save();
+ window.claude?.hot?.snapshot?.(()=>state);
+ renderAll();show();
+ window.claude?.use?.("sample").then(s=>{S=s||null;renderSide()}).catch(()=>{});
+ setTimeout(tick,4000);setInterval(tick,20000);
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
+}
+</script>
+</body>
+</html>

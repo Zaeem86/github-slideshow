@@ -1,0 +1,14 @@
+# Sanad – Zemo-Services
+# Älä näytä hakukoneissa
+<IfModule mod_headers.c>
+  Header set X-Robots-Tag "noindex, nofollow"
+</IfModule>
+DirectoryIndex index.html
+
+# Salasanasuojaus (suositeltu): luo tunnus hallintapaneelissa
+# ("Password Protect Directories" / "Salasanasuojatut hakemistot")
+# tai poista #-merkit alta ja korjaa .htpasswd-tiedoston polku.
+# AuthType Basic
+# AuthName "Zemo-Services Sanad"
+# AuthUserFile /home/KAYTTAJATUNNUS/.htpasswds/sanad.htpasswd
+# Require valid-user
