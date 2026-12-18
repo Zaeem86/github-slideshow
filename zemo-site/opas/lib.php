@@ -6,6 +6,8 @@
 
 declare(strict_types=1);
 
+date_default_timezone_set('Europe/Helsinki');
+
 if (basename($_SERVER['SCRIPT_FILENAME'] ?? '') === 'lib.php') {
     http_response_code(404);
     exit;
@@ -211,4 +213,106 @@ function wa_add_message(array $data, string $waId, ?string $name, array $msg): a
     $t['updated'] = max((int) ($t['updated'] ?? 0), (int) $msg['ts']);
     $data['threads'][$waId] = $t;
     return $data;
+}
+
+/** Lähettää tekstiviestin WhatsApp Cloud API:n kautta. Palauttaa ['ok'=>true,'id'=>..] tai ['ok'=>false,'type'=>..,'message'=>..]. */
+function wa_send(array $wa, string $to, string $text): array
+{
+    require_vendor();
+    $http = new GuzzleHttp\Client(['timeout' => 20.0, 'http_errors' => false]);
+    try {
+        $res = $http->post(
+            $wa['graph_base'] . '/' . rawurlencode($wa['graph_version']) . '/' . rawurlencode($wa['phone_number_id']) . '/messages',
+            [
+                'headers' => ['Authorization' => 'Bearer ' . $wa['token']],
+                'json' => [
+                    'messaging_product' => 'whatsapp',
+                    'recipient_type' => 'individual',
+                    'to' => $to,
+                    'type' => 'text',
+                    'text' => ['preview_url' => false, 'body' => $text],
+                ],
+            ],
+        );
+    } catch (Throwable $e) {
+        error_log('Opas wa_send: ' . $e->getMessage());
+        return ['ok' => false, 'type' => 'connection_error', 'message' => 'Yhteys WhatsAppiin epäonnistui.'];
+    }
+    $body = json_decode((string) $res->getBody(), true);
+    if ($res->getStatusCode() < 400 && isset($body['messages'][0]['id'])) {
+        return ['ok' => true, 'id' => (string) $body['messages'][0]['id']];
+    }
+    $err = $body['error'] ?? [];
+    $code = (int) ($err['code'] ?? 0);
+    error_log('Opas wa_send: WhatsApp error ' . $code . ' ' . ($err['message'] ?? ''));
+    return match ($code) {
+        131047 => ['ok' => false, 'type' => 'window_closed', 'message' => 'Asiakas ei ole kirjoittanut 24 tuntiin. WhatsApp sallii silloin vain hyväksytyn viestipohjan.'],
+        190 => ['ok' => false, 'type' => 'token_invalid', 'message' => 'WhatsApp-avain (token) on vanhentunut tai virheellinen.'],
+        default => ['ok' => false, 'type' => 'whatsapp_error', 'message' => 'WhatsApp hylkäsi viestin: ' . (string) ($err['error_data']['details'] ?? $err['message'] ?? 'tuntematon virhe')],
+    };
+}
+
+// ================= Yritysprofiili ja automaattivastaukset =================
+
+/** Sovellus tallentaa tänne yrityksen tiedot, jotta Claude voi vastata asiakkaille myös sovelluksen ollessa kiinni. */
+function profile_file(): string
+{
+    return dirname(wa_data_file()) . '/profile.json';
+}
+
+function profile_load(): array
+{
+    $p = is_file(profile_file()) ? json_decode((string) file_get_contents(profile_file()), true) : null;
+    return is_array($p) ? $p : ['auto_reply' => false];
+}
+
+function profile_save(array $p): void
+{
+    file_put_contents(profile_file(), json_encode($p, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), LOCK_EX);
+    @chmod(profile_file(), 0600);
+}
+
+/**
+ * Yksi Claude-kutsu ilman työkaluja. Palauttaa vastauksen tekstin tai null (virhe / kieltäytyminen).
+ */
+function claude_complete(array $config, string $system, string $prompt, string $effort = 'low', int $maxTokens = 4000): ?string
+{
+    if (is_placeholder($config['anthropic_api_key'] ?? null)) {
+        return null;
+    }
+    require_vendor();
+    $client = new Anthropic\Client(
+        apiKey: (string) $config['anthropic_api_key'],
+        requestOptions: ['transporter' => new GuzzleHttp\Client(['timeout' => 120.0]), 'maxRetries' => 2],
+    );
+    try {
+        $res = $client->request(
+            method: 'post',
+            path: 'v1/messages',
+            headers: ['anthropic-beta' => 'server-side-fallback-2026-07-01'],
+            body: (object) [
+                'model' => (string) ($config['model'] ?? 'claude-opus-5-5'),
+                'max_tokens' => $maxTokens,
+                'output_config' => (object) ['effort' => $effort],
+                'system' => $system,
+                'messages' => [(object) ['role' => 'user', 'content' => $prompt]],
+                'fallbacks' => 'default',
+            ],
+        );
+        $body = json_decode((string) $res->getBody(), true);
+    } catch (Throwable $e) {
+        error_log('Opas claude_complete: ' . $e->getMessage());
+        return null;
+    }
+    if (!is_array($body) || ($body['stop_reason'] ?? '') === 'refusal') {
+        return null;
+    }
+    $text = '';
+    foreach ($body['content'] ?? [] as $b) {
+        if (($b['type'] ?? '') === 'text') {
+            $text .= $b['text'];
+        }
+    }
+    $text = trim($text);
+    return $text === '' ? null : $text;
 }

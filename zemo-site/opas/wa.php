@@ -37,7 +37,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         $t['window_open'] = isset($t['last_in']) && time() - (int) $t['last_in'] < WINDOW;
     }
     unset($t);
-    out(200, ['ok' => true, 'now' => time(), 'threads' => $threads]);
+    out(200, ['ok' => true, 'now' => time(), 'auto_reply' => (bool) (profile_load()['auto_reply'] ?? false), 'threads' => $threads]);
 }
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     fail(405, 'method_not_allowed', 'Vain GET tai POST.');
@@ -45,6 +45,28 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 
 // ---------- viestin lähetys ----------
 $in = json_decode((string) file_get_contents('php://input'), true);
+
+// Yrityksen tiedot ja automaattivastausten asetus sovelluksesta
+if (($in['action'] ?? '') === 'profile') {
+    $p = is_array($in['profile'] ?? null) ? $in['profile'] : [];
+    $str = fn ($v, int $n = 4000): string => mb_substr(is_string($v) ? $v : '', 0, $n);
+    $old = profile_load();
+    $new = [
+        'auto_reply' => array_key_exists('auto_reply', $p) ? (bool) $p['auto_reply'] : (bool) ($old['auto_reply'] ?? false),
+        'name' => $str($p['name'] ?? $old['name'] ?? '', 200),
+        'type' => $str($p['type'] ?? $old['type'] ?? '', 300),
+        'owner' => $str($p['owner'] ?? $old['owner'] ?? '', 100),
+        'hours' => $str($p['hours'] ?? $old['hours'] ?? '', 500),
+        'services' => $str($p['services'] ?? $old['services'] ?? ''),
+        'notes' => $str($p['notes'] ?? $old['notes'] ?? ''),
+        'tone' => $str($p['tone'] ?? $old['tone'] ?? '', 100),
+        'free_slots' => array_slice(array_map(fn ($x) => $str($x, 60), is_array($p['free_slots'] ?? null) ? $p['free_slots'] : ($old['free_slots'] ?? [])), 0, 8),
+        'owner_phone' => wa_normalize($str($p['owner_phone'] ?? $old['owner_phone'] ?? '', 40)),
+        'updated' => time(),
+    ];
+    profile_save($new);
+    out(200, ['ok' => true, 'auto_reply' => $new['auto_reply']]);
+}
 $to = wa_normalize((string) ($in['to'] ?? ''));
 $text = trim((string) ($in['text'] ?? ''));
 if (strlen($to) < 8 || strlen($to) > 15) {
@@ -61,42 +83,10 @@ if ($thread !== null && (!isset($thread['last_in']) || time() - (int) $thread['l
     fail(409, 'window_closed', 'Asiakas ei ole kirjoittanut 24 tuntiin. WhatsApp sallii silloin vain hyväksytyn viestipohjan.');
 }
 
-require_vendor();
-$http = new GuzzleHttp\Client(['timeout' => 20.0, 'http_errors' => false]);
-try {
-    $res = $http->post(
-        $wa['graph_base'] . '/' . rawurlencode($wa['graph_version']) . '/' . rawurlencode($wa['phone_number_id']) . '/messages',
-        [
-            'headers' => ['Authorization' => 'Bearer ' . $wa['token']],
-            'json' => [
-                'messaging_product' => 'whatsapp',
-                'recipient_type' => 'individual',
-                'to' => $to,
-                'type' => 'text',
-                'text' => ['preview_url' => false, 'body' => $text],
-            ],
-        ],
-    );
-} catch (Throwable $e) {
-    error_log('Opas wa.php: ' . $e->getMessage());
-    fail(504, 'connection_error', 'Yhteys WhatsAppiin epäonnistui.');
+$r = wa_send($wa, $to, $text);
+if (!$r['ok']) {
+    fail($r['type'] === 'window_closed' ? 409 : 502, $r['type'], $r['message']);
 }
-
-$body = json_decode((string) $res->getBody(), true);
-if ($res->getStatusCode() >= 400 || !isset($body['messages'][0]['id'])) {
-    $err = $body['error'] ?? [];
-    $code = (int) ($err['code'] ?? 0);
-    error_log('Opas wa.php: WhatsApp error ' . $code . ' ' . ($err['message'] ?? ''));
-    if ($code === 131047) {
-        fail(409, 'window_closed', 'Asiakas ei ole kirjoittanut 24 tuntiin. WhatsApp sallii silloin vain hyväksytyn viestipohjan.');
-    }
-    if ($code === 190) {
-        fail(502, 'token_invalid', 'WhatsApp-avain (token) on vanhentunut tai virheellinen.');
-    }
-    $detail = (string) ($err['error_data']['details'] ?? $err['message'] ?? 'tuntematon virhe');
-    fail(502, 'whatsapp_error', 'WhatsApp hylkäsi viestin: ' . $detail);
-}
-
-$msg = ['id' => (string) $body['messages'][0]['id'], 'me' => true, 'text' => $text, 'ts' => time(), 'status' => 'sent'];
+$msg = ['id' => $r['id'], 'me' => true, 'text' => $text, 'ts' => time(), 'status' => 'sent'];
 wa_store(fn (array $d): array => wa_add_message($d, $to, null, $msg));
 out(200, ['ok' => true, 'thread_id' => $to, 'message' => $msg]);

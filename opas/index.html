@@ -191,6 +191,9 @@ label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
  <section class="view" id="v-inbox"><h1 data-t="n_inbox">Inbox</h1><p class="sub" data-t="inboxSub"></p><div class="list" id="inbox"></div></section>
  <section class="view" id="v-whatsapp"><h1>WhatsApp</h1><p class="sub" data-t="waSub"></p>
   <div class="wa"><div class="walist" id="waList"></div><div class="wapane" id="waPane"></div></div>
+  <div class="card f" style="margin-top:16px"><h2 data-t="autoTitle"></h2><p class="note" data-t="autoDesc" style="margin:0 0 6px"></p>
+   <div class="row" style="flex-wrap:nowrap"><span style="flex:1" data-t="autoLabel"></span><button type="button" class="tg" role="switch" id="autoTg" aria-checked="false" data-ta="autoLabel"></button></div>
+   <p class="note" id="autoNote" style="margin:6px 0 0"></p></div>
   <div class="card f" style="margin-top:16px"><h2 data-t="notifyTitle"></h2><p class="note" data-t="notifyDesc" style="margin:0 0 6px"></p>
    <div class="row" style="flex-wrap:nowrap"><span style="flex:1" data-t="notifyLabel"></span><button type="button" class="tg" role="switch" id="notifyTg" aria-checked="false" data-ta="notifyLabel"></button></div>
    <label for="ownerPhone" data-t="phone"></label><input id="ownerPhone" type="tel" placeholder="+358 40 000 0000" autocomplete="tel"></div>
@@ -234,7 +237,7 @@ en:{tagline:"Knows your business",n_chat:"Chat",n_inbox:"Inbox",n_whatsapp:"What
  wDaily:t=>`Daily ${t}`,wWeekly:(d,t)=>`Every ${d} ${t}`,wMonthly:t=>`1st of each month ${t}`,
  jobsNote:"Jobs run on their own at the set time while Opas is open in a tab. If it was closed, missed jobs run as soon as you open it.",
  waSub:"Customer chats from WhatsApp. Opas spots new leads here too and suggests replies.",notifyTitle:"Opas on your WhatsApp",notifyDesc:"Get alerts and job results as WhatsApp messages, so you don't have to open the app.",notifyLabel:"Send me alerts and summaries on WhatsApp",phone:"Your phone number",
- simNote:"Sample conversations. A real WhatsApp connection needs a WhatsApp Business account and a server.",suggest:"Suggest a reply",newLbl:"New",waLive:"Connected to your real WhatsApp Business number. New messages appear here within about 15 seconds.",waWindow:"This customer hasn't written in the last 24 hours, so WhatsApp only allows an approved template message. Wait for them to write, or call them.",waNew:n=>`New WhatsApp message from ${n}`,waFail:m=>"WhatsApp: "+m,typeMsg:"Type a message",pickChat:"Pick a conversation",chLbl:"Channel",chMail:"Email",msgLbl:"Message",
+ simNote:"Sample conversations. A real WhatsApp connection needs a WhatsApp Business account and a server.",suggest:"Suggest a reply",autoTitle:"Automatic replies",autoDesc:"Opas answers customers' WhatsApp messages straight away, even when this app is closed. It uses your prices, opening hours and free times, and leaves bookings and anything unclear for you to confirm. You can see every reply here.",autoLabel:"Let Opas reply to customers automatically",autoDemo:"Works once WhatsApp is connected on the server (wa.php).",aiTag:"Opas",waAuto:n=>`Opas replied automatically to ${n}`,newLbl:"New",waLive:"Connected to your real WhatsApp Business number. New messages appear here within about 15 seconds.",waWindow:"This customer hasn't written in the last 24 hours, so WhatsApp only allows an approved template message. Wait for them to write, or call them.",waNew:n=>`New WhatsApp message from ${n}`,waFail:m=>"WhatsApp: "+m,typeMsg:"Type a message",pickChat:"Pick a conversation",chLbl:"Channel",chMail:"Email",msgLbl:"Message",
  draftWa:(first,slot,owner)=>`Hi ${first}! Thanks for your message 😊 Yes, we can help. I could come and take a look ${slot} — would that work? The visit is free. – ${owner}`,
  l_wa:"Read WhatsApp messages",l_waSent:t=>`Sent a WhatsApp message to ${t}`,g_waSent:t=>`WhatsApp message to ${t}`,l_notify:"Sent a summary to your WhatsApp",g_notify:"Summary sent to your WhatsApp",
  nextRun:"Next run",lastRun:"Last run",autoRun:"Scheduled job",late:" · missed run, done now",toastDone:"Opas ran a scheduled job",open:"Open",
@@ -274,7 +277,7 @@ fi:{tagline:"Tuntee yrityksesi",n_chat:"Keskustelu",n_inbox:"Saapuneet",n_whatsa
  wDaily:t=>`Päivittäin ${t}`,wWeekly:(d,t)=>`Joka ${d} ${t}`,wMonthly:t=>`Kuun 1. päivä ${t}`,
  jobsNote:"Tehtävät suoritetaan itsestään sovittuun aikaan, kun Opas on auki välilehdellä. Jos se oli suljettuna, väliin jääneet tehtävät suoritetaan heti kun avaat sen.",
  waSub:"Asiakkaiden WhatsApp-keskustelut. Opas tunnistaa uudet liidit täältäkin ja ehdottaa vastauksia.",notifyTitle:"Opas WhatsAppissasi",notifyDesc:"Saat hälytykset ja tehtävien tulokset WhatsApp-viesteinä, joten sovellusta ei tarvitse avata.",notifyLabel:"Lähetä minulle hälytykset ja yhteenvedot WhatsAppiin",phone:"Puhelinnumerosi",
- simNote:"Esimerkkikeskusteluja. Oikea WhatsApp-yhteys vaatii WhatsApp Business -tilin ja palvelimen.",suggest:"Ehdota vastausta",newLbl:"Uusi",waLive:"Yhdistetty oikeaan WhatsApp Business -numeroosi. Uudet viestit näkyvät täällä noin 15 sekunnissa.",waWindow:"Asiakas ei ole kirjoittanut viimeisen 24 tunnin aikana, joten WhatsApp sallii vain hyväksytyn viestipohjan. Odota asiakkaan viestiä tai soita.",waNew:n=>`Uusi WhatsApp-viesti: ${n}`,waFail:m=>"WhatsApp: "+m,typeMsg:"Kirjoita viesti",pickChat:"Valitse keskustelu",chLbl:"Kanava",chMail:"Sähköposti",msgLbl:"Viesti",
+ simNote:"Esimerkkikeskusteluja. Oikea WhatsApp-yhteys vaatii WhatsApp Business -tilin ja palvelimen.",suggest:"Ehdota vastausta",autoTitle:"Automaattiset vastaukset",autoDesc:"Opas vastaa asiakkaiden WhatsApp-viesteihin heti, myös kun sovellus on kiinni. Se käyttää hintojasi, aukioloaikojasi ja vapaita aikoja, ja jättää varaukset ja epäselvät asiat sinun vahvistettaviksi. Näet jokaisen vastauksen täällä.",autoLabel:"Anna Oppaan vastata asiakkaille automaattisesti",autoDemo:"Toimii, kun WhatsApp on yhdistetty palvelimella (wa.php).",aiTag:"Opas",waAuto:n=>`Opas vastasi automaattisesti: ${n}`,newLbl:"Uusi",waLive:"Yhdistetty oikeaan WhatsApp Business -numeroosi. Uudet viestit näkyvät täällä noin 15 sekunnissa.",waWindow:"Asiakas ei ole kirjoittanut viimeisen 24 tunnin aikana, joten WhatsApp sallii vain hyväksytyn viestipohjan. Odota asiakkaan viestiä tai soita.",waNew:n=>`Uusi WhatsApp-viesti: ${n}`,waFail:m=>"WhatsApp: "+m,typeMsg:"Kirjoita viesti",pickChat:"Valitse keskustelu",chLbl:"Kanava",chMail:"Sähköposti",msgLbl:"Viesti",
  draftWa:(first,slot,owner)=>`Hei ${first}! Kiitos viestistä 😊 Kyllä, voimme auttaa. Pääsisin katsomaan kohdetta ${slot} — sopisiko se? Käynti on maksuton. – ${owner}`,
  l_wa:"Luin WhatsApp-viestit",l_waSent:t=>`Lähetin WhatsApp-viestin: ${t}`,g_waSent:t=>`WhatsApp-viesti: ${t}`,l_notify:"Lähetin yhteenvedon WhatsAppiisi",g_notify:"Yhteenveto lähetetty WhatsAppiisi",
  nextRun:"Seuraava ajo",lastRun:"Viimeksi ajettu",autoRun:"Ajastettu tehtävä",late:" · väliin jäänyt ajo, tehty nyt",toastDone:"Opas suoritti ajastetun tehtävän",open:"Avaa",
@@ -314,7 +317,7 @@ sv:{tagline:"Känner ditt företag",n_chat:"Chatt",n_inbox:"Inkorg",n_whatsapp:"
  wDaily:t=>`Dagligen ${t}`,wWeekly:(d,t)=>`Varje ${d} ${t}`,wMonthly:t=>`Den 1:a varje månad ${t}`,
  jobsNote:"Uppgifterna körs av sig själva vid angiven tid medan Opas är öppen i en flik. Om den var stängd körs missade uppgifter så fort du öppnar den.",
  waSub:"Kundchattar från WhatsApp. Opas hittar nya leads här också och föreslår svar.",notifyTitle:"Opas på din WhatsApp",notifyDesc:"Få larm och resultat från uppgifter som WhatsApp-meddelanden, utan att öppna appen.",notifyLabel:"Skicka larm och sammanfattningar till min WhatsApp",phone:"Ditt telefonnummer",
- simNote:"Exempelkonversationer. En riktig WhatsApp-koppling kräver ett WhatsApp Business-konto och en server.",suggest:"Föreslå svar",newLbl:"Ny",waLive:"Ansluten till ditt riktiga WhatsApp Business-nummer. Nya meddelanden syns här inom cirka 15 sekunder.",waWindow:"Kunden har inte skrivit under de senaste 24 timmarna, så WhatsApp tillåter bara en godkänd mall. Vänta på kundens meddelande eller ring.",waNew:n=>`Nytt WhatsApp-meddelande från ${n}`,waFail:m=>"WhatsApp: "+m,typeMsg:"Skriv ett meddelande",pickChat:"Välj en konversation",chLbl:"Kanal",chMail:"E-post",msgLbl:"Meddelande",
+ simNote:"Exempelkonversationer. En riktig WhatsApp-koppling kräver ett WhatsApp Business-konto och en server.",suggest:"Föreslå svar",autoTitle:"Automatiska svar",autoDesc:"Opas svarar direkt på kundernas WhatsApp-meddelanden, även när appen är stängd. Den använder dina priser, öppettider och lediga tider och lämnar bokningar och oklara frågor åt dig att bekräfta. Du ser varje svar här.",autoLabel:"Låt Opas svara kunderna automatiskt",autoDemo:"Fungerar när WhatsApp är anslutet på servern (wa.php).",aiTag:"Opas",waAuto:n=>`Opas svarade automatiskt till ${n}`,newLbl:"Ny",waLive:"Ansluten till ditt riktiga WhatsApp Business-nummer. Nya meddelanden syns här inom cirka 15 sekunder.",waWindow:"Kunden har inte skrivit under de senaste 24 timmarna, så WhatsApp tillåter bara en godkänd mall. Vänta på kundens meddelande eller ring.",waNew:n=>`Nytt WhatsApp-meddelande från ${n}`,waFail:m=>"WhatsApp: "+m,typeMsg:"Skriv ett meddelande",pickChat:"Välj en konversation",chLbl:"Kanal",chMail:"E-post",msgLbl:"Meddelande",
  draftWa:(first,slot,owner)=>`Hej ${first}! Tack för meddelandet 😊 Ja, vi kan hjälpa till. Jag kan komma och titta ${slot} — passar det? Besöket är kostnadsfritt. – ${owner}`,
  l_wa:"Läste WhatsApp-meddelanden",l_waSent:t=>`Skickade ett WhatsApp-meddelande till ${t}`,g_waSent:t=>`WhatsApp-meddelande till ${t}`,l_notify:"Skickade en sammanfattning till din WhatsApp",g_notify:"Sammanfattning skickad till din WhatsApp",
  nextRun:"Nästa körning",lastRun:"Senast körd",autoRun:"Schemalagd uppgift",late:" · missad körning, gjord nu",toastDone:"Opas körde en schemalagd uppgift",open:"Öppna",
@@ -567,17 +570,19 @@ async function waFetch(opts){
 }
 function waMerge(threads,first){
  const x=T(),old=Object.fromEntries(state.wa.map(w=>[w.id,w]));const fresh=[];
- state.wa=threads.map(t=>{const o=old[t.id],msgs=t.msgs.map(m=>({me:m.me?1:0,text:m.text,t:waTime(m.ts),st:m.status||"",err:m.error||""}));
-  const ins=msgs.filter(m=>!m.me).length,last=msgs[msgs.length-1];
-  const lead=o?(o.lead||(ins>(o.ins||0)&&!last?.me)):(!!last&&!last.me);
-  if(!first&&ins>(o?.ins||0)&&last&&!last.me)fresh.push(t.name||"+"+t.id);
-  return{id:t.id,ch:"wa",live:1,from:t.name||"+"+t.id,phone:"+"+t.id,value:o?.value||0,lead,replied:!!last?.me,win:t.window_open,ins,rd:todayIdx,rs:9,msgs}});
+ state.wa=threads.map(t=>{const o=old[t.id],msgs=t.msgs.map(m=>({me:m.me?1:0,ai:m.ai?1:0,text:m.text,t:waTime(m.ts),st:m.status||"",err:m.error||""}));
+  const ins=msgs.filter(m=>!m.me).length,ais=msgs.filter(m=>m.ai).length,last=msgs[msgs.length-1],ownerLast=!!(last&&last.me&&!last.ai);
+  const mine=!!state.notify.phone&&waNum(state.notify.phone)===t.id;
+  const lead=!mine&&(o?(o.lead||(ins>(o.ins||0)&&!ownerLast)):(ins>0&&!ownerLast));
+  if(!first&&ins>(o?.ins||0)&&!ownerLast)fresh.push(t.name||"+"+t.id);
+  if(!first&&ais>(o?.ais||0))addLog(x.waAuto(t.name||"+"+t.id));
+  return{id:t.id,ch:"wa",live:1,from:t.name||"+"+t.id,phone:"+"+t.id,value:o?.value||0,lead,replied:ownerLast,win:t.window_open,ins,ais,rd:todayIdx,rs:9,msgs}});
  for(const n of fresh){addLog(x.waNew(n));if(view()!=="whatsapp"){$("toastTx").textContent=x.waNew(n);$("toastGo").textContent=x.open;$("toastGo").href="#whatsapp";$("toast").hidden=false}if(document.hidden)document.title="(1) "+baseTitle}
 }
 let waBusy=false,waLoaded=false;
 async function waSync(){
  if(!WAL||waBusy)return;waBusy=true;
- try{const j=await waFetch({method:"GET"});waMerge(j.threads||[],!waLoaded);waLoaded=true;save();renderAll()}catch(e){}finally{waBusy=false}
+ try{const j=await waFetch({method:"GET"});const first=!waLoaded;waMerge(j.threads||[],first);waLoaded=true;if(first){state.autoReply=!!j.auto_reply;waProfile()}save();renderAll()}catch(e){}finally{waBusy=false}
 }
 async function waSend(to,text){
  const j=await waFetch({method:"POST",body:JSON.stringify({to,text})});
@@ -586,9 +591,16 @@ async function waSend(to,text){
  w.msgs.push({me:1,text,t:waTime(j.message.ts),st:"sent"});w.replied=true;addLog(T().g_waSent(w.from));
  return{sent:true,to:w.phone};
 }
+let wpT;function waProfileSoon(){clearTimeout(wpT);wpT=setTimeout(waProfile,1500)}
+// Business details for automatic replies when the app is closed
+async function waProfile(){
+ if(!WAL||!waLoaded)return;const b=state.biz;
+ try{const j=await waFetch({method:"POST",body:JSON.stringify({action:"profile",profile:{auto_reply:!!state.autoReply,name:tr(b.name),type:tr(b.type),owner:b.owner,hours:tr(b.hours),services:tr(b.services),notes:tr(b.notes),tone:L.en.tones[b.tone]??String(b.tone),free_slots:freeSlots(4).map(f=>f.label),owner_phone:state.notify.phone||""}})});
+  state.autoReply=!!j.auto_reply;save();renderWa()}catch(e){}
+}
 async function probeWa(){
  try{const r=await fetch("wa.php?status=1");if(!r.ok)return;const j=await r.json();
-  if(j&&j.configured){WAL=true;state.apps.wa=true;state.wa=state.wa.filter(w=>w.live);await waSync();setInterval(waSync,15000);
+  if(j&&j.configured){WAL=true;state.apps.wa=true;state.wa=state.wa.filter(w=>w.live);await waSync();setInterval(waSync,15000);setInterval(waProfile,600000);
    if(j.needs_code&&!localStorage.getItem(KEYK))askKey(false)}}catch(e){}
 }
 
@@ -746,15 +758,16 @@ function renderWa(){
  const x=T();if(!selWa||!state.wa.find(w=>w.id===selWa))selWa=state.wa[0]?.id;
  $("waList").innerHTML=state.wa.map(w=>{const l=w.msgs[w.msgs.length-1];return`<button type="button" data-wa="${esc(w.id)}" aria-current="${w.id===selWa}"><strong>${esc(w.from)}${w.lead&&!w.replied?`<i>${w.value?esc(money(w.value)):esc(x.newLbl)}</i>`:""}</strong><span>${l.me?"✓ ":""}${esc(tr(l.text))}</span></button>`}).join("");
  const w=state.wa.find(t=>t.id===selWa);
- $("waPane").innerHTML=w?`<div class="wahead"><strong>${esc(w.from)}</strong><small>${esc(w.phone)}</small></div><div class="wamsgs" id="waMsgs">${w.msgs.map(m=>`<div class="wb ${m.me?"me":""}">${esc(tr(m.text))}<time>${esc(m.t)}${m.me?(m.st==="read"?" ✓✓":m.st==="failed"?" ⚠ "+esc(m.err):m.st==="sent"?" ✓":" ✓✓"):""}</time></div>`).join("")}</div>
+ $("waPane").innerHTML=w?`<div class="wahead"><strong>${esc(w.from)}</strong><small>${esc(w.phone)}</small></div><div class="wamsgs" id="waMsgs">${w.msgs.map(m=>`<div class="wb ${m.me?"me":""}">${esc(tr(m.text))}<time>${esc(m.t)}${m.ai?" · "+esc(x.aiTag):""}${m.me?(m.st==="read"?" ✓✓":m.st==="failed"?" ⚠ "+esc(m.err):m.st==="sent"?" ✓":" ✓✓"):""}</time></div>`).join("")}</div>
  <form class="wacomp" id="waForm"><div class="waerr" id="waErr" role="alert">${w.live&&w.win===false?esc(x.waWindow):""}</div><textarea id="waText" aria-label="${x.typeMsg}" placeholder="${x.typeMsg}"></textarea><div class="row"><button type="button" class="btn ghost" id="waSuggest">${x.suggest}</button><button class="btn acc">${x.send}</button></div></form>`:`<p class="note" style="padding:16px">${x.pickChat}</p>`;
  const mm=$("waMsgs");if(mm)mm.scrollTop=mm.scrollHeight;
  if(WAL)document.querySelector('#v-whatsapp [data-t="simNote"]').textContent=x.waLive;
- $("notifyTg").setAttribute("aria-checked",!!state.notify.on);if(document.activeElement!==$("ownerPhone"))$("ownerPhone").value=state.notify.phone||"";
+ $("notifyTg").setAttribute("aria-checked",!!state.notify.on);$("autoTg").setAttribute("aria-checked",!!state.autoReply);$("autoNote").textContent=WAL?"":x.autoDemo;if(document.activeElement!==$("ownerPhone"))$("ownerPhone").value=state.notify.phone||"";
 }
 $("v-whatsapp").addEventListener("click",async e=>{
  const b=e.target.closest("[data-wa]");if(b){selWa=b.dataset.wa;renderWa();return}
  if(e.target.id==="notifyTg"){state.notify.on=!state.notify.on;save();renderWa();return}
+ if(e.target.id==="autoTg"){state.autoReply=!state.autoReply;save();renderWa();waProfile();return}
  if(e.target.id==="waSuggest"){const w=state.wa.find(t=>t.id===selWa),ta=$("waText");
   ta.value=draftFor(w);
   if(S){const btn=e.target;btn.disabled=true;try{const r=await S(context()+"\n\nWrite one short, friendly WhatsApp reply (no greeting line breaks, max 3 sentences) to this customer, in the customer's language. Offer a free visit at one of these times if relevant: "+freeSlots(2).map(f=>f.label).join(", ")+". Sign with the owner's first name. Reply with the message text only.\n\nConversation:\n"+w.msgs.map(m=>(m.me?"Owner: ":w.from+": ")+tr(m.text)).join("\n"),{cache:false});if(r.text)ta.value=r.text.trim()}catch(err){}btn.disabled=false}
@@ -763,7 +776,7 @@ $("v-whatsapp").addEventListener("click",async e=>{
 $("v-whatsapp").addEventListener("submit",async e=>{e.preventDefault();const t=$("waText").value.trim();if(!t)return;
  const btn=e.target.querySelector(".btn.acc");btn.disabled=true;
  try{await runTool("send_whatsapp",{thread_id:selWa,message:t},{steps:[]})}catch(err){btn.disabled=false;$("waText").value=t;$("waErr").textContent=err.message}});
-$("ownerPhone").addEventListener("input",e=>{state.notify.phone=e.target.value;save()});
+$("ownerPhone").addEventListener("input",e=>{state.notify.phone=e.target.value;save();waProfileSoon()});
 function renderAll(){applyLang();renderNav();renderWa();renderSide();renderInbox();renderInv();renderCal();renderJobs();renderApps();renderBiz();renderMsgs()}
 function view(){const h=location.hash.slice(1);return VIEWS.includes(h)?h:"chat"}
 function show(){const v=view();for(const k of VIEWS)$("v-"+k).classList.toggle("on",k===v);renderNav();if(v==="chat")renderMsgs(true)}
@@ -796,7 +809,7 @@ document.addEventListener("click",e=>{
 $("jobForm").addEventListener("submit",e=>{e.preventDefault();newJob($("jobText").value,{freq:$("jobFreq").value,dow:+$("jobDay").value,time:$("jobTime").value||"08:00"});$("jobText").value="";save();renderAll()});
 $("jobFreq").addEventListener("change",()=>{$("jobDayBox").hidden=$("jobFreq").value!=="weekly"});
 $("toastGo").addEventListener("click",()=>{$("toast").hidden=true});
-$("bizForm").addEventListener("input",e=>{const k=e.target.id.slice(2);if(k in state.biz){state.biz[k]=k==="tone"?+e.target.value:e.target.value;save();renderNav();$("saved").textContent=T().saved}});
+$("bizForm").addEventListener("input",e=>{const k=e.target.id.slice(2);if(k in state.biz){state.biz[k]=k==="tone"?+e.target.value:e.target.value;save();renderNav();$("saved").textContent=T().saved;waProfileSoon()}});
 $("resetAll").addEventListener("click",()=>{state=seed(state.lang);proactive();save();renderAll()});
 addEventListener("hashchange",show);
 let rz;addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(renderCal,150)});

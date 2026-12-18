@@ -19,6 +19,11 @@ return [
     // Claude-pyyntöjä tunnissa yhdestä IP-osoitteesta
     'max_requests_per_hour' => 150,
 
+    // WhatsAppin automaattivastaukset (kytketään päälle sovelluksesta)
+    'auto_reply_effort' => 'low',   // ajattelun taso vastauksille: low riittää ja on nopein
+    'auto_reply_delay' => 6,        // sekuntia odotusta, jos asiakas lähettää monta viestiä peräkkäin
+    'auto_reply_per_day' => 100,    // enintään näin monta automaattivastausta vuorokaudessa
+
     // WhatsApp Business (Meta for Developers → oma sovellus → WhatsApp → API Setup)
     'whatsapp' => [
         // Pysyvä System User -avain (Business-asetukset → Järjestelmäkäyttäjät)
