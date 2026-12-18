@@ -3,45 +3,45 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sanad — business assistant</title>
-<meta name="claude:search" content="Sanad is an AI business assistant app in English, Finnish and Swedish that knows a small business's profile, inbox, invoices and calendar. The owner chats with it to reply to leads, chase unpaid invoices, move meetings and set recurring jobs, and it flags unanswered inquiries with a drafted reply. Aluminium grey, black and orange interface with chat, inbox, invoices, calendar, scheduled jobs and connected apps views.">
+<title>Zemo-Services · Sanad</title>
+<meta name="claude:search" content="Sanad is an AI assistant app for Zemo-Services, a Finnish snow clearing, yard work, gutter and home cleaning company, in Finnish, Swedish and English. The owner chats with it to answer leads from email and WhatsApp, chase unpaid invoices, plan the week and set scheduled jobs. Navy and teal interface with chat, inbox, WhatsApp, invoices, calendar, jobs and connected apps views.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--card:light-dark(#fff,#1d1f22);--ink:light-dark(#111214,#eceef0);--mute:light-dark(#5b5f66,#9aa0a8);--line:light-dark(#d6d8dc,#2d3035);--acc:#ff4f00;--soft:light-dark(#ffe6da,#3b1f12);--ok:light-dark(#11804a,#4fd18b)}
+:root{color-scheme:light dark;--bg:light-dark(#f1f5f9,#091C24);--card:light-dark(#fff,#0F2A35);--ink:light-dark(#0F2A35,#e2e8f0);--mute:light-dark(#64748b,#94a3b8);--line:light-dark(#e2e8f0,#1d4152);--acc:#1CC7B1;--acct:light-dark(#0a7c6e,#1CC7B1);--navy:#0F2A35;--soft:light-dark(#e8faf7,#0f3b3d);--ok:light-dark(#0a7c6e,#4fd1c0);--warn:light-dark(#b45309,#fbbf24);--warnbg:light-dark(#fef3c7,#3a2a0a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100dvh}
-aside{background:#111214;color:#eceef0;padding:20px 14px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100dvh}
-.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:22px;padding:4px 8px 18px}
-.brand small{display:block;font-size:12px;font-weight:400;color:#9aa0a8;line-height:1.2}
-nav a{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;color:#c9ccd1;text-decoration:none;min-height:44px}
-nav a:hover{background:#1f2124}
-nav a.on{background:#24262a;color:#fff}
+aside{background:#091C24;color:#eceef0;padding:20px 14px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100dvh}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:19px;padding:4px 4px 18px;white-space:nowrap;letter-spacing:-.01em}
+.brand small{display:block;font-size:12px;font-weight:400;color:#94a3b8;line-height:1.2}
+nav a{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;color:#cbd5e1;text-decoration:none;min-height:44px}
+nav a:hover{background:#12303c}
+nav a.on{background:#0F2A35;color:#fff}
 nav a.on svg{stroke:var(--acc)}
-nav a b{margin-inline-start:auto;background:var(--acc);color:#fff;font-size:12px;border-radius:20px;padding:0 8px;font-weight:600}
+nav a b{margin-inline-start:auto;background:var(--acc);color:var(--navy);font-size:12px;border-radius:20px;padding:0 8px;font-weight:600}
 svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
-.foot{margin-top:auto;font-size:13px;color:#9aa0a8;padding:10px 4px;border-top:1px solid #2a2c30;display:flex;flex-direction:column;gap:10px}
+.foot{margin-top:auto;font-size:13px;color:#94a3b8;padding:10px 4px;border-top:1px solid #1d4152;display:flex;flex-direction:column;gap:10px}
 .foot strong{color:#eceef0;display:block;font-weight:600}
 .langs{display:flex;gap:4px}
-.langs button{flex:1;border:1px solid #2d3035;background:transparent;color:#c9ccd1;border-radius:8px;min-height:36px;font-size:13px}
-.langs button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.langs button{flex:1;border:1px solid #1d4152;background:transparent;color:#cbd5e1;border-radius:8px;min-height:36px;font-size:13px}
+.langs button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--navy)}
 .mlang{display:none}
 main{padding:24px clamp(16px,3vw,36px) 40px;max-width:1240px;width:100%}
 h1{font-size:clamp(28px,4vw,40px);line-height:1.1;margin:0 0 6px;font-weight:600}
 h2{font-size:18px;margin:0 0 12px;font-weight:600}
 .sub{color:var(--mute);margin:0 0 22px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
-.btn{border:0;background:var(--ink);color:var(--bg);border-radius:10px;padding:10px 16px;min-height:44px;font-weight:600}
-.btn.acc{background:var(--acc);color:#fff}
+.btn{border-radius:.75rem;border:0;background:var(--ink);color:var(--bg);border-radius:10px;padding:10px 16px;min-height:44px;font-weight:600}
+.btn.acc{background:var(--acc);color:var(--navy)}
 .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .pill{display:inline-block;font-size:13px;border-radius:20px;padding:1px 10px;background:var(--bg);color:var(--mute)}
-.pill.bad{background:var(--soft);color:var(--acc)}
+.pill.bad{background:var(--warnbg);color:var(--warn)}
 .pill.good{color:var(--ok)}
 .view{display:none}.view.on{display:block}
 
@@ -55,8 +55,8 @@ h2{font-size:18px;margin:0 0 12px;font-weight:600}
 .m.u{align-self:flex-end;background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:18px 18px 4px 18px}
 .m.b{align-self:flex-start}
 .m.a{align-self:center;text-align:center;background:var(--soft);color:var(--ink);padding:8px 14px;border-radius:14px;font-size:14px}
-.m.a b{color:var(--acc);display:block;font-size:13px}
-.toast{position:fixed;bottom:20px;inset-inline-end:20px;z-index:9;background:#111214;color:#fff;border-radius:14px;padding:12px 16px;display:flex;gap:12px;align-items:center;max-width:calc(100vw - 40px);box-shadow:0 8px 30px #0004}
+.m.a b{color:var(--acct);display:block;font-size:13px}
+.toast{position:fixed;bottom:20px;inset-inline-end:20px;z-index:9;background:var(--navy);color:#fff;border-radius:14px;padding:12px 16px;display:flex;gap:12px;align-items:center;max-width:calc(100vw - 40px);box-shadow:0 8px 30px #0004}
 .toast[hidden]{display:none}
 .toast a{color:var(--acc);font-weight:600}
 @media(max-width:820px){.toast{bottom:84px}}
@@ -65,7 +65,7 @@ h2{font-size:18px;margin:0 0 12px;font-weight:600}
 .steps{list-style:none;margin:0 0 6px;padding:0;font-size:14px;color:var(--mute)}
 .steps li{display:flex;gap:6px;align-items:center}
 .steps li::before{content:"";width:14px;height:14px;border-radius:50%;border:2px solid var(--ok);flex:none;background:radial-gradient(var(--ok) 35%,transparent 40%)}
-.steps li.err::before{border-color:var(--acc);background:radial-gradient(var(--acc) 35%,transparent 40%)}
+.steps li.err::before{border-color:var(--warn);background:radial-gradient(var(--warn) 35%,transparent 40%)}
 .lead{border:1px solid var(--line);border-radius:16px;padding:14px;background:var(--card);margin-top:8px;white-space:normal}
 .lead dl{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:0 0 8px;font-size:14px;background:var(--bg);border-radius:12px;padding:10px 12px}
 .lead dt{color:var(--mute)}.lead dd{margin:0;font-weight:600}
@@ -81,12 +81,12 @@ h2{font-size:18px;margin:0 0 12px;font-weight:600}
 .chips button:hover{border-color:var(--acc)}
 form.comp{display:flex;gap:8px;padding:12px 14px;border-top:1px solid var(--line)}
 form.comp input{flex:1;border:1px solid var(--line);border-radius:24px;padding:10px 16px;background:var(--bg);font-size:16px;min-height:46px}
-form.comp button{width:46px;height:46px;border-radius:50%;border:0;background:var(--acc);color:#fff;display:grid;place-items:center}
+form.comp button{width:46px;height:46px;border-radius:50%;border:0;background:var(--acc);color:var(--navy);display:grid;place-items:center}
 .side{display:flex;flex-direction:column;gap:14px}
 .stat{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
 .stat:last-child{border:0}
 .stat b{font-size:22px;font-weight:600;white-space:nowrap}
-.stat b.acc{color:var(--acc)}
+.stat b.acc{color:var(--acct)}
 .log{list-style:none;margin:0;padding:0;font-size:14px}
 .log li{padding:8px 0;border-bottom:1px solid var(--line)}
 .log li:last-child{border:0}
@@ -101,7 +101,7 @@ form.comp button{width:46px;height:46px;border-radius:50%;border:0;background:va
 
 .cal{display:grid;grid-template-columns:52px repeat(5,minmax(0,1fr));background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
 .cal .hd{padding:10px 4px;text-align:center;font-weight:600;border-bottom:1px solid var(--line);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.cal .hd.today span{background:var(--acc);color:#fff;border-radius:8px;padding:0 8px}
+.cal .hd.today span{background:var(--acc);color:var(--navy);border-radius:8px;padding:0 8px}
 .cal .col{position:relative;border-inline-start:1px solid var(--line);background:repeating-linear-gradient(var(--card) 0 47px,var(--line) 47px 48px)}
 .cal .hrs{font-size:12px;color:var(--mute)}
 .cal .hrs div{height:48px;padding:2px 6px}
@@ -112,10 +112,10 @@ form.comp button{width:46px;height:46px;border-radius:50%;border:0;background:va
 
 .hub{position:relative;aspect-ratio:1;max-width:460px;margin:0 auto 24px;border-radius:50%;background:radial-gradient(circle,var(--card) 0 58%,transparent 58.5%)}
 .hub svg.lines{position:absolute;inset:0;width:100%;height:100%}
-.hub .core{position:absolute;inset:38%;border-radius:50%;background:#111214;display:grid;place-items:center;box-shadow:0 0 0 10px var(--soft)}
+.hub .core{position:absolute;inset:38%;border-radius:50%;background:var(--navy);display:grid;place-items:center;box-shadow:0 0 0 10px var(--soft)}
 .node{position:absolute;width:100px;transform:translate(-50%,-50%);text-align:center;font-size:13px;line-height:1.25;border:0;background:none;padding:0}
 .node span{display:grid;place-items:center;width:56px;height:56px;margin:0 auto 4px;border-radius:16px;background:var(--card);border:2px solid var(--line);color:var(--mute)}
-.node.on span{border-color:var(--acc);color:var(--acc)}
+.node.on span{border-color:var(--acc);color:var(--acct)}
 .applist{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
 .tg{position:relative;width:50px;height:30px;border-radius:20px;background:var(--line);border:0;flex:none}
 .tg::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s}
@@ -131,7 +131,7 @@ label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
 .walist button[aria-current=true]{background:var(--bg)}
 .walist strong{display:flex;justify-content:space-between;gap:8px;font-weight:600}
 .walist span{display:block;color:var(--mute);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.walist i{font-style:normal;background:var(--acc);color:#fff;border-radius:20px;font-size:12px;padding:0 7px;font-weight:600}
+.walist i{font-style:normal;background:var(--acc);color:var(--navy);border-radius:20px;font-size:12px;padding:0 7px;font-weight:600}
 .wapane{display:flex;flex-direction:column;background:light-dark(#efeae2,#17191c)}
 .wahead{padding:12px 16px;border-bottom:1px solid var(--line);background:var(--card)}
 .wahead small{display:block;color:var(--mute)}
@@ -165,7 +165,7 @@ label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
 <body>
 <div class="app">
 <aside>
- <div class="brand"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3c9.4 0 17 7.6 17 17s-7.6 17-17 17S3 29.4 3 20c0-5 2-8.6 5.4-11C11.6 6.6 14 3 20 3z" fill="#ff4f00"/><circle cx="15" cy="20" r="2.4" fill="#111"/><circle cx="25" cy="20" r="2.4" fill="#111"/></svg><div>Sanad<small data-t="tagline">Knows your business</small></div></div>
+ <div class="brand"><svg width="36" height="36" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="22" fill="#0F2A35" stroke="#1d4152" stroke-width="3"/><rect x="20" y="20" width="60" height="15" rx="2.5" fill="#fff"/><polygon points="61.7,35 80,35 38.3,65 20,65" fill="#1CC7B1"/><rect x="20" y="65" width="60" height="15" rx="2.5" fill="#fff"/></svg><div>Zemo-Services<small>Sanad · <span data-t="tagline">Knows your business</span></small></div></div>
  <nav id="nav"></nav>
  <div class="foot"><div><strong id="bizName"></strong><span id="bizType"></span></div><div class="langs" data-langs></div></div>
 </aside>
@@ -174,7 +174,7 @@ label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
  <section class="view" id="v-chat">
   <div class="chatwrap">
    <div class="chat">
-    <div class="chead"><svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3c9.4 0 17 7.6 17 17s-7.6 17-17 17S3 29.4 3 20c0-5 2-8.6 5.4-11C11.6 6.6 14 3 20 3z" fill="#ff4f00"/><circle cx="15" cy="20" r="2.4" fill="#111"/><circle cx="25" cy="20" r="2.4" fill="#111"/></svg><div><strong>Sanad</strong><span id="connLine"></span></div><button class="btn ghost" id="clearChat" style="margin-inline-start:auto;font-size:14px" data-t="newChat">New chat</button></div>
+    <div class="chead"><svg width="38" height="38" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="22" fill="#0F2A35" stroke="#1d4152" stroke-width="3"/><rect x="20" y="20" width="60" height="15" rx="2.5" fill="#fff"/><polygon points="61.7,35 80,35 38.3,65 20,65" fill="#1CC7B1"/><rect x="20" y="65" width="60" height="15" rx="2.5" fill="#fff"/></svg><div><strong>Sanad</strong><span id="connLine"></span></div><button class="btn ghost" id="clearChat" style="margin-inline-start:auto;font-size:14px" data-t="newChat">New chat</button></div>
     <div class="msgs" id="msgs" aria-live="polite"></div>
     <div class="chips" id="chips"></div>
     <form class="comp" id="comp"><input id="q" autocomplete="off" data-tp="ph"><button data-ta="send"><svg class="i" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></form>
@@ -246,7 +246,7 @@ en:{tagline:"Knows your business",n_chat:"Chat",n_inbox:"Inbox",n_whatsapp:"What
  active:"Active",paused:"Paused",runNow:"Run now",del:"Delete",noJobs:"No jobs yet.",toggleJob:"Turn job on or off",
  greet:o=>`Good morning ${o} 👋`,alert:v=>`Quick heads-up — you have a potential ${v} inquiry that hasn't been replied to yet. I drafted a reply with times you're free this week. Want me to send it?`,
  sentMsg:n=>`Done ✅ Reply sent to ${n}.`,hold:s=>` I'll put it in your calendar as soon as they confirm (${s}).`,draftTitle:n=>`Draft reply to ${n}:`,
- draft:(first,subj,slots,owner,biz)=>`Hi ${first},\n\nThanks for getting in touch with ${biz}. We'd love to help with "${subj}".\nWe always start with a free 45-minute on-site assessment — I could come by ${slots.join(" or ")}. Which suits you better?\n\nBest regards,\n${owner}\n${biz}`,
+ draft:(first,subj,slots,owner,biz)=>`Hi ${first},\n\nThanks for getting in touch with ${biz}. We'd love to help with "${subj}".\nIf needed we do a free assessment visit — I could come by ${slots.join(" or ")}. Which suits you better? You'll get a fixed-price quote after the visit.\n\nBest regards,\n${owner}\n${biz}`,
  or:" or ",
  l_inbox:"Read the inbox",l_sent:t=>`Sent an email to ${t}`,l_inv:"Checked invoices",l_rem:id=>`Sent a reminder for invoice #${id}`,l_paid:id=>`Marked invoice #${id} as paid`,
  l_cal:n=>`Checked this week's calendar: ${n} appointments`,l_add:t=>`Added "${t}" to the calendar`,l_move:s=>`Moved an appointment to ${s}`,l_team:"Posted to the team chat",l_job:"Created a scheduled job",
@@ -286,7 +286,7 @@ fi:{tagline:"Tuntee yrityksesi",n_chat:"Keskustelu",n_inbox:"Saapuneet",n_whatsa
  active:"Käytössä",paused:"Keskeytetty",runNow:"Suorita nyt",del:"Poista",noJobs:"Ei vielä tehtäviä.",toggleJob:"Ota tehtävä käyttöön tai pois",
  greet:o=>`Huomenta ${o} 👋`,alert:v=>`Pikahuomio — sinulla on mahdollinen ${v} arvoinen tarjouspyyntö, johon ei ole vielä vastattu. Luonnostelin vastauksen, jossa on vapaat aikasi tällä viikolla. Lähetänkö sen?`,
  sentMsg:n=>`Valmis ✅ Vastaus lähetetty: ${n}.`,hold:s=>` Lisään tapaamisen kalenteriisi heti, kun asiakas vahvistaa (${s}).`,draftTitle:n=>`Vastausluonnos: ${n}`,
- draft:(first,subj,slots,owner,biz)=>`Hei ${first},\n\nKiitos yhteydenotostasi! ${biz} auttaa mielellään asiassa "${subj}".\nAloitamme aina maksuttomalla 45 minuutin arviointikäynnillä kohteessa — pääsisin paikalle ${slots.join(" tai ")}. Kumpi sopii sinulle paremmin?\n\nYstävällisin terveisin,\n${owner}\n${biz}`,
+ draft:(first,subj,slots,owner,biz)=>`Hei ${first},\n\nKiitos yhteydenotostasi! ${biz} auttaa mielellään asiassa "${subj}".\nTeemme tarvittaessa maksuttoman arviokäynnin — pääsisin paikalle ${slots.join(" tai ")}. Kumpi sopii sinulle paremmin? Käynnin jälkeen saat kiinteähintaisen tarjouksen.\n\nYstävällisin terveisin,\n${owner}\n${biz}`,
  or:" tai ",
  l_inbox:"Luin saapuneet viestit",l_sent:t=>`Lähetin sähköpostin: ${t}`,l_inv:"Tarkistin laskut",l_rem:id=>`Lähetin muistutuksen laskusta #${id}`,l_paid:id=>`Merkitsin laskun #${id} maksetuksi`,
  l_cal:n=>`Tarkistin viikon kalenterin: ${n} tapaamista`,l_add:t=>`Lisäsin kalenteriin: ${t}`,l_move:s=>`Siirsin tapaamisen: ${s}`,l_team:"Lähetin viestin tiimin chattiin",l_job:"Loin ajastetun tehtävän",
@@ -326,7 +326,7 @@ sv:{tagline:"Känner ditt företag",n_chat:"Chatt",n_inbox:"Inkorg",n_whatsapp:"
  active:"Aktiv",paused:"Pausad",runNow:"Kör nu",del:"Ta bort",noJobs:"Inga uppgifter ännu.",toggleJob:"Slå på eller av uppgiften",
  greet:o=>`God morgon ${o} 👋`,alert:v=>`Snabb påminnelse — du har en möjlig förfrågan värd ${v} som ingen har svarat på ännu. Jag har skrivit ett svar med tider då du är ledig den här veckan. Ska jag skicka det?`,
  sentMsg:n=>`Klart ✅ Svar skickat till ${n}.`,hold:s=>` Jag lägger in det i din kalender så fort kunden bekräftar (${s}).`,draftTitle:n=>`Svarsutkast till ${n}:`,
- draft:(first,subj,slots,owner,biz)=>`Hej ${first},\n\nTack för att du hörde av dig till ${biz}. Vi hjälper gärna till med "${subj}".\nVi börjar alltid med ett kostnadsfritt bedömningsbesök på 45 minuter — jag kan komma ${slots.join(" eller ")}. Vilken tid passar dig bäst?\n\nVänliga hälsningar,\n${owner}\n${biz}`,
+ draft:(first,subj,slots,owner,biz)=>`Hej ${first},\n\nTack för att du hörde av dig till ${biz}. Vi hjälper gärna till med "${subj}".\nVid behov gör vi ett kostnadsfritt bedömningsbesök — jag kan komma ${slots.join(" eller ")}. Vilken tid passar dig bäst? Efter besöket får du en offert med fast pris.\n\nVänliga hälsningar,\n${owner}\n${biz}`,
  or:" eller ",
  l_inbox:"Läste inkorgen",l_sent:t=>`Skickade ett mejl till ${t}`,l_inv:"Kollade fakturorna",l_rem:id=>`Skickade en påminnelse om faktura #${id}`,l_paid:id=>`Markerade faktura #${id} som betald`,
  l_cal:n=>`Kollade veckans kalender: ${n} möten`,l_add:t=>`Lade till "${t}" i kalendern`,l_move:s=>`Flyttade ett möte till ${s}`,l_team:"Skrev i teamchatten",l_job:"Skapade en schemalagd uppgift",
@@ -361,38 +361,41 @@ const money=n=>Number(n).toLocaleString({en:"en-IE",fi:"fi-FI",sv:"sv-FI"}[state
 let todayIdx=new Date().getDay()-1;if(todayIdx<0||todayIdx>4)todayIdx=0;
 
 function seed(lang){return{lang,
- biz:{name:"Saunapaja Kivinen Oy",owner:"Zaeem",type:{en:"Sauna building and bathroom renovation",fi:"Saunojen rakentaminen ja kylpyhuoneremontit",sv:"Bastubygge och badrumsrenoveringar"},
-  hours:{en:"Mon–Fri, 7–16",fi:"ma–pe klo 7–16",sv:"mån–fre kl. 7–16"},tone:0,
-  services:{en:"Free on-site assessment (45 min)\nSauna renovation: from €6,500\nNew sauna, detached house: from €11,000\nBathroom and sauna package: from €18,000\nStove replacement incl. installation: from €1,400",fi:"Maksuton arviointikäynti kohteessa (45 min)\nSaunaremontti: alk. 6 500 €\nUusi sauna omakotitaloon: alk. 11 000 €\nKylpyhuone- ja saunapaketti: alk. 18 000 €\nKiukaan vaihto asennettuna: alk. 1 400 €",sv:"Kostnadsfritt bedömningsbesök på plats (45 min)\nBastorenovering: från 6 500 €\nNy bastu i egnahemshus: från 11 000 €\nBadrums- och bastupaket: från 18 000 €\nByte av bastuugn inkl. installation: från 1 400 €"},
-  notes:{en:"Household tax credit (kotitalousvähennys) applies to the labour share — mention it in quotes. 20% deposit when the contract is signed. We work in the Tampere region. Electrical work is done by our partner Sähkö-Lahtinen. Answer in the client's language.",fi:"Työn osuudesta saa kotitalousvähennyksen — mainitse se tarjouksissa. Ennakkomaksu 20 % sopimuksen allekirjoituksen yhteydessä. Toimimme Tampereen seudulla. Sähkötyöt tekee kumppanimme Sähkö-Lahtinen. Vastaa asiakkaan kielellä.",sv:"Hushållsavdrag gäller för arbetsandelen — nämn det i offerter. 20 % i förskott när avtalet skrivs under. Vi arbetar i Tammerforsregionen. Elarbeten görs av vår partner Sähkö-Lahtinen. Svara på kundens språk."}},
+ biz:{name:"Zemo-Services",owner:"Zaeem",type:{en:"Snow clearing, yard work, gutter and roof care, and home cleaning",fi:"Lumityöt, pihatyöt, rännien ja katon huolto sekä kotisiivous",sv:"Snöröjning, gårdsarbete, takränne- och takvård samt hemstädning"},
+  hours:{en:"Mon–Fri 8–17, snow work as the weather requires",fi:"ma–pe klo 8–17, lumityöt sään mukaan",sv:"mån–fre kl. 8–17, snöarbete enligt väder"},tone:0,
+  services:{en:"Snow clearing by hand, roof snow removal, sanding and salting: winter season from €50/month, sanding +€35\nYard work (lawn, hedges, spring and autumn clean-up): from €64\nGutter cleaning + roof cleaning: €249 incl. 40 m of gutters, extra €5/m\nHome cleaning: weekly €43/h, every other week €45/h, monthly €47/h, one-off €49/h\nMove-out cleaning and window washing: quote\nPrices incl. VAT 25.5%",fi:"Lumityöt käsin, kattojen lumenpudotus, hiekoitus ja suolaus: talvikausi alk. 50 €/kk, hiekoitus +35 €\nPihatyöt (nurmikko, pensasaidat, kevät- ja syyssiivous): alk. 64 €\nRännien puhdistus + katon puhdistus: 249 € sis. 40 m rännejä, lisämetrit 5 €/m\nKotisiivous: joka viikko 43 €/h, joka toinen viikko 45 €/h, kerran kuussa 47 €/h, kertasiivous 49 €/h\nMuuttosiivous ja ikkunanpesu: tarjouksen mukaan\nHinnat sis. ALV 25,5 %",sv:"Snöröjning för hand, snö från tak, sandning och saltning: vintersäsong från 50 €/mån, sandning +35 €\nGårdsarbete (gräsmatta, häckar, vår- och höststädning): från 64 €\nRengöring av takrännor + tak: 249 € inkl. 40 m rännor, extra 5 €/m\nHemstädning: varje vecka 43 €/h, varannan vecka 45 €/h, en gång i månaden 47 €/h, engångsstädning 49 €/h\nFlyttstädning och fönstertvätt: enligt offert\nPriserna inkl. moms 25,5 %"},
+  notes:{en:"Service area: Uusimaa and the capital region (Porvoo, Sipoo, Askola, Pornainen, Loviisa, Myrskylä, Pukkila, Mäntsälä, Kerava, Järvenpää, Tuusula, Vantaa, Helsinki, Espoo). Household tax credit 40% of the labour share (deductible €150/year) — mention it in quotes. Free assessment visit when needed. Phone 044 965 4417, info@zemo-services.fi. Answer in the customer's language (Finnish or Swedish).",fi:"Palvelualue: Uusimaa ja pääkaupunkiseutu (Porvoo, Sipoo, Askola, Pornainen, Loviisa, Myrskylä, Pukkila, Mäntsälä, Kerava, Järvenpää, Tuusula, Vantaa, Helsinki, Espoo). Kotitalousvähennys 40 % työn osuudesta (omavastuu 150 €/v) — mainitse se tarjouksissa. Maksuton arviokäynti tarvittaessa. Puhelin 044 965 4417, info@zemo-services.fi. Vastaa asiakkaan kielellä (suomi tai ruotsi).",sv:"Serviceområde: Nyland och huvudstadsregionen (Borgå, Sibbo, Askola, Borgnäs, Lovisa, Mörskom, Pukkila, Mäntsälä, Kervo, Träskända, Tusby, Vanda, Helsingfors, Esbo). Hushållsavdrag 40 % av arbetsandelen (självrisk 150 €/år) — nämn det i offerter. Kostnadsfritt bedömningsbesök vid behov. Telefon 044 965 4417, info@zemo-services.fi. Svara på kundens språk (finska eller svenska)."}},
  apps:{mail:true,wa:true,cal:true,inv:true,team:false,sheets:false,social:false,docs:false},
  notify:{on:false,phone:""},
  wa:WASEED(),
  emails:[
-  {id:"e1",from:"Anni Heikkinen",subject:{en:"New sauna for our house in Kangasala",fi:"Uusi sauna omakotitaloomme Kangasalle",sv:"Ny bastu till vårt hus i Kangasala"},body:{en:"Hello! We're renovating our 1980s house in Kangasala and want a completely new sauna and washroom. When could you come and take a look?",fi:"Hei! Remontoimme 80-luvun omakotitaloamme Kangasalla ja haluaisimme kokonaan uuden saunan ja pesuhuoneen. Milloin pääsisitte katsomaan kohdetta?",sv:"Hej! Vi renoverar vårt hus från 80-talet i Kangasala och vill ha en helt ny bastu och tvättrum. När kan ni komma och titta?"},rd:1,rs:7.6,value:18500,lead:true,replied:false},
-  {id:"e2",from:"Taloyhtiö As Oy Hervannan Helmi",subject:{en:"Quote: shared sauna renovation",fi:"Tarjouspyyntö: taloyhtiön saunan remontti",sv:"Offertförfrågan: renovering av föreningsbastun"},body:{en:"Our housing company's shared sauna needs new panelling, benches and a stove. Could you send a quote and propose a time for an inspection?",fi:"Taloyhtiömme yhteissauna tarvitsee uudet paneelit, lauteet ja kiukaan. Voisitteko lähettää tarjouksen ja ehdottaa aikaa katselmukselle?",sv:"Vår bostadsförenings gemensamma bastu behöver ny panel, lavar och ugn. Kan ni skicka en offert och föreslå en tid för besiktning?"},rd:0,rs:14.3,value:9800,lead:true,replied:false},
-  {id:"e3",from:"Puutavara Nieminen",subject:{en:"Aspen panels ready for pickup",fi:"Haapapaneelit noudettavissa",sv:"Asppanelerna kan hämtas"},body:{en:"The aspen panels and bench boards for the Rantanen job are ready for pickup from Wednesday.",fi:"Rantasen kohteen haapapaneelit ja laudetavarat ovat noudettavissa keskiviikosta alkaen.",sv:"Asppanelerna och lavbräderna till Rantanen-jobbet kan hämtas från onsdag."},rd:0,rs:10.5,value:0,lead:false,replied:false},
-  {id:"e4",from:"Pekka Rantanen",subject:{en:"Stove model question",fi:"Kysymys kiuasmallista",sv:"Fråga om bastuugnen"},body:{en:"Could we switch to a larger stove with more stones? How much would that add to the price?",fi:"Voisimmeko vaihtaa isompaan kiukaaseen, jossa on enemmän kiviä? Paljonko se nostaisi hintaa?",sv:"Kan vi byta till en större ugn med mer stenar? Hur mycket skulle det höja priset?"},rd:0,rs:20.25,value:0,lead:false,replied:false}],
+  {id:"e1",from:"Riikka Laaksonen",subject:{en:"Snow clearing for the 2026–27 winter season",fi:"Lumityöt talvikaudelle 2026–27",sv:"Snöröjning för vintersäsongen 2026–27"},body:{en:"Hello! I manage As Oy Keravan Koivikko (12 flats). We're looking for someone to clear snow by hand from the stairs and walkways, plus sanding. Could you send a quote for the season?",fi:"Hei! Isännöin As Oy Keravan Koivikkoa (12 asuntoa). Etsimme tekijää, joka hoitaa portaiden ja kulkuväylien lumityöt käsin sekä hiekoituksen. Voisitteko lähettää tarjouksen koko kaudesta?",sv:"Hej! Jag förvaltar As Oy Keravan Koivikko (12 lägenheter). Vi söker någon som skottar trappor och gångar för hand och sandar. Kan ni skicka en offert för hela säsongen?"},rd:1,rs:7.6,value:2400,lead:true,replied:false},
+  {id:"e2",from:"Henrik Lindström",lang:"sv",subject:{en:"Städning varannan vecka (cleaning every other week)",fi:"Städning varannan vecka (siivous joka toinen viikko)",sv:"Städning varannan vecka"},body:{en:"Hej! Vi söker hemstädning varannan vecka till vårt hus i Borgå, ca 120 m². Vad kostar det? (Swedish: cleaning every other week for a 120 m² house in Porvoo)",fi:"Hej! Vi söker hemstädning varannan vecka till vårt hus i Borgå, ca 120 m². Vad kostar det? (ruotsiksi: siivous joka toinen viikko, 120 m² talo Porvoossa)",sv:"Hej! Vi söker hemstädning varannan vecka till vårt hus i Borgå, ca 120 m². Vad kostar det?"},rd:0,rs:14.3,value:3500,lead:true,replied:false},
+  {id:"e3",from:"Hiekka & Suola Oy",subject:{en:"Order confirmation: sanding grit 2 t",fi:"Tilausvahvistus: hiekoitussepeli 2 t",sv:"Orderbekräftelse: sandningsgrus 2 t"},body:{en:"Your order of 2 tonnes of sanding grit can be picked up from Wednesday.",fi:"Tilaamanne 2 tonnia hiekoitussepeliä on noudettavissa keskiviikosta alkaen.",sv:"Er beställning på 2 ton sandningsgrus kan hämtas från onsdag."},rd:0,rs:10.5,value:0,lead:false,replied:false},
+  {id:"e4",from:"Marja Virtanen",subject:{en:"Window washing next week?",fi:"Ikkunanpesu ensi viikolla?",sv:"Fönstertvätt nästa vecka?"},body:{en:"Could you add window washing to next week's cleaning? How much extra would it be?",fi:"Voisiko ensi viikon siivoukseen lisätä ikkunanpesun? Paljonko se maksaa lisää?",sv:"Kan ni lägga till fönstertvätt i nästa veckas städning? Vad kostar det extra?"},rd:0,rs:19.75,value:0,lead:false,replied:false}],
  invoices:[
-  {id:"3107",client:"Marja Koskinen",amount:2350,dd:-14,status:"overdue",reminders:0},
-  {id:"3112",client:"As Oy Pyynikin Rinne",amount:7900,dd:-4,status:"overdue",reminders:0},
-  {id:"3115",client:"Pekka Rantanen",amount:5600,dd:6,status:"sent",reminders:0},
-  {id:"3101",client:"Ville Salminen",amount:3200,dd:0,status:"paid",reminders:0}],
+  {id:"1042",client:"As Oy Tuusulan Rinne",amount:640,dd:-10,status:"overdue",reminders:0},
+  {id:"1047",client:"Mikko Heinonen",amount:249,dd:-4,status:"overdue",reminders:0},
+  {id:"1051",client:"Marja Virtanen",amount:270,dd:7,status:"sent",reminders:0},
+  {id:"1039",client:"Anna Kallio",amount:180,dd:0,status:"paid",reminders:0}],
  events:[
-  {id:"c1",title:{en:"Crew briefing",fi:"Työmaapalaveri",sv:"Arbetsplatsmöte"},d:0,s:8,dur:.5,c:0},{id:"c2",title:{en:"Crew briefing",fi:"Työmaapalaveri",sv:"Arbetsplatsmöte"},d:2,s:8,dur:.5,c:0},
-  {id:"c3",title:{en:"Bench install — Rantanen",fi:"Lauteiden asennus — Rantanen",sv:"Lavmontering — Rantanen"},d:1,s:9,dur:3,c:1},{id:"c4",title:{en:"Material pickup",fi:"Materiaalien nouto",sv:"Hämtning av material"},d:2,s:13,dur:1,c:0},
-  {id:"c5",title:{en:"Inspection — As Oy Pyynikin Rinne",fi:"Katselmus — As Oy Pyynikin Rinne",sv:"Besiktning — As Oy Pyynikin Rinne"},d:2,s:15,dur:1,c:1},{id:"c6",title:{en:"Electrician on site",fi:"Sähkömies kohteessa",sv:"Elektriker på plats"},d:3,s:10,dur:2,c:0},
-  {id:"c7",title:{en:"Handover — Salminen",fi:"Luovutus — Salminen",sv:"Överlämning — Salminen"},d:4,s:12,dur:1,c:1}],
- jobs:[{id:"j1",text:{en:"Summarise my new email and tell me about potential clients",fi:"Tiivistä uudet sähköpostini ja kerro mahdollisista asiakkaista",sv:"Sammanfatta min nya e-post och berätta om möjliga kunder"},sched:{freq:"daily",dow:0,time:"07:00"},on:true,last:Date.now(),runs:0}],
+  {id:"c1",title:{en:"Snow round — Kerava & Järvenpää",fi:"Lumikierros — Kerava & Järvenpää",sv:"Snörunda — Kervo & Träskända"},d:0,s:8,dur:2,c:1},
+  {id:"c2",title:{en:"Weekly planning",fi:"Viikkopalaveri",sv:"Veckomöte"},d:0,s:15.5,dur:.5,c:0},
+  {id:"c3",title:{en:"Home cleaning — Virtanen",fi:"Kotisiivous — Virtanen",sv:"Hemstädning — Virtanen"},d:1,s:9,dur:3,c:1},
+  {id:"c4",title:{en:"Gutters — Heinonen",fi:"Rännit — Heinonen",sv:"Takrännor — Heinonen"},d:2,s:10,dur:2,c:1},
+  {id:"c5",title:{en:"Pick up sanding grit",fi:"Hiekoitussepelin nouto",sv:"Hämta sandningsgrus"},d:2,s:14,dur:1,c:0},
+  {id:"c6",title:{en:"Assessment visit — As Oy Tuusulan Rinne",fi:"Arviokäynti — As Oy Tuusulan Rinne",sv:"Bedömningsbesök — As Oy Tuusulan Rinne"},d:3,s:13,dur:1,c:1},
+  {id:"c7",title:{en:"Home cleaning — Kallio",fi:"Kotisiivous — Kallio",sv:"Hemstädning — Kallio"},d:4,s:9,dur:3,c:1}],
+ jobs:[{id:"j1",text:{en:"Summarise my new messages and tell me about potential customers",fi:"Tiivistä uudet viestini ja kerro mahdollisista asiakkaista",sv:"Sammanfatta mina nya meddelanden och berätta om möjliga kunder"},sched:{freq:"daily",dow:0,time:"07:00"},on:true,last:Date.now(),runs:0}],
  log:[],chat:[]};}
 function WASEED(){return[
-  {id:"w1",ch:"wa",from:"Sanna Mäkelä",phone:"+358 40 555 0142",value:1400,lead:true,replied:false,rd:0,rs:18.3,
-   msgs:[{me:0,t:"18.18",text:{fi:"Hei! Meidän kiuas hajosi eilen 😩 Ehtisittekö vaihtamaan uuden ennen joulua?",en:"Hi! Our sauna stove broke yesterday 😩 Could you replace it before Christmas?",sv:"Hej! Vår bastuugn gick sönder i går 😩 Hinner ni byta den före jul?"}}]},
-  {id:"w2",ch:"wa",from:"Juha Lehtonen",phone:"+358 50 555 0178",value:7200,lead:true,replied:false,rd:1,rs:12.1,
-   msgs:[{me:0,t:"12.04",text:{fi:"Moi, kysyisin hintaa saunaremontista rivitaloon. Sauna on n. 4 m².",en:"Hi, I'd like a price for renovating the sauna in our terraced house. It's about 4 m².",sv:"Hej, jag vill ha ett pris på att renovera bastun i vårt radhus. Den är ca 4 m²."}},{me:0,t:"12.06",text:{fi:"Voinko lähettää kuvia tänne?",en:"Can I send photos here?",sv:"Kan jag skicka bilder här?"}}]},
-  {id:"w3",ch:"wa",from:"Pekka Rantanen",phone:"+358 44 555 0110",value:0,lead:false,replied:true,rd:0,rs:9,
-   msgs:[{me:1,t:"08.55",text:{fi:"Huomenta! Lauteet asennetaan tiistaina klo 9.",en:"Morning! The benches will be installed on Tuesday at 9.",sv:"God morgon! Lavarna monteras på tisdag kl. 9."}},{me:0,t:"09.02",text:{fi:"Selvä, ovi on auki. Kiitos!",en:"OK, the door will be open. Thanks!",sv:"Okej, dörren är öppen. Tack!"}}]}]}
-const KEY="sanad-v5";
+  {id:"w1",ch:"wa",from:"Timo Korhonen",phone:"+358 40 555 0142",value:249,lead:true,replied:false,rd:0,rs:18.3,
+   msgs:[{me:0,t:"18.18",text:{fi:"Moi! Meidän rännit tulvii joka sateella 😩 Ehtisittekö puhdistaa ne vielä ennen pakkasia? Omakotitalo Järvenpäässä.",en:"Hi! Our gutters overflow every time it rains 😩 Could you clean them before the frost? Detached house in Järvenpää.",sv:"Hej! Våra takrännor svämmar över varje gång det regnar 😩 Hinner ni rensa dem före frosten? Egnahemshus i Träskända."}}]},
+  {id:"w2",ch:"wa",from:"Laura Nieminen",phone:"+358 50 555 0178",value:300,lead:true,replied:false,rd:1,rs:12.1,
+   msgs:[{me:0,t:"12.04",text:{fi:"Hei, tarvitsisin muuttosiivouksen 30.12. kaksioon Vantaalla, 55 m².",en:"Hi, I need a move-out cleaning on 30 Dec for a one-bedroom flat in Vantaa, 55 m².",sv:"Hej, jag behöver flyttstädning den 30.12 i en tvåa i Vanda, 55 m²."}},{me:0,t:"12.06",text:{fi:"Paljonko se suunnilleen maksaa?",en:"Roughly how much would it cost?",sv:"Ungefär vad kostar det?"}}]},
+  {id:"w3",ch:"wa",from:"Pekka Saarinen",phone:"+358 44 555 0110",value:0,lead:false,replied:true,rd:0,rs:7.9,
+   msgs:[{me:1,t:"07.48",text:{fi:"Huomenta! Auraus tehty ja portaat hiekoitettu ✅",en:"Morning! Snow cleared and the stairs sanded ✅",sv:"God morgon! Snön är röjd och trappan sandad ✅"}},{me:0,t:"07.55",text:{fi:"Kiitos, näyttää hyvältä!",en:"Thanks, looks great!",sv:"Tack, ser bra ut!"}}]}]}
+const KEY="zemo-v1";
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
 function guessLang(){return "fi"}
 function load(d){if(d&&d.biz)return d;try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.biz)return s}catch(e){}return seed(guessLang())}
@@ -411,7 +414,8 @@ function freeSlots(n=4){
   for(let h=10;h<=16&&out.length<n;h++){if(!state.events.some(e=>e.d===d&&h<e.s+e.dur&&h+1>e.s)){out.push({d,s:h,label:slot(d,h)});h+=2}}}
  return out;
 }
-const draftFor=e=>e.ch==="wa"?T().draftWa(e.from.split(" ")[0],freeSlots(1)[0]?.label||"",state.biz.owner):T().draft(e.from.split(" ")[0],tr(e.subject),freeSlots(2).map(x=>x.label),state.biz.owner,tr(state.biz.name));
+const draftFor=e=>{const X=L[e.lang]||T(),sl=freeSlots(2).map(f=>`${X.days[f.d]} ${hm(f.s)}`),sub=e.subject&&typeof e.subject==="object"?(e.subject[e.lang]??tr(e.subject)):tr(e.subject);
+ return e.ch==="wa"?X.draftWa(e.from.split(" ")[0],sl[0]||"",state.biz.owner):X.draft(e.from.split(" ")[0],sub,sl,state.biz.owner,tr(state.biz.name))};
 const need=k=>{if(!state.apps[k])throw new Error(T().e_conn(appName(k)))};
 const findInv=id=>state.invoices.find(x=>x.id===String(id).replace("#",""));
 
@@ -629,7 +633,7 @@ function renderJobs(){
 function renderApps(){
  const x=T(),N=APPK.length;
  const pos=APPK.map((k,i)=>{const t=-Math.PI/2+i*2*Math.PI/N;return{x:50+40*Math.cos(t),y:50+40*Math.sin(t)}});
- $("hub").innerHTML=`<svg class="lines" viewBox="0 0 100 100" aria-hidden="true">${APPK.map((k,i)=>state.apps[k]?`<line x1="50" y1="50" x2="${pos[i].x}" y2="${pos[i].y}" stroke="#ff4f00" stroke-width=".6"/>`:"").join("")}</svg><div class="core"><svg width="56%" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3c9.4 0 17 7.6 17 17s-7.6 17-17 17S3 29.4 3 20c0-5 2-8.6 5.4-11C11.6 6.6 14 3 20 3z" fill="#ff4f00"/><circle cx="15" cy="20" r="2.4" fill="#111"/><circle cx="25" cy="20" r="2.4" fill="#111"/></svg></div>`+
+ $("hub").innerHTML=`<svg class="lines" viewBox="0 0 100 100" aria-hidden="true">${APPK.map((k,i)=>state.apps[k]?`<line x1="50" y1="50" x2="${pos[i].x}" y2="${pos[i].y}" stroke="#1CC7B1" stroke-width=".6"/>`:"").join("")}</svg><div class="core"><svg width="56%" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="22" fill="#0F2A35" stroke="#1d4152" stroke-width="3"/><rect x="20" y="20" width="60" height="15" rx="2.5" fill="#fff"/><polygon points="61.7,35 80,35 38.3,65 20,65" fill="#1CC7B1"/><rect x="20" y="65" width="60" height="15" rx="2.5" fill="#fff"/></svg></div>`+
  APPK.map((k,i)=>`<button class="node ${state.apps[k]?"on":""}" style="left:${pos[i].x}%;top:${pos[i].y}%" data-app="${k}" aria-pressed="${state.apps[k]}"><span>${ic(APPI[k])}</span>${appT(k)[0]}</button>`).join("");
  $("apps").innerHTML=APPK.map((k,i)=>`<div class="card row" style="flex-wrap:nowrap"><div style="flex:1"><strong>${appT(k)[0]}</strong><p class="note" style="margin:2px 0 0">${appT(k)[1]}</p></div><button class="tg" role="switch" aria-checked="${!!state.apps[k]}" aria-label="${appT(k)[0]}" data-app="${k}"></button></div>`).join("");
 }
