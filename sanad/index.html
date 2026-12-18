@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fi">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -332,9 +332,9 @@ function seed(lang){return{lang,
   {id:"c7",title:{en:"Plan presentation — Laine",fi:"Suunnitelman esittely — Laine",sv:"Presentation av planen — Laine"},d:4,s:10,dur:1.5,c:1}],
  jobs:[{id:"j1",text:{en:"Summarise my new email and tell me about potential clients",fi:"Tiivistä uudet sähköpostini ja kerro mahdollisista asiakkaista",sv:"Sammanfatta min nya e-post och berätta om möjliga kunder"},when:{en:"Daily 08:00",fi:"Päivittäin 8.00",sv:"Dagligen 08:00"},on:true}],
  log:[],chat:[]};}
-const KEY="sanad-v2";
+const KEY="sanad-v3";
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
-function guessLang(){const n=(navigator.language||"en").slice(0,2);return L[n]?n:"en"}
+function guessLang(){return "fi"}
 function load(d){if(d&&d.biz)return d;try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.biz)return s}catch(e){}return seed(guessLang())}
 function addLog(text){state.log.unshift({text,t:now()});state.log=state.log.slice(0,30)}
 
