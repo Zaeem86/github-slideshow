@@ -54,6 +54,11 @@ h2{font-size:18px;margin:0 0 12px;font-weight:600}
 .m{max-width:min(560px,88%);white-space:pre-wrap;overflow-wrap:anywhere}
 .m.u{align-self:flex-end;background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:18px 18px 4px 18px}
 .m.b{align-self:flex-start}
+.m.a{align-self:center;text-align:center;background:var(--soft);color:var(--ink);padding:8px 14px;border-radius:14px;font-size:14px}
+.m.a b{color:var(--acc);display:block;font-size:13px}
+.toast{position:fixed;bottom:20px;inset-inline-end:20px;z-index:9;background:#111214;color:#fff;border-radius:14px;padding:12px 16px;display:flex;gap:12px;align-items:center;max-width:calc(100vw - 40px);box-shadow:0 8px 30px #0004}
+.toast a{color:var(--acc);font-weight:600}
+@media(max-width:820px){.toast{bottom:84px}}
 .m.b .tx{background:var(--bg);padding:10px 14px;border-radius:18px 18px 18px 4px}
 .m.b .tx:empty{display:none}
 .steps{list-style:none;margin:0 0 6px;padding:0;font-size:14px;color:var(--mute)}
@@ -119,6 +124,7 @@ form.comp button{width:46px;height:46px;border-radius:50%;border:0;background:va
 label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
 .f input,.f textarea,.f select{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg);font-size:16px;min-height:44px}
 .f textarea{min-height:110px;resize:vertical}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 10px}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:0 18px}
 
 @media(max-width:1100px){.chatwrap{grid-template-columns:minmax(0,1fr)}.side{display:none}}
@@ -165,8 +171,8 @@ label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
  <section class="view" id="v-invoices"><h1 data-t="n_invoices">Invoices</h1><p class="sub" id="invSub"></p><div class="list" id="invoices"></div></section>
  <section class="view" id="v-calendar"><h1 data-t="calTitle">This week</h1><p class="sub" data-t="calSub"></p><div class="cal" id="cal"></div></section>
  <section class="view" id="v-jobs"><h1 data-t="n_jobs">Jobs</h1><p class="sub" data-t="jobsSub"></p>
-  <form class="card f" id="jobForm" style="margin-bottom:14px"><div class="grid2"><div><label for="jobText" data-t="jobWhat"></label><input id="jobText" required></div><div><label for="jobWhen" data-t="jobWhen"></label><select id="jobWhen"></select></div></div><div class="row" style="margin-top:12px"><button class="btn acc" data-t="addJob"></button></div></form>
-  <div class="list" id="jobs"></div></section>
+  <form class="card f" id="jobForm" style="margin-bottom:14px"><div class="grid2"><div><label for="jobText" data-t="jobWhat"></label><input id="jobText" required></div><div class="grid3"><div><label for="jobFreq" data-t="jobWhen"></label><select id="jobFreq"></select></div><div id="jobDayBox"><label for="jobDay" data-t="jobDay"></label><select id="jobDay"></select></div><div><label for="jobTime" data-t="jobTime"></label><input id="jobTime" type="time" value="08:00" required></div></div></div><div class="row" style="margin-top:12px"><button class="btn acc" data-t="addJob"></button></div></form>
+  <p class="note" data-t="jobsNote" style="margin:0 0 12px"></p><div class="list" id="jobs"></div></section>
  <section class="view" id="v-apps"><h1 data-t="n_apps">Apps</h1><p class="sub" data-t="appsSub"></p><div class="hub" id="hub"></div><div class="applist" id="apps"></div></section>
  <section class="view" id="v-biz"><h1 data-t="n_biz">My business</h1><p class="sub" data-t="bizSub"></p>
   <form class="card f" id="bizForm"><div class="grid2">
@@ -181,6 +187,7 @@ label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
   <div class="row" style="margin-top:14px"><button type="button" class="btn ghost" id="resetAll" data-t="reset"></button><span class="note" id="saved" data-t="autosave"></span></div>
   </form></section>
 </main>
+<div class="toast" id="toast" hidden role="status"><span id="toastTx"></span><a href="#chat" id="toastGo"></a></div>
 </div>
 
 <script>
@@ -195,7 +202,10 @@ en:{tagline:"Knows your business",n_chat:"Chat",n_inbox:"Inbox",n_invoices:"Invo
  appsSub:"The more apps you connect, the more work Sanad can do for you in them.",bizSub:"What Sanad knows about you, and uses in every reply it writes in your name.",
  f_name:"Business name",f_owner:"Owner",f_type:"What you do",f_hours:"Opening hours",f_tone:"Writing tone",f_services:"Services and prices",f_notes:"Things Sanad should know",
  reset:"Reset demo data",autosave:"Saved automatically",saved:"Saved ✓",tones:["Friendly and professional","Formal","Short and direct","Warm and personal"],
- when:["Daily 08:00","Every Monday 08:00","Every Wednesday 08:00","Every Friday 16:00","1st of each month 09:00"],
+ freqs:["Daily","Weekly","Monthly (on the 1st)"],jobDay:"Day",jobTime:"Time",wdays:["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"],
+ wDaily:t=>`Daily ${t}`,wWeekly:(d,t)=>`Every ${d} ${t}`,wMonthly:t=>`1st of each month ${t}`,
+ jobsNote:"Jobs run on their own at the set time while Sanad is open in a tab. If it was closed, missed jobs run as soon as you open it.",
+ nextRun:"Next run",lastRun:"Last run",autoRun:"Scheduled job",late:" · missed run, done now",toastDone:"Sanad ran a scheduled job",open:"Open",
  days:["Monday","Tuesday","Wednesday","Thursday","Friday"],dshort:["Mon","Tue","Wed","Thu","Fri"],
  s_leads:"Leads without reply",s_value:"Their estimated value",s_overdue:"Overdue invoices",s_today:"Appointments today",noLog:"Nothing done yet in this session.",
  conn:(n,ai)=>`Connected to ${n} apps · ${ai?"Powered by Claude":"Demo mode"}`,
@@ -220,7 +230,6 @@ en:{tagline:"Knows your business",n_chat:"Chat",n_inbox:"Inbox",n_invoices:"Invo
  d_day:(d,list,l,o,free)=>`Today is ${d}: ${list||"no appointments"}.\n${l} leads without a reply and ${o} overdue invoices.\nNext free slots: ${free}.`,
  d_help:"I'm in demo mode, so I understand a few commands: reply to new leads, chase invoices, check your day, move an appointment, or set a recurring job such as “Every Monday, check my week”.",
  d_fail:m=>"I couldn't finish that: "+m,err:"Couldn't reach the assistant right now.",rate:" (usage limit, try again shortly).",
- daily:"Daily 08:00",monthly:"1st of each month 09:00",every:d=>`Every ${d} 08:00`,
  apps:[["Email","Read inquiries and send replies"],["Calendar","Know your schedule and book meetings"],["Invoicing & accounts","Track payments and remind clients"],["Team chat","Post schedules and updates to your team"],["Tracking sheets","Log the week's jobs and totals"],["Social messages","Answer inquiries from direct messages"],["Documents","Contracts and quotes"]]},
 fi:{tagline:"Tuntee yrityksesi",n_chat:"Keskustelu",n_inbox:"Saapuneet",n_invoices:"Laskut",n_calendar:"Kalenteri",n_jobs:"Tehtävät",n_apps:"Sovellukset",n_biz:"Yritykseni",newChat:"Uusi keskustelu",
  ph:"Kysy mitä vain… esim. Joka maanantai klo 8 tarkista viikkoni ja karhua maksamattomat laskut",send:"Lähetä",glance:"Pikakatsaus",recent:"Mitä Sanad teki",
@@ -229,7 +238,10 @@ fi:{tagline:"Tuntee yrityksesi",n_chat:"Keskustelu",n_inbox:"Saapuneet",n_invoic
  appsSub:"Mitä useamman sovelluksen yhdistät, sitä enemmän Sanad voi tehdä puolestasi.",bizSub:"Tämän Sanad tietää sinusta ja käyttää jokaisessa vastauksessa, jonka se kirjoittaa nimissäsi.",
  f_name:"Yrityksen nimi",f_owner:"Omistaja",f_type:"Mitä teet",f_hours:"Aukioloajat",f_tone:"Kirjoitustyyli",f_services:"Palvelut ja hinnat",f_notes:"Mitä Sanadin pitää tietää",
  reset:"Palauta esimerkkitiedot",autosave:"Tallentuu automaattisesti",saved:"Tallennettu ✓",tones:["Ystävällinen ja asiallinen","Muodollinen","Lyhyt ja suora","Lämmin ja henkilökohtainen"],
- when:["Päivittäin 8.00","Joka maanantai 8.00","Joka keskiviikko 8.00","Joka perjantai 16.00","Kuun 1. päivä 9.00"],
+ freqs:["Päivittäin","Viikoittain","Kuukausittain (1. päivä)"],jobDay:"Päivä",jobTime:"Kellonaika",wdays:["maanantai","tiistai","keskiviikko","torstai","perjantai","lauantai","sunnuntai"],
+ wDaily:t=>`Päivittäin ${t}`,wWeekly:(d,t)=>`Joka ${d} ${t}`,wMonthly:t=>`Kuun 1. päivä ${t}`,
+ jobsNote:"Tehtävät suoritetaan itsestään sovittuun aikaan, kun Sanad on auki välilehdellä. Jos se oli suljettuna, väliin jääneet tehtävät suoritetaan heti kun avaat sen.",
+ nextRun:"Seuraava ajo",lastRun:"Viimeksi ajettu",autoRun:"Ajastettu tehtävä",late:" · väliin jäänyt ajo, tehty nyt",toastDone:"Sanad suoritti ajastetun tehtävän",open:"Avaa",
  days:["maanantai","tiistai","keskiviikko","torstai","perjantai"],dshort:["ma","ti","ke","to","pe"],
  s_leads:"Vastaamattomat liidit",s_value:"Niiden arvioitu arvo",s_overdue:"Erääntyneet laskut",s_today:"Tämän päivän tapaamiset",noLog:"Ei vielä toimia tässä istunnossa.",
  conn:(n,ai)=>`Yhdistetty ${n} sovellukseen · ${ai?"Clauden voimin":"Demotila"}`,
@@ -254,7 +266,6 @@ fi:{tagline:"Tuntee yrityksesi",n_chat:"Keskustelu",n_inbox:"Saapuneet",n_invoic
  d_day:(d,list,l,o,free)=>`Tänään on ${d}: ${list||"ei tapaamisia"}.\n${l} vastaamatonta liidiä ja ${o} erääntynyttä laskua.\nSeuraavat vapaat ajat: ${free}.`,
  d_help:"Olen demotilassa, joten ymmärrän muutaman komennon: vastaa uusiin liideihin, karhua laskut, tarkista päiväni, siirrä tapaaminen tai luo toistuva tehtävä, esim. ”Joka maanantai tarkista viikkoni”.",
  d_fail:m=>"En saanut tätä valmiiksi: "+m,err:"Avustajaan ei saatu yhteyttä juuri nyt.",rate:" (käyttöraja, yritä hetken päästä).",
- daily:"Päivittäin 8.00",monthly:"Kuun 1. päivä 9.00",every:d=>`Joka ${d} 8.00`,
  apps:[["Sähköposti","Lue tarjouspyynnöt ja lähetä vastaukset"],["Kalenteri","Tunne aikataulusi ja varaa tapaamiset"],["Laskutus ja kirjanpito","Seuraa maksuja ja muistuta asiakkaita"],["Tiimin chat","Jaa aikataulut ja päivitykset tiimille"],["Seurantataulukot","Kirjaa viikon työt ja summat"],["Somen viestit","Vastaa yksityisviestien kyselyihin"],["Asiakirjat","Sopimukset ja tarjoukset"]]},
 sv:{tagline:"Känner ditt företag",n_chat:"Chatt",n_inbox:"Inkorg",n_invoices:"Fakturor",n_calendar:"Kalender",n_jobs:"Uppgifter",n_apps:"Appar",n_biz:"Mitt företag",newChat:"Ny chatt",
  ph:"Fråga vad som helst… t.ex. Varje måndag kl. 8, kolla min vecka och jaga obetalda fakturor",send:"Skicka",glance:"Översikt",recent:"Vad Sanad gjorde",
@@ -263,7 +274,10 @@ sv:{tagline:"Känner ditt företag",n_chat:"Chatt",n_inbox:"Inkorg",n_invoices:"
  appsSub:"Ju fler appar du ansluter, desto mer kan Sanad göra åt dig i dem.",bizSub:"Det här vet Sanad om dig och använder i varje svar den skriver i ditt namn.",
  f_name:"Företagsnamn",f_owner:"Ägare",f_type:"Vad du gör",f_hours:"Öppettider",f_tone:"Skrivton",f_services:"Tjänster och priser",f_notes:"Saker Sanad ska veta",
  reset:"Återställ demodata",autosave:"Sparas automatiskt",saved:"Sparat ✓",tones:["Vänlig och professionell","Formell","Kort och rak","Varm och personlig"],
- when:["Dagligen 08:00","Varje måndag 08:00","Varje onsdag 08:00","Varje fredag 16:00","Den 1:a varje månad 09:00"],
+ freqs:["Dagligen","Varje vecka","Varje månad (den 1:a)"],jobDay:"Dag",jobTime:"Tid",wdays:["måndag","tisdag","onsdag","torsdag","fredag","lördag","söndag"],
+ wDaily:t=>`Dagligen ${t}`,wWeekly:(d,t)=>`Varje ${d} ${t}`,wMonthly:t=>`Den 1:a varje månad ${t}`,
+ jobsNote:"Uppgifterna körs av sig själva vid angiven tid medan Sanad är öppen i en flik. Om den var stängd körs missade uppgifter så fort du öppnar den.",
+ nextRun:"Nästa körning",lastRun:"Senast körd",autoRun:"Schemalagd uppgift",late:" · missad körning, gjord nu",toastDone:"Sanad körde en schemalagd uppgift",open:"Öppna",
  days:["måndag","tisdag","onsdag","torsdag","fredag"],dshort:["mån","tis","ons","tor","fre"],
  s_leads:"Obesvarade leads",s_value:"Deras uppskattade värde",s_overdue:"Förfallna fakturor",s_today:"Möten i dag",noLog:"Inget gjort ännu i den här sessionen.",
  conn:(n,ai)=>`Ansluten till ${n} appar · ${ai?"Drivs av Claude":"Demoläge"}`,
@@ -288,7 +302,6 @@ sv:{tagline:"Känner ditt företag",n_chat:"Chatt",n_inbox:"Inkorg",n_invoices:"
  d_day:(d,list,l,o,free)=>`I dag är det ${d}: ${list||"inga möten"}.\n${l} obesvarade leads och ${o} förfallna fakturor.\nNästa lediga tider: ${free}.`,
  d_help:"Jag är i demoläge, så jag förstår några kommandon: svara nya leads, jaga fakturor, kolla min dag, flytta ett möte eller skapa en återkommande uppgift som ”Varje måndag, kolla min vecka”.",
  d_fail:m=>"Jag kunde inte slutföra det: "+m,err:"Kunde inte nå assistenten just nu.",rate:" (användningsgräns, försök snart igen).",
- daily:"Dagligen 08:00",monthly:"Den 1:a varje månad 09:00",every:d=>`Varje ${d} 08:00`,
  apps:[["E-post","Läs förfrågningar och skicka svar"],["Kalender","Känn till ditt schema och boka möten"],["Fakturering och bokföring","Följ betalningar och påminn kunder"],["Teamchatt","Dela scheman och uppdateringar med teamet"],["Uppföljningsark","Logga veckans jobb och summor"],["Sociala meddelanden","Svara på förfrågningar i direktmeddelanden"],["Dokument","Avtal och offerter"]]}
 };
 const APPK=["mail","cal","inv","team","sheets","social","docs"];
@@ -330,9 +343,9 @@ function seed(lang){return{lang,
   {id:"c3",title:{en:"Bench install — Rantanen",fi:"Lauteiden asennus — Rantanen",sv:"Lavmontering — Rantanen"},d:1,s:9,dur:3,c:1},{id:"c4",title:{en:"Material pickup",fi:"Materiaalien nouto",sv:"Hämtning av material"},d:2,s:13,dur:1,c:0},
   {id:"c5",title:{en:"Inspection — As Oy Pyynikin Rinne",fi:"Katselmus — As Oy Pyynikin Rinne",sv:"Besiktning — As Oy Pyynikin Rinne"},d:2,s:15,dur:1,c:1},{id:"c6",title:{en:"Electrician on site",fi:"Sähkömies kohteessa",sv:"Elektriker på plats"},d:3,s:10,dur:2,c:0},
   {id:"c7",title:{en:"Handover — Salminen",fi:"Luovutus — Salminen",sv:"Överlämning — Salminen"},d:4,s:12,dur:1,c:1}],
- jobs:[{id:"j1",text:{en:"Summarise my new email and tell me about potential clients",fi:"Tiivistä uudet sähköpostini ja kerro mahdollisista asiakkaista",sv:"Sammanfatta min nya e-post och berätta om möjliga kunder"},when:{en:"Daily 07:00",fi:"Päivittäin 7.00",sv:"Dagligen 07:00"},on:true}],
+ jobs:[{id:"j1",text:{en:"Summarise my new email and tell me about potential clients",fi:"Tiivistä uudet sähköpostini ja kerro mahdollisista asiakkaista",sv:"Sammanfatta min nya e-post och berätta om möjliga kunder"},sched:{freq:"daily",dow:0,time:"07:00"},on:true,last:Date.now(),runs:0}],
  log:[],chat:[]};}
-const KEY="sanad-v4";
+const KEY="sanad-v5";
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
 function guessLang(){return "fi"}
 function load(d){if(d&&d.biz)return d;try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.biz)return s}catch(e){}return seed(guessLang())}
@@ -351,6 +364,26 @@ function freeSlots(n=4){
 const draftFor=e=>T().draft(e.from.split(" ")[0],tr(e.subject),freeSlots(2).map(x=>x.label),state.biz.owner,tr(state.biz.name));
 const need=k=>{if(!state.apps[k])throw new Error(T().e_conn(appName(k)))};
 const findInv=id=>state.invoices.find(x=>x.id===String(id).replace("#",""));
+
+/* ---------- schedules ---------- */
+const WD7=[/mon(?!th)|maanan|månd/i,/tue|tiist|tisd/i,/wed|keskiv|onsd/i,/thu|torst|torsd/i,/fri|perjan|fred/i,/sat|lauant|lörd/i,/sun|sunnunt|sönd/i];
+function parseWhen(t){
+ t=String(t||"");let m=t.match(/(\d{1,2})[:.](\d{2})/)||t.match(/(?:klo|kl\.?|at)\s*(\d{1,2})/i);
+ const time=m?String(Math.min(23,+m[1])).padStart(2,"0")+":"+(m[2]||"00"):"08:00";
+ if(/month|kuu|månad/i.test(t))return{freq:"monthly",dow:0,time};
+ const w=WD7.findIndex(r=>r.test(t));return w>=0?{freq:"weekly",dow:w,time}:{freq:"daily",dow:0,time};
+}
+function nextAfter(sc,t){
+ const [h,mi]=sc.time.split(":").map(Number),d=new Date(t);
+ for(let k=0;k<400;k++){const c=new Date(d.getFullYear(),d.getMonth(),d.getDate()+k,h,mi);
+  if(c.getTime()<=t)continue;
+  if(sc.freq==="daily"||(sc.freq==="weekly"&&(c.getDay()+6)%7===sc.dow)||(sc.freq==="monthly"&&c.getDate()===1))return c.getTime()}
+ return Infinity;
+}
+function whenLabel(sc){const x=T(),[h,mi]=sc.time.split(":").map(Number),t=hm(h+mi/60);
+ return sc.freq==="daily"?x.wDaily(t):sc.freq==="weekly"?x.wWeekly(x.wdays[sc.dow],t):x.wMonthly(t)}
+const fmtWhen=ms=>new Date(ms).toLocaleString(state.lang,{weekday:"short",day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"});
+function newJob(text,sched){const j={id:"j"+Date.now(),text,sched,on:true,last:Date.now(),runs:0};state.jobs.push(j);addLog(T().g_job(whenLabel(sched)));return j}
 
 /* ---------- tools ---------- */
 const TOOLS=[
@@ -372,8 +405,9 @@ const TOOLS=[
   run(i){need("cal");const e=state.events.find(x=>x.id===i.event_id);if(!e)throw new Error(T().e_noev);e.d=Math.max(0,Math.min(4,i.d|0));e.s=+i.s;addLog(T().g_moved(tr(e.title),slot(e.d,e.s)));return{ok:true}}},
  {name:"post_to_team",label:()=>T().l_team,description:"Post a message to the team chat channel.",inputSchema:{type:"object",properties:{message:{type:"string"}},required:["message"]},
   run(i){need("team");addLog(T().g_team(i.message.slice(0,60)));return{ok:true}}},
- {name:"create_job",label:()=>T().l_job,description:"Create a recurring job Sanad runs automatically. 'when' is a short schedule in the user's language, e.g. 'Every Monday 08:00'.",inputSchema:{type:"object",properties:{instruction:{type:"string"},when:{type:"string"}},required:["instruction","when"]},
-  run(i){const j={id:"j"+Date.now(),text:i.instruction,when:i.when,on:true};state.jobs.push(j);addLog(T().g_job(j.when));if(cur)cur.job=j;return{ok:true}}}
+ {name:"create_job",label:()=>T().l_job,description:"Create a recurring job that Sanad runs automatically at the scheduled time. instruction is what to do each run (without the schedule words). freq: daily, weekly or monthly (runs on the 1st). weekday for weekly: 0=Monday..6=Sunday. time: HH:MM 24h.",inputSchema:{type:"object",properties:{instruction:{type:"string"},freq:{type:"string",enum:["daily","weekly","monthly"]},weekday:{type:"integer"},time:{type:"string"}},required:["instruction","freq","time"]},
+  run(i){if(cur&&cur.auto)throw new Error("Not allowed during a scheduled run");const tm=/^\d{1,2}:\d{2}$/.test(i.time||"")?i.time.padStart(5,"0"):"08:00";
+   const j=newJob(i.instruction,{freq:["daily","weekly","monthly"].includes(i.freq)?i.freq:"daily",dow:Math.max(0,Math.min(6,i.weekday|0)),time:tm});if(cur)cur.job=j;return{ok:true,schedule:whenLabel(j.sched),next_run:new Date(nextAfter(j.sched,Date.now())).toString()}}}
 ];
 const byName=Object.fromEntries(TOOLS.map(t=>[t.name,t]));
 function runTool(name,input,m){
@@ -403,10 +437,11 @@ Rules:
 - If you need an app that isn't connected, say so and suggest connecting it on the Apps page.`;
 }
 async function askClaude(text,m){
+ const autoNote=m.auto?"\n\nThis is an automatic scheduled run of a recurring job (the owner set it up earlier and may not be watching). Do the job now with the tools and report briefly what you did. Do not create jobs. Invoice reminders may be sent; for emails to clients, write drafts and ask the owner before sending.":"";
  const h=state.chat.filter(x=>x!==m&&x.text&&!x.card).map(x=>({role:x.role==="u"?"user":"assistant",content:x.text}));
  const merged=[];for(const x of h.slice(-14)){const l=merged[merged.length-1];if(l&&l.role===x.role)l.content+="\n"+x.content;else merged.push({...x})}
  while(merged.length&&merged[0].role!=="user")merged.shift();
- const last=merged[merged.length-1];last.content=context()+"\n\n---\nOwner's message: "+last.content;
+ const last=merged[merged.length-1];last.content=context()+autoNote+"\n\n---\n"+(m.auto?"Scheduled job: ":"Owner's message: ")+last.content;
  const r=await S(merged,{cache:false,
   tools:TOOLS.map(t=>({name:t.name,description:t.description,inputSchema:t.inputSchema,execute:inp=>runTool(t.name,inp,m)})),
   onText:({text})=>{m.text=text==="Thinking..."?"":text;renderMsgs()}});
@@ -414,45 +449,65 @@ async function askClaude(text,m){
 }
 
 /* ---------- demo mode (when Claude isn't available) ---------- */
-const WD=[/mon|maanan|månd/i,/tue|tiist|tisd/i,/wed|keskiv|onsd/i,/thu|torst|torsd/i,/fri|perjan|fred/i];
+const RX={rec:/\b(every|each|daily|weekly|joka|päivittäin|viikoittain|varje|dagligen)\b/i,inv:/invoice|unpaid|overdue|chase|lasku|karhu|maksama|erääntyn|faktur|obetal|förfall|jaga|påminn/i,move:/move|reschedul|siirrä|flytta/i,
+ lead:/repl|lead|inquir|e-?mail|vastaa|liidi|sähköpost|tarjouspyyn|asiakka|svara|förfrågan|mejl|e-post|kund/i,day:/day|week|calendar|schedule|päiv|viikko|kalenter|dag|vecka|kalender|möte/i};
 async function askDemo(t,m){
- const x=T(),step=async(n,i)=>{await wait(450);renderMsgs();return runTool(n,i,m)};
+ const x=T(),step=async(n,i)=>{await wait(450);renderMsgs();return runTool(n,i,m)},out=[];
  try{
- if(/\b(every|each|daily|joka|päivittäin|varje|dagligen)\b/i.test(t)){
-  const wi=WD.findIndex(r=>r.test(t));
-  const when=/month|kuu|månad/i.test(t)?x.monthly:wi>=0?x.every(x.days[wi]):x.daily;
-  const c=await step("get_calendar");let inv="";
-  if(/invoice|unpaid|lasku|maksama|faktur|obetal/i.test(t)){const o=(await step("list_invoices")).filter(i=>i.status==="overdue");if(o.length)inv=x.d_inv(o.length,money(o.reduce((a,b)=>a+b.amount_eur,0)))}
-  await step("create_job",{instruction:t,when});
-  m.text=x.d_job(c.events.length,inv,when);
- }else if(/invoice|unpaid|overdue|chase|lasku|karhu|maksama|erääntyn|faktur|obetal|förfall|jaga|påminn/i.test(t)){
-  const o=(await step("list_invoices")).filter(i=>i.status==="overdue");
-  if(!o.length){m.text=x.d_noover;return}
-  for(const v of o)await step("send_invoice_reminder",{invoice_id:v.id});
-  m.text=x.d_rem(o.length)+"\n"+o.map(v=>`• ${v.client} — ${money(v.amount_eur)} (${x.overdueBy(-v.days_until_due)})`).join("\n");
- }else if(/move|reschedul|siirrä|flytta/i.test(t)){
+ if(!m.auto&&RX.rec.test(t)){
+  const sc=parseWhen(t),c=await step("get_calendar");let inv="";
+  if(RX.inv.test(t)){const o=(await step("list_invoices")).filter(i=>i.status==="overdue");if(o.length)inv=x.d_inv(o.length,money(o.reduce((a,b)=>a+b.amount_eur,0)))}
+  await step("create_job",{instruction:t,freq:sc.freq,weekday:sc.dow,time:sc.time});
+  m.text=x.d_job(c.events.length,inv,whenLabel(sc));return;
+ }
+ if(RX.move.test(t)){
   const c=await step("get_calendar");const e=c.events.find(ev=>t.toLowerCase().includes(ev.title.split(" ")[0].toLowerCase()))||c.events.find(ev=>ev.d>=todayIdx)||c.events[0];
-  const f=freeSlots(1)[0];await step("move_event",{event_id:e.id,d:f.d,s:f.s});m.text=x.d_moved(e.title,f.label);
- }else if(/repl|lead|inquir|e-?mail|vastaa|liidi|sähköpost|tarjouspyyn|svara|förfrågan|mejl|e-post/i.test(t)){
-  const ls=(await step("get_inbox")).filter(e=>e.lead&&!e.replied);await step("get_calendar");
-  if(!ls.length){m.text=x.d_allrep;return}
-  m.text=x.d_leads(ls.length);m.leads=ls.map(e=>({id:e.id,draft:draftFor(state.emails.find(y=>y.id===e.id))}));
- }else if(/day|week|calendar|schedule|päiv|viikko|kalenter|dag|vecka|kalender|möte/i.test(t)){
+  const f=freeSlots(1)[0];await step("move_event",{event_id:e.id,d:f.d,s:f.s});m.text=x.d_moved(e.title,f.label);return;
+ }
+ if(RX.day.test(t)){
   const c=await step("get_calendar");const td=c.events.filter(e=>e.d===todayIdx).sort((a,b)=>a.s-b.s);
-  m.text=x.d_day(x.days[todayIdx],td.map(e=>`${e.title} (${hm(e.s)})`).join(", "),leads().length,overdue().length,c.free.slice(0,3).map(f=>f.label).join(", "));
- }else m.text=x.d_help;
+  out.push(x.d_day(x.days[todayIdx],td.map(e=>`${e.title} (${hm(e.s)})`).join(", "),leads().length,overdue().length,c.free.slice(0,3).map(f=>f.label).join(", ")));
+ }
+ if(RX.inv.test(t)){
+  const o=(await step("list_invoices")).filter(i=>i.status==="overdue");
+  if(!o.length)out.push(x.d_noover);
+  else{for(const v of o)await step("send_invoice_reminder",{invoice_id:v.id});
+   out.push(x.d_rem(o.length)+"\n"+o.map(v=>`• ${v.client} — ${money(v.amount_eur)} (${x.overdueBy(-v.days_until_due)})`).join("\n"))}
+ }
+ if(RX.lead.test(t)){
+  const ls=(await step("get_inbox")).filter(e=>e.lead&&!e.replied);if(!RX.day.test(t))await step("get_calendar");
+  if(!ls.length)out.push(x.d_allrep);
+  else{out.push(x.d_leads(ls.length));m.leads=ls.map(e=>({id:e.id,draft:draftFor(state.emails.find(y=>y.id===e.id))}))}
+ }
+ m.text=out.length?out.join("\n\n"):x.d_help;
  }catch(e){m.text=x.d_fail(e.message)}
 }
 
 /* ---------- chat flow ---------- */
-async function ask(text){
- if(busy||!text.trim())return;busy=true;
- state.chat.push({role:"u",text});
- const m={role:"b",text:"",steps:[]};cur=m;state.chat.push(m);renderMsgs(true);
+async function ask(text,auto){
+ if(busy||!text.trim())return false;busy=true;
+ state.chat.push(auto?{role:"u",text,auto}:{role:"u",text});
+ const m={role:"b",text:"",steps:[],auto:!!auto};cur=m;state.chat.push(m);renderMsgs(true);
  try{
   if(S){try{await askClaude(text,m)}catch(e){if(e&&e.code==="not_granted"){S=null;await askDemo(text,m)}else m.text=m.text||(T().err+(e&&e.code==="rate_limited"?T().rate:""))}}
   else await askDemo(text,m);
  }finally{cur=null;busy=false;save();renderAll()}
+ return true;
+}
+/* ---------- scheduler: runs due jobs while the page is open ---------- */
+async function runJob(j,late){
+ j.last=Date.now();j.runs=(j.runs||0)+1;save();
+ const x=T();await ask(tr(j.text),whenLabel(j.sched)+(late?x.late:""));
+ if(view()!=="chat"||document.hidden){$("toastTx").textContent=x.toastDone+": "+tr(j.text).slice(0,60);$("toastGo").textContent=x.open;$("toast").hidden=false;
+  if(document.hidden)document.title="(1) "+baseTitle}
+}
+const baseTitle=document.title;
+addEventListener("visibilitychange",()=>{if(!document.hidden)document.title=baseTitle});
+async function tick(){
+ if(busy||!state)return;const now=Date.now();
+ const due=state.jobs.find(j=>j.on&&nextAfter(j.sched,j.last)<=now);
+ if(due)await runJob(due,now-nextAfter(due.sched,due.last)>5*60e3);
+ renderJobs();
 }
 function proactive(){
  const l=leads().sort((a,b)=>b.value-a.value)[0];
@@ -469,6 +524,7 @@ function leadCard(id,draft,key){
 function renderMsgs(scroll){
  const box=$("msgs"),x=T();const atEnd=box.scrollHeight-box.scrollTop-box.clientHeight<80;
  box.innerHTML=state.chat.map((m,i)=>{
+  if(m.role==="u"&&m.auto)return`<div class="m a"><b>⏰ ${esc(x.autoRun)} · ${esc(m.auto)}</b>${esc(m.text)}</div>`;
   if(m.role==="u")return`<div class="m u">${esc(m.text)}</div>`;
   let h=`<div class="m b">`;
   if(m.steps?.length)h+=`<ul class="steps">${m.steps.map(s=>`<li class="${s.err?"err":""}">${esc(s.t)}</li>`).join("")}</ul>`;
@@ -476,7 +532,7 @@ function renderMsgs(scroll){
   h+=`<div class="tx">${esc(m.text)}</div>`;
   if(m.card==="lead")h+=leadCard(m.id,m.draft,i+"");
   if(m.leads)h+=m.leads.map((l,j)=>leadCard(l.id,l.draft,i+"-"+j)).join("");
-  if(m.job)h+=`<div class="jobcard"><strong>${x.jobCreated}</strong><div>${esc(tr(m.job.text))}</div><span class="pill">${esc(tr(m.job.when))}</span> <a href="#jobs">${x.viewJobs}</a></div>`;
+  if(m.job)h+=`<div class="jobcard"><strong>${x.jobCreated}</strong><div>${esc(tr(m.job.text))}</div><span class="pill">${esc(whenLabel(m.job.sched))}</span> <a href="#jobs">${x.viewJobs}</a></div>`;
   return h+`</div>`;
  }).join("");
  if(scroll||atEnd)box.scrollTop=box.scrollHeight;
@@ -509,7 +565,7 @@ function renderCal(){
 }
 function renderJobs(){
  const x=T();
- $("jobs").innerHTML=state.jobs.length?state.jobs.map(j=>`<div class="card item"><div><strong>${esc(tr(j.text))}</strong><p>${esc(tr(j.when))} · ${j.on?x.active:x.paused}</p></div><button class="tg" role="switch" aria-checked="${j.on}" aria-label="${x.toggleJob}" data-tgjob="${esc(j.id)}"></button><div class="row" style="grid-column:1/-1"><button class="btn ghost" data-runjob="${esc(j.id)}">${x.runNow}</button><button class="btn ghost" data-deljob="${esc(j.id)}">${x.del}</button></div></div>`).join(""):`<p class="note">${x.noJobs}</p>`;
+ $("jobs").innerHTML=state.jobs.length?state.jobs.map(j=>`<div class="card item"><div><strong>${esc(tr(j.text))}</strong><p>${esc(whenLabel(j.sched))} · ${j.on?x.active:x.paused}${j.on?`<br>${x.nextRun}: ${esc(fmtWhen(nextAfter(j.sched,Math.max(j.last,Date.now()-1))))}`:""}${j.runs?` · ${x.lastRun}: ${esc(fmtWhen(j.last))}`:""}</p></div><button class="tg" role="switch" aria-checked="${j.on}" aria-label="${x.toggleJob}" data-tgjob="${esc(j.id)}"></button><div class="row" style="grid-column:1/-1"><button class="btn ghost" data-runjob="${esc(j.id)}">${x.runNow}</button><button class="btn ghost" data-deljob="${esc(j.id)}">${x.del}</button></div></div>`).join(""):`<p class="note">${x.noJobs}</p>`;
 }
 function renderApps(){
  const x=T(),N=APPK.length;
@@ -528,7 +584,10 @@ function applyLang(){
  document.querySelectorAll("[data-tp]").forEach(e=>{e.placeholder=x[e.dataset.tp];e.setAttribute("aria-label",x[e.dataset.tp])});
  document.querySelectorAll("[data-ta]").forEach(e=>e.setAttribute("aria-label",x[e.dataset.ta]));
  document.querySelectorAll("[data-langs]").forEach(b=>b.innerHTML=LANGS.map(([k,s,n])=>`<button type="button" data-lang="${k}" aria-pressed="${k===state.lang}" title="${n}">${s}</button>`).join(""));
- $("jobWhen").innerHTML=x.when.map(w=>`<option>${w}</option>`).join("");
+ const fv=$("jobFreq").value||"daily",dv=$("jobDay").value||"0";
+ $("jobFreq").innerHTML=["daily","weekly","monthly"].map((f,i)=>`<option value="${f}">${x.freqs[i]}</option>`).join("");$("jobFreq").value=fv;
+ $("jobDay").innerHTML=x.wdays.map((d,i)=>`<option value="${i}">${d}</option>`).join("");$("jobDay").value=dv;
+ $("jobDayBox").hidden=fv!=="weekly";
  $("jobText").placeholder=x.chips[2];
 }
 function renderAll(){applyLang();renderNav();renderSide();renderInbox();renderInv();renderCal();renderJobs();renderApps();renderBiz();renderMsgs()}
@@ -554,13 +613,15 @@ document.addEventListener("click",e=>{
  if(d.app){state.apps[d.app]=!state.apps[d.app];addLog(T().g_app(state.apps[d.app],appName(d.app)))}
  if(d.remind)try{runTool("send_invoice_reminder",{invoice_id:d.remind},m)}catch(err){}
  if(d.paid)try{runTool("mark_invoice_paid",{invoice_id:d.paid},m)}catch(err){}
- if(d.tgjob){const j=state.jobs.find(x=>x.id===d.tgjob);j.on=!j.on}
+ if(d.tgjob){const j=state.jobs.find(x=>x.id===d.tgjob);j.on=!j.on;if(j.on)j.last=Date.now()}
  if(d.deljob)state.jobs=state.jobs.filter(x=>x.id!==d.deljob);
- if(d.runjob){location.hash="chat";ask(tr(state.jobs.find(x=>x.id===d.runjob).text))}
+ if(d.runjob){location.hash="chat";const j=state.jobs.find(x=>x.id===d.runjob);if(!busy)runJob(j,false)}
  if(d.draft){const em=state.emails.find(x=>x.id===d.draft);state.chat.push({role:"b",card:"lead",id:em.id,draft:draftFor(em),text:T().draftTitle(em.from),steps:[]});location.hash="chat"}
  save();renderAll();
 });
-$("jobForm").addEventListener("submit",e=>{e.preventDefault();state.jobs.push({id:"j"+Date.now(),text:$("jobText").value,when:$("jobWhen").value,on:true});addLog(T().g_job($("jobWhen").value));$("jobText").value="";save();renderAll()});
+$("jobForm").addEventListener("submit",e=>{e.preventDefault();newJob($("jobText").value,{freq:$("jobFreq").value,dow:+$("jobDay").value,time:$("jobTime").value||"08:00"});$("jobText").value="";save();renderAll()});
+$("jobFreq").addEventListener("change",()=>{$("jobDayBox").hidden=$("jobFreq").value!=="weekly"});
+$("toastGo").addEventListener("click",()=>{$("toast").hidden=true});
 $("bizForm").addEventListener("input",e=>{const k=e.target.id.slice(2);if(k in state.biz){state.biz[k]=k==="tone"?+e.target.value:e.target.value;save();renderNav();$("saved").textContent=T().saved}});
 $("resetAll").addEventListener("click",()=>{state=seed(state.lang);proactive();save();renderAll()});
 addEventListener("hashchange",show);
@@ -568,9 +629,12 @@ let rz;addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(renderCal,1
 
 function start(d){
  state=load(d);if(!state.chat.length)proactive();
+ for(const j of state.jobs)if(!j.sched){j.sched=parseWhen(tr(j.when));j.last=Date.now();j.runs=0}
+ save();
  window.claude?.hot?.snapshot?.(()=>state);
  renderAll();show();
  window.claude?.use?.("sample").then(s=>{S=s||null;renderSide()}).catch(()=>{});
+ setTimeout(tick,4000);setInterval(tick,20000);
 }
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
 }
