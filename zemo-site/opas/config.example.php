@@ -22,7 +22,23 @@ return [
     // WhatsAppin automaattivastaukset (kytketään päälle sovelluksesta)
     'auto_reply_effort' => 'low',   // ajattelun taso vastauksille: low riittää ja on nopein
     'auto_reply_delay' => 6,        // sekuntia odotusta, jos asiakas lähettää monta viestiä peräkkäin
-    'auto_reply_per_day' => 100,    // enintään näin monta automaattivastausta vuorokaudessa
+    'auto_reply_per_day' => 300,    // enintään näin monta agentin viestiä vuorokaudessa
+
+    // Ajastetut tehtävät (muistutukset, arvostelupyynnöt, kutsut uudelle käynnille).
+    // Lisää palvelimen croniin: */15 * * * * php /home/KAYTTAJA/public_html/opas/cron.php
+    // tai käytä osoitetta https://.../opas/cron.php?key=TÄMÄ_AVAIN
+    'cron_key' => 'XXXX-keksi-pitka-satunnainen-avain',
+
+    // Hyväksytyt WhatsApp-viestipohjat (Meta: WhatsApp Manager → Message templates).
+    // Tarvitaan vain, kun asiakas ei ole kirjoittanut 24 tuntiin. Jätä nimi tyhjäksi, jos ei käytössä.
+    'templates' => [
+        // Teksti: "Hei {{1}}! Muistutus: {{2}} {{3}}. Vahvistatko käynnin?" + 3 pikavastauspainiketta (Vahvistan / Siirrä aikaa / Peru varaus)
+        'reminder' => ['name' => '', 'lang' => 'fi'],
+        // Teksti: "Kiitos {{1}}, että valitsit meidät! Kertoisitko kokemuksestasi? <arvostelulinkki>"
+        'review' => ['name' => '', 'lang' => 'fi'],
+        // Teksti: "Hei {{1}}! Olisiko aika uudelle käynnille ({{2}})?" + 1 pikavastauspainike (Varaa uusi aika)
+        'followup' => ['name' => '', 'lang' => 'fi'],
+    ],
 
     // WhatsApp Business (Meta for Developers → oma sovellus → WhatsApp → API Setup)
     'whatsapp' => [

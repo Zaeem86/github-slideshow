@@ -7,7 +7,7 @@ DirectoryIndex index.html
 Options -Indexes
 
 # Estä asetus- ja kirjastotiedostojen suora lataus
-<FilesMatch "^(config\.php|config\.example\.php|lib\.php|composer\.(json|lock))$">
+<FilesMatch "^(config\.php|config\.example\.php|lib\.php|agent\.php|composer\.(json|lock))$">
   Require all denied
 </FilesMatch>
 RedirectMatch 404 /vendor/

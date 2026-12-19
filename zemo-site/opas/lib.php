@@ -218,6 +218,12 @@ function wa_add_message(array $data, string $waId, ?string $name, array $msg): a
 /** Lähettää tekstiviestin WhatsApp Cloud API:n kautta. Palauttaa ['ok'=>true,'id'=>..] tai ['ok'=>false,'type'=>..,'message'=>..]. */
 function wa_send(array $wa, string $to, string $text): array
 {
+    return wa_post($wa, $to, ['type' => 'text', 'text' => ['preview_url' => true, 'body' => $text]]);
+}
+
+/** Lähettää minkä tahansa viestityypin (text, interactive, template). $message = tyyppikohtainen osa. */
+function wa_post(array $wa, string $to, array $message): array
+{
     require_vendor();
     $http = new GuzzleHttp\Client(['timeout' => 20.0, 'http_errors' => false]);
     try {
@@ -225,13 +231,7 @@ function wa_send(array $wa, string $to, string $text): array
             $wa['graph_base'] . '/' . rawurlencode($wa['graph_version']) . '/' . rawurlencode($wa['phone_number_id']) . '/messages',
             [
                 'headers' => ['Authorization' => 'Bearer ' . $wa['token']],
-                'json' => [
-                    'messaging_product' => 'whatsapp',
-                    'recipient_type' => 'individual',
-                    'to' => $to,
-                    'type' => 'text',
-                    'text' => ['preview_url' => false, 'body' => $text],
-                ],
+                'json' => ['messaging_product' => 'whatsapp', 'recipient_type' => 'individual', 'to' => $to] + $message,
             ],
         );
     } catch (Throwable $e) {
@@ -275,7 +275,7 @@ function profile_save(array $p): void
 /**
  * Yksi Claude-kutsu ilman työkaluja. Palauttaa vastauksen tekstin tai null (virhe / kieltäytyminen).
  */
-function claude_complete(array $config, string $system, string $prompt, string $effort = 'low', int $maxTokens = 4000): ?string
+function claude_complete(array $config, string $system, string $prompt, string $effort = 'low', int $maxTokens = 4000, ?array $schema = null): ?string
 {
     if (is_placeholder($config['anthropic_api_key'] ?? null)) {
         return null;
@@ -286,6 +286,10 @@ function claude_complete(array $config, string $system, string $prompt, string $
         requestOptions: ['transporter' => new GuzzleHttp\Client(['timeout' => 120.0]), 'maxRetries' => 2],
     );
     try {
+        $outputConfig = ['effort' => $effort];
+        if ($schema !== null) {
+            $outputConfig['format'] = ['type' => 'json_schema', 'schema' => $schema]; // vastaus aina tämän JSON-rakenteen mukainen
+        }
         $res = $client->request(
             method: 'post',
             path: 'v1/messages',
@@ -293,7 +297,7 @@ function claude_complete(array $config, string $system, string $prompt, string $
             body: (object) [
                 'model' => (string) ($config['model'] ?? 'claude-opus-5-5'),
                 'max_tokens' => $maxTokens,
-                'output_config' => (object) ['effort' => $effort],
+                'output_config' => (object) $outputConfig,
                 'system' => $system,
                 'messages' => [(object) ['role' => 'user', 'content' => $prompt]],
                 'fallbacks' => 'default',

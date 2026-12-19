@@ -141,6 +141,11 @@ label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
 .wb.me{align-self:flex-end;background:light-dark(#d9fdd3,#1f4a2f)}
 .wb time{display:block;text-align:end;font-size:12px;color:var(--mute)}
 .wacomp{padding:10px;border-top:1px solid var(--line);background:var(--card);display:flex;flex-direction:column;gap:8px}
+.svcrow{display:grid;grid-template-columns:2fr 1fr 96px 96px 44px;gap:8px;align-items:end;margin-bottom:8px}.svcrow label{margin:0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.svcrow .del{min-height:44px;border:1px solid var(--line);background:transparent;border-radius:10px}
+@media(max-width:560px){.svcrow{grid-template-columns:1fr 1fr;padding-bottom:8px;border-bottom:1px solid var(--line)}.svcrow>:first-child{grid-column:1/-1}}
+.bkdays{border:0;padding:0;margin:12px 0 0}.bkdays legend{font-weight:600;font-size:14px;margin-bottom:6px}#bkDays{display:flex;flex-wrap:wrap;gap:6px}#bkDays label{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:20px;padding:6px 12px;margin:0;min-height:40px;font-weight:500}#bkDays input{width:auto;min-height:0;accent-color:var(--acc)}
+.wbtns{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.wbtns span{border:1px solid var(--acct);color:var(--acct);border-radius:14px;padding:2px 10px;font-size:13px;background:var(--card)}
+.wapause{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 14px;background:var(--warnbg);color:var(--warn);font-size:14px}.wapause .btn{min-height:36px;padding:6px 12px}
 .waerr{color:var(--warn);font-size:14px}.waerr:empty{display:none}
 .wacomp textarea{width:100%;min-height:70px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg);font-size:16px;resize:vertical}
 @media(max-width:700px){.wa{grid-template-columns:minmax(0,1fr)}.walist{border-inline-end:0;border-bottom:1px solid var(--line)}}
@@ -215,6 +220,15 @@ label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
   <label for="b-services" data-t="f_services"></label><textarea id="b-services"></textarea>
   <label for="b-notes" data-t="f_notes"></label><textarea id="b-notes"></textarea>
   <div class="row" style="margin-top:14px"><button type="button" class="btn ghost" id="resetAll" data-t="reset"></button><span class="note" id="saved" data-t="autosave"></span></div>
+  </form>
+  <form class="card f" id="bookForm" style="margin-top:16px"><h2 data-t="bkTitle"></h2><p class="note" data-t="bkDesc" style="margin:0 0 10px"></p>
+   <div id="bkSvc"></div><button type="button" class="btn ghost" id="bkAdd" data-t="bkAdd"></button>
+   <div class="grid2" style="margin-top:12px"><div><label for="bk-open" data-t="bkOpen"></label><input id="bk-open" type="time"></div><div><label for="bk-close" data-t="bkClose"></label><input id="bk-close" type="time"></div></div>
+   <fieldset class="bkdays"><legend data-t="bkDays"></legend><div id="bkDays"></div></fieldset>
+   <label for="bk-staff" data-t="bkStaff"></label><textarea id="bk-staff" style="min-height:70px"></textarea>
+   <label for="bk-question" data-t="bkQuestion"></label><input id="bk-question">
+   <label for="bk-payment" data-t="bkPayment"></label><input id="bk-payment">
+   <label for="bk-review" data-t="bkReview"></label><input id="bk-review" type="url" placeholder="https://g.page/r/…">
   </form></section>
 </main>
 <dialog id="keyDlg" aria-labelledby="keyT"><form method="dialog" id="keyForm"><h2 id="keyT"></h2><p id="keyD"></p><input id="keyIn" type="password" autocomplete="current-password"><div class="err" id="keyE" hidden></div><div class="row"><button class="btn ghost" value="cancel" id="keyX"></button><button class="btn acc" value="ok" id="keyS"></button></div></form></dialog>
@@ -237,7 +251,7 @@ en:{tagline:"Knows your business",n_chat:"Chat",n_inbox:"Inbox",n_whatsapp:"What
  wDaily:t=>`Daily ${t}`,wWeekly:(d,t)=>`Every ${d} ${t}`,wMonthly:t=>`1st of each month ${t}`,
  jobsNote:"Jobs run on their own at the set time while Opas is open in a tab. If it was closed, missed jobs run as soon as you open it.",
  waSub:"Customer chats from WhatsApp. Opas spots new leads here too and suggests replies.",notifyTitle:"Opas on your WhatsApp",notifyDesc:"Get alerts and job results as WhatsApp messages, so you don't have to open the app.",notifyLabel:"Send me alerts and summaries on WhatsApp",phone:"Your phone number",
- simNote:"Sample conversations. A real WhatsApp connection needs a WhatsApp Business account and a server.",suggest:"Suggest a reply",autoTitle:"Automatic replies",autoDesc:"Opas answers customers' WhatsApp messages straight away, even when this app is closed. It uses your prices, opening hours and free times, and leaves bookings and anything unclear for you to confirm. You can see every reply here.",autoLabel:"Let Opas reply to customers automatically",autoDemo:"Works once WhatsApp is connected on the server (wa.php).",aiTag:"Opas",waAuto:n=>`Opas replied automatically to ${n}`,newLbl:"New",waLive:"Connected to your real WhatsApp Business number. New messages appear here within about 15 seconds.",waWindow:"This customer hasn't written in the last 24 hours, so WhatsApp only allows an approved template message. Wait for them to write, or call them.",waNew:n=>`New WhatsApp message from ${n}`,waFail:m=>"WhatsApp: "+m,typeMsg:"Type a message",pickChat:"Pick a conversation",chLbl:"Channel",chMail:"Email",msgLbl:"Message",
+ simNote:"Sample conversations. A real WhatsApp connection needs a WhatsApp Business account and a server.",suggest:"Suggest a reply",autoTitle:"AI agent on WhatsApp",autoDesc:"Opas answers customers on WhatsApp straight away, even when this app is closed: welcome buttons, prices, booking from your free times, one question for you, a reminder the day before, rescheduling and cancelling, a review request after the visit and an invitation to book again. A customer can ask for a person at any time. Set services and hours under My business.",autoLabel:"Let the AI agent serve customers",bkTitle:"Booking on WhatsApp",bkDesc:"The AI agent books these services into free times in your calendar. Works for one person or a whole team.",bkAdd:"+ Add service",bkName:"Service",bkPrice:"Price",bkDur:"Length (min)",bkRepeat:"Repeat (months)",bkRepeatHint:"After this many months the agent invites the customer to book again (0 = never)",bkDel:"Remove",bkOpen:"Workday starts",bkClose:"Workday ends",bkDays:"Bookable days",bkStaff:"Team members (one per line, optional — customers can pick)",bkQuestion:"Question to ask when booking",bkPayment:"Payment method",bkReview:"Review link (e.g. Google)",newBooking:(id,t)=>`New booking #${id}: ${t}`,waPaused:"Opas is paused in this chat because you are handling it.",waHandoff:"🙋 The customer wants to talk to you.",resume:"Let Opas continue",autoDemo:"Works once WhatsApp is connected on the server (wa.php).",aiTag:"Opas",waAuto:n=>`Opas replied automatically to ${n}`,newLbl:"New",waLive:"Connected to your real WhatsApp Business number. New messages appear here within about 15 seconds.",waWindow:"This customer hasn't written in the last 24 hours, so WhatsApp only allows an approved template message. Wait for them to write, or call them.",waNew:n=>`New WhatsApp message from ${n}`,waFail:m=>"WhatsApp: "+m,typeMsg:"Type a message",pickChat:"Pick a conversation",chLbl:"Channel",chMail:"Email",msgLbl:"Message",
  draftWa:(first,slot,owner)=>`Hi ${first}! Thanks for your message 😊 Yes, we can help. I could come and take a look ${slot} — would that work? The visit is free. – ${owner}`,
  l_wa:"Read WhatsApp messages",l_waSent:t=>`Sent a WhatsApp message to ${t}`,g_waSent:t=>`WhatsApp message to ${t}`,l_notify:"Sent a summary to your WhatsApp",g_notify:"Summary sent to your WhatsApp",
  nextRun:"Next run",lastRun:"Last run",autoRun:"Scheduled job",late:" · missed run, done now",toastDone:"Opas ran a scheduled job",open:"Open",
@@ -277,7 +291,7 @@ fi:{tagline:"Tuntee yrityksesi",n_chat:"Keskustelu",n_inbox:"Saapuneet",n_whatsa
  wDaily:t=>`Päivittäin ${t}`,wWeekly:(d,t)=>`Joka ${d} ${t}`,wMonthly:t=>`Kuun 1. päivä ${t}`,
  jobsNote:"Tehtävät suoritetaan itsestään sovittuun aikaan, kun Opas on auki välilehdellä. Jos se oli suljettuna, väliin jääneet tehtävät suoritetaan heti kun avaat sen.",
  waSub:"Asiakkaiden WhatsApp-keskustelut. Opas tunnistaa uudet liidit täältäkin ja ehdottaa vastauksia.",notifyTitle:"Opas WhatsAppissasi",notifyDesc:"Saat hälytykset ja tehtävien tulokset WhatsApp-viesteinä, joten sovellusta ei tarvitse avata.",notifyLabel:"Lähetä minulle hälytykset ja yhteenvedot WhatsAppiin",phone:"Puhelinnumerosi",
- simNote:"Esimerkkikeskusteluja. Oikea WhatsApp-yhteys vaatii WhatsApp Business -tilin ja palvelimen.",suggest:"Ehdota vastausta",autoTitle:"Automaattiset vastaukset",autoDesc:"Opas vastaa asiakkaiden WhatsApp-viesteihin heti, myös kun sovellus on kiinni. Se käyttää hintojasi, aukioloaikojasi ja vapaita aikoja, ja jättää varaukset ja epäselvät asiat sinun vahvistettaviksi. Näet jokaisen vastauksen täällä.",autoLabel:"Anna Oppaan vastata asiakkaille automaattisesti",autoDemo:"Toimii, kun WhatsApp on yhdistetty palvelimella (wa.php).",aiTag:"Opas",waAuto:n=>`Opas vastasi automaattisesti: ${n}`,newLbl:"Uusi",waLive:"Yhdistetty oikeaan WhatsApp Business -numeroosi. Uudet viestit näkyvät täällä noin 15 sekunnissa.",waWindow:"Asiakas ei ole kirjoittanut viimeisen 24 tunnin aikana, joten WhatsApp sallii vain hyväksytyn viestipohjan. Odota asiakkaan viestiä tai soita.",waNew:n=>`Uusi WhatsApp-viesti: ${n}`,waFail:m=>"WhatsApp: "+m,typeMsg:"Kirjoita viesti",pickChat:"Valitse keskustelu",chLbl:"Kanava",chMail:"Sähköposti",msgLbl:"Viesti",
+ simNote:"Esimerkkikeskusteluja. Oikea WhatsApp-yhteys vaatii WhatsApp Business -tilin ja palvelimen.",suggest:"Ehdota vastausta",autoTitle:"AI-agentti WhatsAppissa",autoDesc:"Opas palvelee asiakkaita WhatsAppissa heti, myös kun sovellus on kiinni: tervetuloviesti painikkeilla, hinnat, ajanvaraus vapaista ajoista, yksi lisäkysymys sinua varten, muistutus edellisenä päivänä, siirto ja peruutus, arvostelupyyntö käynnin jälkeen ja kutsu uudelle käynnille. Asiakas voi milloin tahansa pyytää ihmistä. Palvelut ja ajat asetetaan Yritykseni-sivulla.",autoLabel:"Anna AI-agentin palvella asiakkaita",bkTitle:"Ajanvaraus WhatsAppissa",bkDesc:"AI-agentti varaa näitä palveluja kalenterisi vapaisiin aikoihin. Sopii yhden hengen yritykselle tai koko tiimille.",bkAdd:"+ Lisää palvelu",bkName:"Palvelu",bkPrice:"Hinta",bkDur:"Kesto (min)",bkRepeat:"Toisto (kk)",bkRepeatHint:"Näin monen kuukauden kuluttua agentti kutsuu asiakkaan varaamaan uudelleen (0 = ei koskaan)",bkDel:"Poista",bkOpen:"Työpäivä alkaa",bkClose:"Työpäivä päättyy",bkDays:"Varattavat päivät",bkStaff:"Henkilöt (yksi per rivi, valinnainen – asiakas voi valita)",bkQuestion:"Kysymys varauksen yhteydessä",bkPayment:"Maksutapa",bkReview:"Arvostelulinkki (esim. Google)",newBooking:(id,t)=>`Uusi varaus #${id}: ${t}`,waPaused:"Opas pitää taukoa tässä keskustelussa, koska hoidat sen itse.",waHandoff:"🙋 Asiakas haluaa puhua sinun kanssasi.",resume:"Anna Oppaan jatkaa",autoDemo:"Toimii, kun WhatsApp on yhdistetty palvelimella (wa.php).",aiTag:"Opas",waAuto:n=>`Opas vastasi automaattisesti: ${n}`,newLbl:"Uusi",waLive:"Yhdistetty oikeaan WhatsApp Business -numeroosi. Uudet viestit näkyvät täällä noin 15 sekunnissa.",waWindow:"Asiakas ei ole kirjoittanut viimeisen 24 tunnin aikana, joten WhatsApp sallii vain hyväksytyn viestipohjan. Odota asiakkaan viestiä tai soita.",waNew:n=>`Uusi WhatsApp-viesti: ${n}`,waFail:m=>"WhatsApp: "+m,typeMsg:"Kirjoita viesti",pickChat:"Valitse keskustelu",chLbl:"Kanava",chMail:"Sähköposti",msgLbl:"Viesti",
  draftWa:(first,slot,owner)=>`Hei ${first}! Kiitos viestistä 😊 Kyllä, voimme auttaa. Pääsisin katsomaan kohdetta ${slot} — sopisiko se? Käynti on maksuton. – ${owner}`,
  l_wa:"Luin WhatsApp-viestit",l_waSent:t=>`Lähetin WhatsApp-viestin: ${t}`,g_waSent:t=>`WhatsApp-viesti: ${t}`,l_notify:"Lähetin yhteenvedon WhatsAppiisi",g_notify:"Yhteenveto lähetetty WhatsAppiisi",
  nextRun:"Seuraava ajo",lastRun:"Viimeksi ajettu",autoRun:"Ajastettu tehtävä",late:" · väliin jäänyt ajo, tehty nyt",toastDone:"Opas suoritti ajastetun tehtävän",open:"Avaa",
@@ -317,7 +331,7 @@ sv:{tagline:"Känner ditt företag",n_chat:"Chatt",n_inbox:"Inkorg",n_whatsapp:"
  wDaily:t=>`Dagligen ${t}`,wWeekly:(d,t)=>`Varje ${d} ${t}`,wMonthly:t=>`Den 1:a varje månad ${t}`,
  jobsNote:"Uppgifterna körs av sig själva vid angiven tid medan Opas är öppen i en flik. Om den var stängd körs missade uppgifter så fort du öppnar den.",
  waSub:"Kundchattar från WhatsApp. Opas hittar nya leads här också och föreslår svar.",notifyTitle:"Opas på din WhatsApp",notifyDesc:"Få larm och resultat från uppgifter som WhatsApp-meddelanden, utan att öppna appen.",notifyLabel:"Skicka larm och sammanfattningar till min WhatsApp",phone:"Ditt telefonnummer",
- simNote:"Exempelkonversationer. En riktig WhatsApp-koppling kräver ett WhatsApp Business-konto och en server.",suggest:"Föreslå svar",autoTitle:"Automatiska svar",autoDesc:"Opas svarar direkt på kundernas WhatsApp-meddelanden, även när appen är stängd. Den använder dina priser, öppettider och lediga tider och lämnar bokningar och oklara frågor åt dig att bekräfta. Du ser varje svar här.",autoLabel:"Låt Opas svara kunderna automatiskt",autoDemo:"Fungerar när WhatsApp är anslutet på servern (wa.php).",aiTag:"Opas",waAuto:n=>`Opas svarade automatiskt till ${n}`,newLbl:"Ny",waLive:"Ansluten till ditt riktiga WhatsApp Business-nummer. Nya meddelanden syns här inom cirka 15 sekunder.",waWindow:"Kunden har inte skrivit under de senaste 24 timmarna, så WhatsApp tillåter bara en godkänd mall. Vänta på kundens meddelande eller ring.",waNew:n=>`Nytt WhatsApp-meddelande från ${n}`,waFail:m=>"WhatsApp: "+m,typeMsg:"Skriv ett meddelande",pickChat:"Välj en konversation",chLbl:"Kanal",chMail:"E-post",msgLbl:"Meddelande",
+ simNote:"Exempelkonversationer. En riktig WhatsApp-koppling kräver ett WhatsApp Business-konto och en server.",suggest:"Föreslå svar",autoTitle:"AI-agent på WhatsApp",autoDesc:"Opas betjänar kunder på WhatsApp direkt, även när appen är stängd: välkomstknappar, priser, bokning på lediga tider, en fråga åt dig, påminnelse dagen innan, ombokning och avbokning, recensionsförfrågan efter besöket och inbjudan att boka igen. Kunden kan när som helst be om en person. Tjänster och tider ställs in under Mitt företag.",autoLabel:"Låt AI-agenten betjäna kunderna",bkTitle:"Bokning på WhatsApp",bkDesc:"AI-agenten bokar dessa tjänster på lediga tider i din kalender. Passar en person eller ett helt team.",bkAdd:"+ Lägg till tjänst",bkName:"Tjänst",bkPrice:"Pris",bkDur:"Längd (min)",bkRepeat:"Åter (mån)",bkRepeatHint:"Efter så många månader bjuder agenten in kunden att boka igen (0 = aldrig)",bkDel:"Ta bort",bkOpen:"Arbetsdagen börjar",bkClose:"Arbetsdagen slutar",bkDays:"Bokningsbara dagar",bkStaff:"Personer (en per rad, valfritt – kunden kan välja)",bkQuestion:"Fråga vid bokning",bkPayment:"Betalningssätt",bkReview:"Recensionslänk (t.ex. Google)",newBooking:(id,t)=>`Ny bokning #${id}: ${t}`,waPaused:"Opas pausar i den här chatten eftersom du sköter den själv.",waHandoff:"🙋 Kunden vill prata med dig.",resume:"Låt Opas fortsätta",autoDemo:"Fungerar när WhatsApp är anslutet på servern (wa.php).",aiTag:"Opas",waAuto:n=>`Opas svarade automatiskt till ${n}`,newLbl:"Ny",waLive:"Ansluten till ditt riktiga WhatsApp Business-nummer. Nya meddelanden syns här inom cirka 15 sekunder.",waWindow:"Kunden har inte skrivit under de senaste 24 timmarna, så WhatsApp tillåter bara en godkänd mall. Vänta på kundens meddelande eller ring.",waNew:n=>`Nytt WhatsApp-meddelande från ${n}`,waFail:m=>"WhatsApp: "+m,typeMsg:"Skriv ett meddelande",pickChat:"Välj en konversation",chLbl:"Kanal",chMail:"E-post",msgLbl:"Meddelande",
  draftWa:(first,slot,owner)=>`Hej ${first}! Tack för meddelandet 😊 Ja, vi kan hjälpa till. Jag kan komma och titta ${slot} — passar det? Besöket är kostnadsfritt. – ${owner}`,
  l_wa:"Läste WhatsApp-meddelanden",l_waSent:t=>`Skickade ett WhatsApp-meddelande till ${t}`,g_waSent:t=>`WhatsApp-meddelande till ${t}`,l_notify:"Skickade en sammanfattning till din WhatsApp",g_notify:"Sammanfattning skickad till din WhatsApp",
  nextRun:"Nästa körning",lastRun:"Senast körd",autoRun:"Schemalagd uppgift",late:" · missad körning, gjord nu",toastDone:"Opas körde en schemalagd uppgift",open:"Öppna",
@@ -373,6 +387,7 @@ function seed(lang){return{lang,
   notes:{en:"Service area: Uusimaa and the capital region (Porvoo, Sipoo, Askola, Pornainen, Loviisa, Myrskylä, Pukkila, Mäntsälä, Kerava, Järvenpää, Tuusula, Vantaa, Helsinki, Espoo). Household tax credit 40% of the labour share (deductible €150/year) — mention it in quotes. Free assessment visit when needed. Phone 044 965 4417, info@zemo-services.fi. Answer in the customer's language (Finnish or Swedish).",fi:"Palvelualue: Uusimaa ja pääkaupunkiseutu (Porvoo, Sipoo, Askola, Pornainen, Loviisa, Myrskylä, Pukkila, Mäntsälä, Kerava, Järvenpää, Tuusula, Vantaa, Helsinki, Espoo). Kotitalousvähennys 40 % työn osuudesta (omavastuu 150 €/v) — mainitse se tarjouksissa. Maksuton arviokäynti tarvittaessa. Puhelin 044 965 4417, info@zemo-services.fi. Vastaa asiakkaan kielellä (suomi tai ruotsi).",sv:"Serviceområde: Nyland och huvudstadsregionen (Borgå, Sibbo, Askola, Borgnäs, Lovisa, Mörskom, Pukkila, Mäntsälä, Kervo, Träskända, Tusby, Vanda, Helsingfors, Esbo). Hushållsavdrag 40 % av arbetsandelen (självrisk 150 €/år) — nämn det i offerter. Kostnadsfritt bedömningsbesök vid behov. Telefon 044 965 4417, info@zemo-services.fi. Svara på kundens språk (finska eller svenska)."}},
  apps:{mail:true,wa:true,cal:true,inv:true,team:false,sheets:false,social:false,docs:false},
  notify:{on:false,phone:""},
+ booking:BKSEED(),
  wa:WASEED(),
  emails:[
   {id:"e1",from:"Riikka Laaksonen",subject:{en:"Snow clearing for the 2026–27 winter season",fi:"Lumityöt talvikaudelle 2026–27",sv:"Snöröjning för vintersäsongen 2026–27"},body:{en:"Hello! I manage As Oy Keravan Koivikko (12 flats). We're looking for someone to clear snow by hand from the stairs and walkways, plus sanding. Could you send a quote for the season?",fi:"Hei! Isännöin As Oy Keravan Koivikkoa (12 asuntoa). Etsimme tekijää, joka hoitaa portaiden ja kulkuväylien lumityöt käsin sekä hiekoituksen. Voisitteko lähettää tarjouksen koko kaudesta?",sv:"Hej! Jag förvaltar As Oy Keravan Koivikko (12 lägenheter). Vi söker någon som skottar trappor och gångar för hand och sandar. Kan ni skicka en offert för hela säsongen?"},rd:1,rs:7.6,value:2400,lead:true,replied:false},
@@ -394,6 +409,7 @@ function seed(lang){return{lang,
   {id:"c7",title:{en:"Home cleaning — Kallio",fi:"Kotisiivous — Kallio",sv:"Hemstädning — Kallio"},d:4,s:9,dur:3,c:1}],
  jobs:[{id:"j1",text:{en:"Summarise my new messages and tell me about potential customers",fi:"Tiivistä uudet viestini ja kerro mahdollisista asiakkaista",sv:"Sammanfatta mina nya meddelanden och berätta om möjliga kunder"},sched:{freq:"daily",dow:0,time:"07:00"},on:true,last:Date.now(),runs:0}],
  log:[],chat:[]};}
+function BKSEED(){return {services:[{name:"Rännien puhdistus",price:"249 €",dur:120,repeat:6},{name:"Kotisiivous",price:"45 €/h",dur:120,repeat:0},{name:"Pihatyöt",price:"alk. 64 €",dur:120,repeat:0},{name:"Maksuton arviokäynti",price:"0 €",dur:30,repeat:0}],staff:"",days:[0,1,2,3,4],open:"08:00",close:"17:00",question:"Mikä on kohteen osoite, ja onko jotain, mitä meidän pitää tietää etukäteen?",payment:"Lasku käynnin jälkeen. Kotitalousvähennys 40 % työn osuudesta.",review:""}}
 function WASEED(){return[
   {id:"w1",ch:"wa",from:"Timo Korhonen",phone:"+358 40 555 0142",value:249,lead:true,replied:false,rd:0,rs:18.3,
    msgs:[{me:0,t:"18.18",text:{fi:"Moi! Meidän rännit tulvii joka sateella 😩 Ehtisittekö puhdistaa ne vielä ennen pakkasia? Omakotitalo Järvenpäässä.",en:"Hi! Our gutters overflow every time it rains 😩 Could you clean them before the frost? Detached house in Järvenpää.",sv:"Hej! Våra takrännor svämmar över varje gång det regnar 😩 Hinner ni rensa dem före frosten? Egnahemshus i Träskända."}}]},
@@ -414,10 +430,19 @@ const findLead=id=>state.emails.find(x=>x.id===id)||state.wa.find(x=>x.id===id);
 const lastIn=w=>[...w.msgs].reverse().find(m=>!m.me);
 const overdue=()=>state.invoices.filter(i=>i.status==="overdue");
 const dueTxt=v=>v.status==="paid"?T().paidTxt:v.dd<0?T().overdueBy(-v.dd):T().dueIn(v.dd);
+const weekMon=()=>{const d=new Date();d.setHours(0,0,0,0);const w=(d.getDay()+6)%7;d.setDate(d.getDate()+(w>4?7-w:-w));return d}; // weekend: next week
+const isoDate=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+// Own calendar entries + WhatsApp bookings of this week
+function calEvents(){
+ const mon=weekMon(),out=[...state.events];
+ for(const b of state.bookings||[]){if(b.status!=="confirmed")continue;const d=Math.round((new Date(b.date+"T12:00")-mon)/864e5);
+  if(d>=0&&d<=4)out.push({id:"b"+b.id,title:"📲 "+b.svc_name+" – "+b.name+(b.staff?" ("+b.staff+")":""),d,s:b.start/60,dur:b.dur/60,c:1,bk:b.id})}
+ return out;
+}
 function freeSlots(n=4){
  const out=[];
  for(let k=0;k<5&&out.length<n;k++){const d=(todayIdx+k)%5;
-  for(let h=10;h<=16&&out.length<n;h++){if(!state.events.some(e=>e.d===d&&h<e.s+e.dur&&h+1>e.s)){out.push({d,s:h,label:slot(d,h)});h+=2}}}
+  for(let h=10;h<=16&&out.length<n;h++){if(!calEvents().some(e=>e.d===d&&h<e.s+e.dur&&h+1>e.s)){out.push({d,s:h,label:slot(d,h)});h+=2}}}
  return out;
 }
 const draftFor=e=>{const X=L[e.lang]||T(),sl=freeSlots(2).map(f=>`${X.days[f.d]} ${hm(f.s)}`),sub=e.subject&&typeof e.subject==="object"?(e.subject[e.lang]??tr(e.subject)):tr(e.subject);
@@ -461,8 +486,8 @@ const TOOLS=[
   run(i){need("inv");const v=findInv(i.invoice_id);if(!v)throw new Error(T().e_noinv);if(v.status==="paid")throw new Error(T().e_paid);v.reminders++;addLog(T().g_rem(v.id,v.client));return{sent:true,client:v.client,amount_eur:v.amount}}},
  {name:"mark_invoice_paid",label:i=>T().l_paid(i.invoice_id),description:"Mark an invoice as paid.",inputSchema:{type:"object",properties:{invoice_id:{type:"string"}},required:["invoice_id"]},
   run(i){need("inv");const v=findInv(i.invoice_id);if(!v)throw new Error(T().e_noinv);v.status="paid";addLog(T().g_paid(v.id));return{ok:true}}},
- {name:"get_calendar",label:()=>T().l_cal(state.events.length),description:"List this week's events. d is the day index 0=Monday..4=Friday, s the start hour (decimal, 24h), dur in hours. Also returns free one-hour slots.",inputSchema:{type:"object",properties:{}},
-  run(){need("cal");return{today:L.en.days[todayIdx],events:state.events.map(e=>({id:e.id,title:tr(e.title),day:L.en.days[e.d],d:e.d,s:e.s,dur:e.dur})),free:freeSlots(6).map(x=>({d:x.d,s:x.s,label:x.label}))}}},
+ {name:"get_calendar",label:()=>T().l_cal(calEvents().length),description:"List this week's events. d is the day index 0=Monday..4=Friday, s the start hour (decimal, 24h), dur in hours. Also returns free one-hour slots.",inputSchema:{type:"object",properties:{}},
+  run(){need("cal");return{today:L.en.days[todayIdx],events:calEvents().map(e=>({id:e.id,title:tr(e.title),day:L.en.days[e.d],d:e.d,s:e.s,dur:e.dur,whatsapp_booking:!!e.bk})),free:freeSlots(6).map(x=>({d:x.d,s:x.s,label:x.label}))}}},
  {name:"add_event",label:i=>T().l_add(i.title),description:"Add or hold a calendar event. d = day index 0..4 (Monday..Friday), s = start hour 8..18.",inputSchema:{type:"object",properties:{title:{type:"string"},d:{type:"integer"},s:{type:"number"},dur:{type:"number"}},required:["title","d","s"]},
   run(i){need("cal");const ev={id:"c"+Date.now(),title:i.title,d:Math.max(0,Math.min(4,i.d|0)),s:Math.max(8,Math.min(18,+i.s)),dur:+i.dur||1,c:2};state.events.push(ev);addLog(T().g_new(ev.title,slot(ev.d,ev.s)));return{ok:true}}},
  {name:"move_event",label:i=>T().l_move(slot(Math.max(0,Math.min(4,i.d|0)),+i.s||9)),description:"Move an existing event to a new day index (0..4) and start hour.",inputSchema:{type:"object",properties:{event_id:{type:"string"},d:{type:"integer"},s:{type:"number"}},required:["event_id","d","s"]},
@@ -570,19 +595,26 @@ async function waFetch(opts){
 }
 function waMerge(threads,first){
  const x=T(),old=Object.fromEntries(state.wa.map(w=>[w.id,w]));const fresh=[];
- state.wa=threads.map(t=>{const o=old[t.id],msgs=t.msgs.map(m=>({me:m.me?1:0,ai:m.ai?1:0,text:m.text,t:waTime(m.ts),st:m.status||"",err:m.error||""}));
+ state.wa=threads.map(t=>{const o=old[t.id],msgs=t.msgs.map(m=>({me:m.me?1:0,ai:m.ai?1:0,bt:m.buttons||null,text:m.text,t:waTime(m.ts),st:m.status||"",err:m.error||""}));
   const ins=msgs.filter(m=>!m.me).length,ais=msgs.filter(m=>m.ai).length,last=msgs[msgs.length-1],ownerLast=!!(last&&last.me&&!last.ai);
   const mine=!!state.notify.phone&&waNum(state.notify.phone)===t.id;
   const lead=!mine&&(o?(o.lead||(ins>(o.ins||0)&&!ownerLast)):(ins>0&&!ownerLast));
   if(!first&&ins>(o?.ins||0)&&!ownerLast)fresh.push(t.name||"+"+t.id);
   if(!first&&ais>(o?.ais||0))addLog(x.waAuto(t.name||"+"+t.id));
-  return{id:t.id,ch:"wa",live:1,from:t.name||"+"+t.id,phone:"+"+t.id,value:o?.value||0,lead,replied:ownerLast,win:t.window_open,ins,ais,rd:todayIdx,rs:9,msgs}});
- for(const n of fresh){addLog(x.waNew(n));if(view()!=="whatsapp"){$("toastTx").textContent=x.waNew(n);$("toastGo").textContent=x.open;$("toastGo").href="#whatsapp";$("toast").hidden=false}if(document.hidden)document.title="(1) "+baseTitle}
+  if(!first&&t.handoff&&!o?.handoff)fresh.push(null),notifyToast(x.waHandoff+" – "+(t.name||"+"+t.id),"#whatsapp"),addLog(x.waHandoff+" "+(t.name||""));
+  return{id:t.id,ch:"wa",live:1,from:t.name||"+"+t.id,phone:"+"+t.id,value:o?.value||0,lead,replied:ownerLast,win:t.window_open,ins,ais,paused:!!t.paused,handoff:!!t.handoff,rd:todayIdx,rs:9,msgs}});
+ for(const n of fresh.filter(Boolean)){addLog(x.waNew(n));if(view()!=="whatsapp"){$("toastTx").textContent=x.waNew(n);$("toastGo").textContent=x.open;$("toastGo").href="#whatsapp";$("toast").hidden=false}if(document.hidden)document.title="(1) "+baseTitle}
+}
+function notifyToast(text,href){$("toastTx").textContent=text;$("toastGo").textContent=T().open;$("toastGo").href=href;$("toast").hidden=false;if(document.hidden)document.title="(1) "+baseTitle}
+function bookMerge(list,first){
+ const old=new Set((state.bookings||[]).map(b=>b.id)),x=T();
+ if(!first)for(const b of list)if(!old.has(b.id)&&b.status==="confirmed"){const t=b.svc_name+" – "+b.name+", "+b.date.split("-").reverse().slice(0,2).join(".")+". "+hm(b.start/60);addLog(x.newBooking(b.id,t));notifyToast(x.newBooking(b.id,t),"#calendar")}
+ state.bookings=list;
 }
 let waBusy=false,waLoaded=false;
 async function waSync(){
  if(!WAL||waBusy)return;waBusy=true;
- try{const j=await waFetch({method:"GET"});const first=!waLoaded;waMerge(j.threads||[],first);waLoaded=true;if(first){state.autoReply=!!j.auto_reply;waProfile()}save();renderAll()}catch(e){}finally{waBusy=false}
+ try{const j=await waFetch({method:"GET"});const first=!waLoaded;waMerge(j.threads||[],first);bookMerge(j.bookings||[],first);waLoaded=true;if(first){state.autoReply=!!j.auto_reply;waProfile()}save();renderAll()}catch(e){}finally{waBusy=false}
 }
 async function waSend(to,text){
  const j=await waFetch({method:"POST",body:JSON.stringify({to,text})});
@@ -594,8 +626,10 @@ async function waSend(to,text){
 let wpT;function waProfileSoon(){clearTimeout(wpT);wpT=setTimeout(waProfile,1500)}
 // Business details for automatic replies when the app is closed
 async function waProfile(){
- if(!WAL||!waLoaded)return;const b=state.biz;
- try{const j=await waFetch({method:"POST",body:JSON.stringify({action:"profile",profile:{auto_reply:!!state.autoReply,name:tr(b.name),type:tr(b.type),owner:b.owner,hours:tr(b.hours),services:tr(b.services),notes:tr(b.notes),tone:L.en.tones[b.tone]??String(b.tone),free_slots:freeSlots(4).map(f=>f.label),owner_phone:state.notify.phone||""}})});
+ if(!WAL||!waLoaded)return;const b=state.biz,bk=state.booking;
+ try{const j=await waFetch({method:"POST",body:JSON.stringify({action:"profile",profile:{auto_reply:!!state.autoReply,name:tr(b.name),type:tr(b.type),owner:b.owner,hours:tr(b.hours),services_text:tr(b.services),notes:tr(b.notes),tone:L.en.tones[b.tone]??String(b.tone),free_slots:freeSlots(4).map(f=>f.label),owner_phone:state.notify.phone||"",
+  book_services:bk.services.filter(v=>v.name.trim()),staff:bk.staff.split("\n").map(v=>v.trim()).filter(Boolean),days:bk.days,open:bk.open,close:bk.close,question:bk.question,payment:bk.payment,review_url:bk.review,
+  busy:state.events.map(e=>{const d=weekMon();d.setDate(d.getDate()+e.d);return{date:isoDate(d),start:Math.round(e.s*60),dur:Math.round(e.dur*60)}})}})});
   state.autoReply=!!j.auto_reply;save();renderWa()}catch(e){}
 }
 async function probeWa(){
@@ -701,7 +735,7 @@ function renderMsgs(scroll){
  if(scroll||atEnd)box.scrollTop=box.scrollHeight;
 }
 function renderSide(){
- const x=T(),td=state.events.filter(e=>e.d===todayIdx).length;
+ const x=T(),td=calEvents().filter(e=>e.d===todayIdx).length;
  $("stats").innerHTML=[[x.s_leads,leads().length,1],[x.s_value,money(leads().reduce((a,b)=>a+b.value,0)),0],[x.s_overdue,money(overdue().reduce((a,b)=>a+b.amount,0)),1],[x.s_today,td,0]].map(([k,v,a])=>`<div class="stat"><span>${k}</span><b class="${a?"acc":""}">${esc(v)}</b></div>`).join("");
  $("log").innerHTML=state.log.length?state.log.slice(0,8).map(l=>`<li>${esc(l.text)}<time>${esc(l.t)}</time></li>`).join(""):`<li class="note">${x.noLog}</li>`;
  $("connLine").textContent=x.conn(APPK.filter(k=>state.apps[k]).length,!!S);
@@ -724,7 +758,7 @@ function renderCal(){
  const H=[8,9,10,11,12,13,14,15,16,17],x=T(),wide=innerWidth>700;
  $("cal").innerHTML=`<div class="hd"></div>`+x.days.map((d,i)=>`<div class="hd ${i===todayIdx?"today":""}"><span>${wide?d:x.dshort[i]}</span></div>`).join("")+
  `<div class="hrs">${H.map(h=>`<div>${hm(h)}</div>`).join("")}</div>`+
- x.days.map((_,i)=>`<div class="col" style="height:${H.length*48}px">${state.events.filter(e=>e.d===i).map(e=>`<div class="ev c${e.c}" style="top:${(e.s-8)*48+2}px;height:${Math.max(e.dur*48-4,22)}px">${esc(tr(e.title))}<small>${hm(e.s)}</small></div>`).join("")}</div>`).join("");
+ x.days.map((_,i)=>`<div class="col" style="height:${H.length*48}px">${calEvents().filter(e=>e.d===i).map(e=>`<div class="ev c${e.c}" style="top:${(e.s-8)*48+2}px;height:${Math.max(e.dur*48-4,22)}px">${esc(tr(e.title))}<small>${hm(e.s)}</small></div>`).join("")}</div>`).join("");
 }
 function renderJobs(){
  const x=T();
@@ -737,7 +771,19 @@ function renderApps(){
  APPK.map((k,i)=>`<button class="node ${state.apps[k]?"on":""}" style="left:${pos[i].x}%;top:${pos[i].y}%" data-app="${k}" aria-pressed="${state.apps[k]}"><span>${ic(APPI[k])}</span>${appT(k)[0]}</button>`).join("");
  $("apps").innerHTML=APPK.map((k,i)=>`<div class="card row" style="flex-wrap:nowrap"><div style="flex:1"><strong>${appT(k)[0]}</strong><p class="note" style="margin:2px 0 0">${appT(k)[1]}</p></div><button class="tg" role="switch" aria-checked="${!!state.apps[k]}" aria-label="${appT(k)[0]}" data-app="${k}"></button></div>`).join("");
 }
+function renderBook(){
+ const x=T(),bk=state.booking,act=document.activeElement;
+ if(!$("bkSvc").contains(act))$("bkSvc").innerHTML=bk.services.map((v,i)=>`<div class="svcrow" data-i="${i}">
+  <div><label for="sv-n${i}">${x.bkName}</label><input id="sv-n${i}" data-k="name" value="${esc(v.name)}"></div>
+  <div><label for="sv-p${i}">${x.bkPrice}</label><input id="sv-p${i}" data-k="price" value="${esc(v.price)}"></div>
+  <div><label for="sv-d${i}">${x.bkDur}</label><input id="sv-d${i}" data-k="dur" type="number" min="15" max="600" step="15" value="${v.dur}"></div>
+  <div><label for="sv-r${i}" title="${x.bkRepeatHint}">${x.bkRepeat}</label><input id="sv-r${i}" data-k="repeat" type="number" min="0" max="24" value="${v.repeat||0}"></div>
+  <button type="button" class="del" data-del="${i}" aria-label="${x.bkDel}: ${esc(v.name)}">✕</button></div>`).join("");
+ $("bkDays").innerHTML=x.dshort.concat(state.lang==="fi"?["la","su"]:state.lang==="sv"?["lör","sön"]:["Sat","Sun"]).slice(0,7).map((d,i)=>`<label><input type="checkbox" data-day="${i}" ${bk.days.includes(i)?"checked":""}>${esc(d)}</label>`).join("");
+ for(const [id,k] of [["bk-open","open"],["bk-close","close"],["bk-staff","staff"],["bk-question","question"],["bk-payment","payment"],["bk-review","review"]]){const el=$(id);if(act!==el)el.value=bk[k]||""}
+}
 function renderBiz(){
+ renderBook();
  for(const k of["name","owner","type","hours","services","notes"]){const el=$("b-"+k);if(document.activeElement!==el)el.value=tr(state.biz[k])??""}
  $("b-tone").innerHTML=T().tones.map((t,i)=>`<option value="${i}">${t}</option>`).join("");$("b-tone").value=state.biz.tone;
 }
@@ -758,7 +804,7 @@ function renderWa(){
  const x=T();if(!selWa||!state.wa.find(w=>w.id===selWa))selWa=state.wa[0]?.id;
  $("waList").innerHTML=state.wa.map(w=>{const l=w.msgs[w.msgs.length-1];return`<button type="button" data-wa="${esc(w.id)}" aria-current="${w.id===selWa}"><strong>${esc(w.from)}${w.lead&&!w.replied?`<i>${w.value?esc(money(w.value)):esc(x.newLbl)}</i>`:""}</strong><span>${l.me?"✓ ":""}${esc(tr(l.text))}</span></button>`}).join("");
  const w=state.wa.find(t=>t.id===selWa);
- $("waPane").innerHTML=w?`<div class="wahead"><strong>${esc(w.from)}</strong><small>${esc(w.phone)}</small></div><div class="wamsgs" id="waMsgs">${w.msgs.map(m=>`<div class="wb ${m.me?"me":""}">${esc(tr(m.text))}<time>${esc(m.t)}${m.ai?" · "+esc(x.aiTag):""}${m.me?(m.st==="read"?" ✓✓":m.st==="failed"?" ⚠ "+esc(m.err):m.st==="sent"?" ✓":" ✓✓"):""}</time></div>`).join("")}</div>
+ $("waPane").innerHTML=w?`<div class="wahead"><strong>${esc(w.from)}</strong><small>${esc(w.phone)}</small></div>${w.live&&w.paused&&state.autoReply?`<div class="wapause"><span>${esc(w.handoff?x.waHandoff:x.waPaused)}</span><button type="button" class="btn ghost" id="waResume">${esc(x.resume)}</button></div>`:""}<div class="wamsgs" id="waMsgs">${w.msgs.map(m=>`<div class="wb ${m.me?"me":""}">${esc(tr(m.text))}${m.bt?`<div class="wbtns">${m.bt.map(b=>`<span>${esc(b)}</span>`).join("")}</div>`:""}<time>${esc(m.t)}${m.ai?" · "+esc(x.aiTag):""}${m.me?(m.st==="read"?" ✓✓":m.st==="failed"?" ⚠ "+esc(m.err):m.st==="sent"?" ✓":" ✓✓"):""}</time></div>`).join("")}</div>
  <form class="wacomp" id="waForm"><div class="waerr" id="waErr" role="alert">${w.live&&w.win===false?esc(x.waWindow):""}</div><textarea id="waText" aria-label="${x.typeMsg}" placeholder="${x.typeMsg}"></textarea><div class="row"><button type="button" class="btn ghost" id="waSuggest">${x.suggest}</button><button class="btn acc">${x.send}</button></div></form>`:`<p class="note" style="padding:16px">${x.pickChat}</p>`;
  const mm=$("waMsgs");if(mm)mm.scrollTop=mm.scrollHeight;
  if(WAL)document.querySelector('#v-whatsapp [data-t="simNote"]').textContent=x.waLive;
@@ -767,6 +813,7 @@ function renderWa(){
 $("v-whatsapp").addEventListener("click",async e=>{
  const b=e.target.closest("[data-wa]");if(b){selWa=b.dataset.wa;renderWa();return}
  if(e.target.id==="notifyTg"){state.notify.on=!state.notify.on;save();renderWa();return}
+ if(e.target.id==="waResume"){const w=state.wa.find(t=>t.id===selWa);if(w){waFetch({method:"POST",body:JSON.stringify({action:"resume",thread:w.id})}).then(()=>{w.paused=false;w.handoff=false;renderWa()}).catch(err=>$("waErr").textContent=err.message)}return}
  if(e.target.id==="autoTg"){state.autoReply=!state.autoReply;save();renderWa();waProfile();return}
  if(e.target.id==="waSuggest"){const w=state.wa.find(t=>t.id===selWa),ta=$("waText");
   ta.value=draftFor(w);
@@ -810,13 +857,21 @@ $("jobForm").addEventListener("submit",e=>{e.preventDefault();newJob($("jobText"
 $("jobFreq").addEventListener("change",()=>{$("jobDayBox").hidden=$("jobFreq").value!=="weekly"});
 $("toastGo").addEventListener("click",()=>{$("toast").hidden=true});
 $("bizForm").addEventListener("input",e=>{const k=e.target.id.slice(2);if(k in state.biz){state.biz[k]=k==="tone"?+e.target.value:e.target.value;save();renderNav();$("saved").textContent=T().saved;waProfileSoon()}});
+$("bookForm").addEventListener("input",e=>{const bk=state.booking,t=e.target,row=t.closest(".svcrow");
+ if(row){const v=bk.services[+row.dataset.i],k=t.dataset.k;v[k]=k==="dur"||k==="repeat"?Math.max(0,+t.value||0):t.value}
+ else if(t.dataset.day!=null){const d=+t.dataset.day;bk.days=t.checked?[...new Set([...bk.days,d])].sort():bk.days.filter(x=>x!==d)}
+ else{const k={"bk-open":"open","bk-close":"close","bk-staff":"staff","bk-question":"question","bk-payment":"payment","bk-review":"review"}[t.id];if(k)bk[k]=t.value}
+ save();waProfileSoon()});
+$("bookForm").addEventListener("click",e=>{const d=e.target.closest("[data-del]");
+ if(d){state.booking.services.splice(+d.dataset.del,1);save();renderBook();waProfileSoon()}
+ if(e.target.id==="bkAdd"){state.booking.services.push({name:"",price:"",dur:60,repeat:0});save();renderBook();$("sv-n"+(state.booking.services.length-1)).focus()}});
 $("resetAll").addEventListener("click",()=>{state=seed(state.lang);proactive();save();renderAll()});
 addEventListener("hashchange",show);
 let rz;addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(renderCal,150)});
 
 function start(d){
  state=load(d);if(!state.chat.length)proactive();
- if(!state.wa){state.wa=WASEED();state.apps.wa=true}if(!state.notify)state.notify={on:false,phone:""};
+ if(!state.wa){state.wa=WASEED();state.apps.wa=true}if(!state.notify)state.notify={on:false,phone:""};if(!state.booking)state.booking=BKSEED();if(!state.bookings)state.bookings=[];
  for(const j of state.jobs)if(!j.sched){j.sched=parseWhen(tr(j.when));j.last=Date.now();j.runs=0}
  save();
  window.claude?.hot?.snapshot?.(()=>state);
