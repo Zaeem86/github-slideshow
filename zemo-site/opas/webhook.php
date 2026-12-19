@@ -1,11 +1,11 @@
 <?php
 /**
- * Opas – WhatsApp-webhook.
- * Meta (WhatsApp Cloud API) kutsuu tätä osoitetta, kun asiakas lähettää viestin
- * tai lähetetyn viestin tila muuttuu. Viestit tallennetaan palvelimelle, ja
- * sovellus hakee ne wa.php:n kautta.
+ * Opas – Metan webhook: WhatsApp, Messenger ja Instagram.
+ * Meta kutsuu tätä osoitetta, kun asiakas lähettää viestin tai lähetetyn viestin
+ * tila muuttuu. Viestit tallennetaan palvelimelle, ja sovellus hakee ne wa.php:n kautta.
  *
- * Webhook-osoite Metan hallintapaneeliin: https://zemo-services.fi/opas/webhook.php
+ * Webhook-osoite Metan hallintapaneeliin (kaikille kolmelle):
+ *   https://zemo-services.fi/opas/webhook.php
  */
 
 declare(strict_types=1);
@@ -16,10 +16,11 @@ require __DIR__ . '/agent.php';
 header('X-Robots-Tag: noindex, nofollow');
 header('Cache-Control: no-store');
 
-$wa = wa_config(opas_config());
-if ($wa === null) {
+$wa = wa_config(opas_config()) ?? [];
+$app = meta_app();
+if ($app === null) {
     http_response_code(503);
-    exit('WhatsApp not configured');
+    exit('Meta not configured');
 }
 
 // ---------- 1) Osoitteen vahvistus (Meta lähettää GET-pyynnön kerran) ----------
@@ -28,7 +29,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     $mode = (string) ($_GET['hub_mode'] ?? '');
     $token = (string) ($_GET['hub_verify_token'] ?? '');
     $challenge = (string) ($_GET['hub_challenge'] ?? '');
-    if ($mode === 'subscribe' && $wa['verify_token'] !== '' && hash_equals($wa['verify_token'], $token)) {
+    if ($mode === 'subscribe' && $app['verify_token'] !== '' && hash_equals($app['verify_token'], $token)) {
         header('Content-Type: text/plain; charset=utf-8');
         echo preg_replace('/[^A-Za-z0-9_\-]/', '', $challenge);
         exit;
@@ -44,7 +45,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 // ---------- 2) Allekirjoituksen tarkistus: vain Meta voi lähettää viestejä ----------
 $raw = (string) file_get_contents('php://input');
 $sig = (string) ($_SERVER['HTTP_X_HUB_SIGNATURE_256'] ?? '');
-$expected = 'sha256=' . hash_hmac('sha256', $raw, $wa['app_secret']);
+$expected = 'sha256=' . hash_hmac('sha256', $raw, $app['app_secret']);
 if ($sig === '' || !hash_equals($expected, $sig)) {
     http_response_code(403);
     exit('Bad signature');
@@ -81,7 +82,7 @@ wa_store(function (array $data) use ($payload, $wa, &$incoming): array {
                 continue;
             }
             // Vain tämän yrityksen numerolle tulleet.
-            if (isset($v['metadata']['phone_number_id']) && (string) $v['metadata']['phone_number_id'] !== $wa['phone_number_id']) {
+            if ($wa === [] || (isset($v['metadata']['phone_number_id']) && (string) $v['metadata']['phone_number_id'] !== $wa['phone_number_id'])) {
                 continue;
             }
             $names = [];
@@ -131,6 +132,27 @@ wa_store(function (array $data) use ($payload, $wa, &$incoming): array {
                 unset($msg);
             }
         }
+        // Messenger (object = page) ja Instagram (object = instagram)
+        $ch = ($payload['object'] ?? '') === 'instagram' ? 'ig' : (($payload['object'] ?? '') === 'page' ? 'fb' : null);
+        $own = $ch !== null ? meta_dm_cfg($ch) : null;
+        foreach ($own !== null ? ($entry['messaging'] ?? []) : [] as $ev) {
+            $sender = preg_replace('/[^0-9]/', '', (string) ($ev['sender']['id'] ?? '')) ?? '';
+            $msg = $ev['message'] ?? null;
+            $post = $ev['postback'] ?? null;
+            if ($sender === '' || $sender === $own['id'] || !empty($msg['is_echo']) || (!is_array($msg) && !is_array($post))) {
+                continue; // omat lähetetyt viestit palaavat "echo"-tapahtumina
+            }
+            $from = $ch . ':' . $sender;
+            $mid = (string) ($msg['mid'] ?? ($post['mid'] ?? ($ch . '.' . ($ev['timestamp'] ?? time()))));
+            $text = is_array($msg)
+                ? (string) ($msg['text'] ?? (isset($msg['attachments'][0]['type']) ? '[' . $msg['attachments'][0]['type'] . ']' : '[message]'))
+                : (string) ($post['title'] ?? '[postback]');
+            $data = wa_add_message($data, $from, null, [
+                'id' => $mid, 'me' => false, 'text' => mb_substr($text, 0, 4096), 'ts' => (int) floor(((int) ($ev['timestamp'] ?? time() * 1000)) / 1000),
+            ]);
+            $replyId = $msg['quick_reply']['payload'] ?? $post['payload'] ?? null;
+            $incoming['n' . $from] = ['id' => $mid, 'reply' => is_string($replyId) ? $replyId : null, 'name' => ''];
+        }
     }
     return $data;
 });
@@ -165,25 +187,4 @@ try {
     agent_cron($config, $wa, $profile);
 } catch (Throwable $e) {
     error_log('Opas cron: ' . $e->getMessage());
-}
-
-function respond_and_continue(): void
-{
-    ignore_user_abort(true);
-    @set_time_limit(240);
-    http_response_code(200);
-    header('Content-Type: text/plain');
-    header('Content-Length: 2');
-    header('Connection: close');
-    echo 'OK';
-    if (function_exists('fastcgi_finish_request')) {
-        fastcgi_finish_request();
-    } elseif (function_exists('litespeed_finish_request')) {
-        litespeed_finish_request();
-    } else {
-        while (ob_get_level() > 0) {
-            ob_end_flush();
-        }
-        flush();
-    }
 }

@@ -196,7 +196,7 @@ function wa_normalize(string $phone): string
 /** Lisää viestin keskusteluun (ei kaksoiskappaleita, max 300 viestiä). */
 function wa_add_message(array $data, string $waId, ?string $name, array $msg): array
 {
-    $t = $data['threads'][$waId] ?? ['id' => $waId, 'name' => null, 'phone' => '+' . $waId, 'last_in' => null, 'msgs' => []];
+    $t = $data['threads'][$waId] ?? ['id' => $waId, 'name' => null, 'phone' => ctype_digit($waId) ? '+' . $waId : null, 'last_in' => null, 'msgs' => []];
     if ($name !== null && $name !== '') {
         $t['name'] = $name;
     }
@@ -319,4 +319,26 @@ function claude_complete(array $config, string $system, string $prompt, string $
     }
     $text = trim($text);
     return $text === '' ? null : $text;
+}
+
+/** Vastaa kutsujalle heti (Meta, Twilio) ja jatkaa työtä taustalla. */
+function respond_and_continue(string $body = 'OK', string $type = 'text/plain'): void
+{
+    ignore_user_abort(true);
+    @set_time_limit(240);
+    http_response_code(200);
+    header('Content-Type: ' . $type);
+    header('Content-Length: ' . strlen($body));
+    header('Connection: close');
+    echo $body;
+    if (function_exists('fastcgi_finish_request')) {
+        fastcgi_finish_request();
+    } elseif (function_exists('litespeed_finish_request')) {
+        litespeed_finish_request();
+    } else {
+        while (ob_get_level() > 0) {
+            ob_end_flush();
+        }
+        flush();
+    }
 }

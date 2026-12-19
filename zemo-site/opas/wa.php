@@ -1,9 +1,10 @@
 <?php
 /**
- * Opas – WhatsApp sovellukselle.
- *   GET  wa.php?status=1   onko WhatsApp käytössä (ei vaadi käyttökoodia)
- *   GET  wa.php            keskustelut (vaatii käyttökoodin)
- *   POST wa.php {to, text} lähettää viestin WhatsApp Cloud API:n kautta
+ * Opas – asiakasviestit sovellukselle (kaikki kanavat: WhatsApp, verkkosivun chat,
+ * sähköposti, Messenger, Instagram, SMS).
+ *   GET  wa.php?status=1   käytössä olevat kanavat (ei vaadi käyttökoodia)
+ *   GET  wa.php            keskustelut ja varaukset (vaatii käyttökoodin)
+ *   POST wa.php {to, text} omistajan vastaus asiakkaalle samaan kanavaan
  */
 
 declare(strict_types=1);
@@ -13,25 +14,28 @@ require __DIR__ . '/agent.php';
 json_headers();
 
 $config = opas_config();
-$wa = wa_config($config);
+$wa = wa_config($config) ?? [];
 
 if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['status'])) {
-    out(200, ['ok' => true, 'configured' => $wa !== null, 'needs_code' => (string) ($config['access_code'] ?? '') !== '']);
-}
-if ($wa === null) {
-    fail(503, 'not_configured', 'WhatsApp-asetukset puuttuvat asetustiedostosta.');
+    // Palvelin on käytössä, kun jokin kanava on asetettu (verkkosivun chat on oletuksena päällä).
+    out(200, ['ok' => true, 'configured' => true, 'channels' => ch_enabled(), 'needs_code' => (string) ($config['access_code'] ?? '') !== '']);
 }
 require_same_origin();
 require_access_code($config);
 rate_limit('whatsapp', 1200); // sovellus hakee viestit n. 15 s välein
 
-const WINDOW = 24 * 3600; // WhatsAppin 24 tunnin asiakaspalveluikkuna
 
 // ---------- keskustelut ----------
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     // Muistutukset ym. myös ilman palvelimen cronia, kun sovellus on auki (enintään 10 min välein)
     try {
-        agent_cron($config, $wa, profile_load());
+        $prof = profile_load();
+        foreach (mail_poll() as [$mt, $mid, $mname]) {
+            if (!empty($prof['auto_reply'])) {
+                agent_handle($config, $wa, $prof, $mt, $mid, null, $mname);
+            }
+        }
+        agent_cron($config, $wa, $prof);
     } catch (Throwable $e) {
         error_log('Opas cron: ' . $e->getMessage());
     }
@@ -41,10 +45,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     $threads = array_slice($threads, 0, 60);
     foreach ($threads as &$t) {
         $t['msgs'] = array_slice($t['msgs'], -60);
-        $t['window_open'] = isset($t['last_in']) && time() - (int) $t['last_in'] < WINDOW;
+        $t['channel'] = ch_of((string) $t['id']);
+        $t['contact'] = ch_contact((string) $t['id']);
+        $t['window_open'] = ch_window_open((string) $t['id'], $t);
         $t['handoff'] = isset($t['handoff']) && time() - (int) $t['handoff'] < 86400;
         $t['paused'] = $t['handoff'] || (isset($t['owner_ts']) && time() - (int) $t['owner_ts'] < 12 * 3600);
-        unset($t['flow'], $t['agent_seen'], $t['auto_claim']);
+        unset($t['flow'], $t['agent_seen'], $t['auto_claim'], $t['opts'], $t['mail_ref']);
     }
     unset($t);
     $since = date('Y-m-d', strtotime('-30 days'));
@@ -60,7 +66,7 @@ $in = json_decode((string) file_get_contents('php://input'), true);
 
 // Omistaja antaa keskustelun takaisin Oppaalle
 if (($in['action'] ?? '') === 'resume') {
-    $id = wa_normalize((string) ($in['thread'] ?? ''));
+    $id = (string) ($in['thread'] ?? '');
     wa_store(function (array $d) use ($id): array {
         if (isset($d['threads'][$id])) {
             unset($d['threads'][$id]['handoff'], $d['threads'][$id]['owner_ts']);
@@ -106,23 +112,25 @@ if (($in['action'] ?? '') === 'profile') {
     profile_save($new);
     out(200, ['ok' => true, 'auto_reply' => $new['auto_reply']]);
 }
-$to = wa_normalize((string) ($in['to'] ?? ''));
+// Vastaanottaja: olemassa olevan keskustelun tunniste (mikä tahansa kanava) tai uusi WhatsApp-numero.
+$data = wa_store(fn (array $d): array => $d);
+$raw = (string) ($in['to'] ?? '');
+$to = isset($data['threads'][$raw]) ? $raw : wa_normalize($raw);
 $text = trim((string) ($in['text'] ?? ''));
-if (strlen($to) < 8 || strlen($to) > 15) {
+if (!isset($data['threads'][$to]) && (strlen($to) < 8 || strlen($to) > 15)) {
     fail(400, 'bad_number', 'Puhelinnumero on virheellinen.');
 }
 if ($text === '' || mb_strlen($text) > 4096) {
     fail(400, 'bad_text', 'Viesti on tyhjä tai liian pitkä.');
 }
 
-// Vapaamuotoisen viestin saa lähettää vain 24 h sisällä asiakkaan viimeisestä viestistä.
-$data = wa_store(fn (array $d): array => $d);
+// WhatsApp, Messenger ja Instagram: vapaan viestin saa lähettää vain 24 h sisällä asiakkaan viimeisestä viestistä.
 $thread = $data['threads'][$to] ?? null;
-if ($thread !== null && (!isset($thread['last_in']) || time() - (int) $thread['last_in'] >= WINDOW)) {
-    fail(409, 'window_closed', 'Asiakas ei ole kirjoittanut 24 tuntiin. WhatsApp sallii silloin vain hyväksytyn viestipohjan.');
+if ($thread !== null && !ch_window_open($to, $thread)) {
+    fail(409, 'window_closed', 'Asiakas ei ole kirjoittanut 24 tuntiin. Kanava sallii silloin vain hyväksytyn viestipohjan.');
 }
 
-$r = wa_send($wa, $to, $text);
+$r = ch_send($wa, $to, $text, [], null, (string) ($thread['lang'] ?? 'fi'));
 if (!$r['ok']) {
     fail($r['type'] === 'window_closed' ? 409 : 502, $r['type'], $r['message']);
 }
@@ -133,4 +141,4 @@ wa_store(function (array $d) use ($to, $msg): array {
     unset($d['threads'][$to]['handoff']);
     return $d;
 });
-out(200, ['ok' => true, 'thread_id' => $to, 'message' => $msg]);
+out(200, ['ok' => true, 'thread_id' => $to, 'channel' => ch_of($to), 'contact' => ch_contact($to), 'message' => $msg]);

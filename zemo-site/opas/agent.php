@@ -1,6 +1,7 @@
 <?php
 /**
- * Opas – WhatsApp-tekoälyagentti.
+ * Opas – tekoälyagentti kaikkiin asiakaskanaviin (WhatsApp, verkkosivun chat,
+ * sähköposti, Messenger, Instagram, SMS; ks. channels.php).
  * Vastaa asiakkaille, varaa ajat vapaista ajoista, kysyy yhden lisäkysymyksen,
  * muistuttaa päivää ennen, siirtää ja peruu varauksia, pyytää arvostelun,
  * kutsuu uudelle käynnille ja ohjaa tarvittaessa ihmiselle.
@@ -14,9 +15,12 @@ if (basename($_SERVER['SCRIPT_FILENAME'] ?? '') === 'agent.php') {
     exit;
 }
 
+require_once __DIR__ . '/channels.php';
+
 // ---------- tekstit (fi / sv / en) ----------
 const AGENT_TXT = [
     'fi' => [
+        'ask_phone' => 'Kirjoita myös puhelinnumerosi, niin voimme tarvittaessa olla yhteydessä.',
         'welcome' => 'Hei%s! 👋 Tervetuloa %s. Miten voimme auttaa?',
         'b_book' => 'Varaa aika', 'b_prices' => 'Hinnat ja ajat', 'b_human' => 'Puhu ihmisen kanssa',
         'pick_svc' => 'Valitse palvelu:', 'l_svc' => 'Valitse palvelu', 'sec_svc' => 'Palvelut',
@@ -43,10 +47,11 @@ const AGENT_TXT = [
         'review' => "Kiitos, että valitsit %s! 🙏 Olisimme todella kiitollisia, jos jättäisit lyhyen arvion:\n%s",
         'followup' => 'Hei%s! Edellisestä käynnistä (%s) on kulunut jo jonkin aikaa. Varataanko uusi aika?',
         'b_rebook' => 'Varaa uusi aika',
-        'owner_new' => "Uusi varaus #%s (WhatsApp)\n%s – %s\n%s klo %s\n%s",
+        'owner_new' => "Uusi varaus #%s (%s)\n%s – %s\n%s klo %s\n%s",
         'days' => ['ma', 'ti', 'ke', 'to', 'pe', 'la', 'su'], 'free' => 'maksuton', 'min' => 'min',
     ],
     'sv' => [
+        'ask_phone' => 'Skriv också ditt telefonnummer, så att vi kan kontakta dig vid behov.',
         'welcome' => 'Hej%s! 👋 Välkommen till %s. Hur kan vi hjälpa till?',
         'b_book' => 'Boka tid', 'b_prices' => 'Priser och tider', 'b_human' => 'Prata med en person',
         'pick_svc' => 'Välj tjänst:', 'l_svc' => 'Välj tjänst', 'sec_svc' => 'Tjänster',
@@ -73,10 +78,11 @@ const AGENT_TXT = [
         'review' => "Tack för att du valde %s! 🙏 Vi blir jätteglada för en kort recension:\n%s",
         'followup' => 'Hej%s! Det har gått en tid sedan senaste besöket (%s). Ska vi boka en ny tid?',
         'b_rebook' => 'Boka ny tid',
-        'owner_new' => "Ny bokning #%s (WhatsApp)\n%s – %s\n%s kl. %s\n%s",
+        'owner_new' => "Ny bokning #%s (%s)\n%s – %s\n%s kl. %s\n%s",
         'days' => ['mån', 'tis', 'ons', 'tors', 'fre', 'lör', 'sön'], 'free' => 'gratis', 'min' => 'min',
     ],
     'en' => [
+        'ask_phone' => 'Please also add your phone number so we can contact you if needed.',
         'welcome' => 'Hi%s! 👋 Welcome to %s. How can we help?',
         'b_book' => 'Book a time', 'b_prices' => 'Prices & hours', 'b_human' => 'Talk to a person',
         'pick_svc' => 'Choose a service:', 'l_svc' => 'Choose service', 'sec_svc' => 'Services',
@@ -103,7 +109,7 @@ const AGENT_TXT = [
         'review' => "Thank you for choosing %s! 🙏 We'd be grateful for a short review:\n%s",
         'followup' => "Hi%s! It's been a while since your last visit (%s). Shall we book the next one?",
         'b_rebook' => 'Book again',
-        'owner_new' => "New booking #%s (WhatsApp)\n%s – %s\n%s at %s\n%s",
+        'owner_new' => "New booking #%s (%s)\n%s – %s\n%s at %s\n%s",
         'days' => ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], 'free' => 'free', 'min' => 'min',
     ],
 ];
@@ -230,35 +236,26 @@ function free_days(array $p, array $data, int $dur, string $want, ?string $exclu
 
 // ---------- viestien lähetys ja tallennus ----------
 
-/** Lähettää viestin ja tallentaa sen keskusteluun (sovellus näyttää sen). */
+/** Lähettää viestin asiakkaan kanavaan ja tallentaa sen keskusteluun (sovellus näyttää sen). */
 function say(array $wa, string $to, string $text, array $buttons = [], ?array $list = null): bool
 {
     $text = cut($text, 1024);
-    if ($list !== null) {
-        $msg = ['type' => 'interactive', 'interactive' => ['type' => 'list', 'body' => ['text' => $text], 'action' => [
-            'button' => cut($list['button'], 20),
-            'sections' => [['title' => cut($list['title'], 24), 'rows' => array_map(fn ($r) => array_filter([
-                'id' => $r[0], 'title' => cut($r[1], 24), 'description' => isset($r[2]) && $r[2] !== '' ? cut($r[2], 72) : null,
-            ], fn ($v) => $v !== null), array_slice($list['rows'], 0, 10))]],
-        ]]];
-        $shown = array_map(fn ($r) => $r[1], $list['rows']);
-    } elseif ($buttons !== []) {
-        $msg = ['type' => 'interactive', 'interactive' => ['type' => 'button', 'body' => ['text' => $text], 'action' => [
-            'buttons' => array_map(fn ($b) => ['type' => 'reply', 'reply' => ['id' => $b[0], 'title' => cut($b[1], 20)]], array_slice($buttons, 0, 3)),
-        ]]];
-        $shown = array_map(fn ($b) => $b[1], $buttons);
-    } else {
-        $msg = ['type' => 'text', 'text' => ['preview_url' => true, 'body' => $text]];
-        $shown = [];
-    }
-    $r = wa_post($wa, $to, $msg);
+    $opts = $list !== null ? array_slice($list['rows'], 0, 10) : array_slice($buttons, 0, 3);
+    $lang = (string) (wa_store(fn (array $d): array => $d)['threads'][$to]['lang'] ?? 'fi');
+    $r = ch_send($wa, $to, $text, $opts, $list, $lang);
     if (!$r['ok']) {
         error_log('Opas agent: ' . $r['message']);
         return false;
     }
-    wa_store(fn (array $d): array => wa_add_message($d, $to, null, array_filter([
-        'id' => $r['id'], 'me' => true, 'ai' => true, 'text' => $text, 'ts' => time(), 'status' => 'sent', 'buttons' => $shown ?: null,
-    ], fn ($v) => $v !== null)));
+    $opts = array_map(fn ($o) => array_values(array_filter([(string) $o[0], (string) $o[1], isset($o[2]) && $o[2] !== '' ? (string) $o[2] : null], fn ($v) => $v !== null)), $opts);
+    wa_store(function (array $d) use ($to, $r, $text, $opts): array {
+        $d = wa_add_message($d, $to, null, array_filter([
+            'id' => $r['id'], 'me' => true, 'ai' => true, 'text' => $text, 'ts' => time(), 'status' => 'sent',
+            'buttons' => $opts ? array_map(fn ($o) => $o[1], $opts) : null, 'opts' => $opts ?: null,
+        ], fn ($v) => $v !== null));
+        $d['threads'][$to]['opts'] = $opts; // numerovastauksia varten (SMS, sähköposti)
+        return $d;
+    });
     return true;
 }
 
@@ -266,7 +263,7 @@ function say(array $wa, string $to, string $text, array $buttons = [], ?array $l
 function say_template(array $wa, array $config, string $kind, string $to, array $params, array $payloads = []): bool
 {
     $tpl = $config['templates'][$kind] ?? null;
-    if (!is_array($tpl) || trim((string) ($tpl['name'] ?? '')) === '') {
+    if ($wa === [] || ch_of($to) !== 'wa' || !is_array($tpl) || trim((string) ($tpl['name'] ?? '')) === '') {
         return false;
     }
     $components = [['type' => 'body', 'parameters' => array_map(fn ($v) => ['type' => 'text', 'text' => (string) $v], $params)]];
@@ -438,7 +435,7 @@ function confirm_booking(array $wa, array $config, array $p, string $to, string 
             } else {
                 $d['seq'] = (int) ($d['seq'] ?? 100) + 1;
                 $booking = [
-                    'id' => (string) $d['seq'], 'thread' => $to, 'name' => $name, 'phone' => '+' . $to,
+                    'id' => (string) $d['seq'], 'thread' => $to, 'name' => $name, 'phone' => ch_contact($to), 'channel' => ch_of($to),
                     'svc' => $flow['svc'], 'svc_name' => $svc['name'], 'price' => $svc['price'], 'repeat' => $svc['repeat'],
                     'staff' => $staff, 'date' => $flow['date'], 'start' => $flow['start'], 'dur' => $svc['dur'],
                     'note' => (string) ($flow['note'] ?? ''), 'status' => 'confirmed', 'lang' => $lang, 'created' => time(),
@@ -464,10 +461,21 @@ function confirm_booking(array $wa, array $config, array $p, string $to, string 
     $staff = $booking['staff'] !== null ? sprintf(at($lang, 'with'), $booking['staff']) : '';
     say($wa, $to, sprintf(at($lang, 'booked'), $booking['id'], $booking['svc_name'], $staff, day_label($booking['date'], $lang),
         hm($booking['start'], $lang), $p['name'] ?: ''));
-    // Ilmoitus omistajalle (toimii, jos omistaja on kirjoittanut yritysnumeroon 24 h sisällä)
-    if (!empty($p['owner_phone']) && $p['owner_phone'] !== $to) {
-        wa_send($wa, $p['owner_phone'], sprintf(at('fi', 'owner_new'), $booking['id'], $booking['svc_name'], $name,
-            day_label($booking['date'], 'fi'), hm($booking['start'], 'fi'), $booking['note']));
+    notify_owner($wa, $p, $to, sprintf(at('fi', 'owner_new'), $booking['id'], CH_NAMES[ch_of($to)], $booking['svc_name'], $name ?: ch_contact($to),
+        day_label($booking['date'], 'fi'), hm($booking['start'], 'fi'), $booking['note']));
+}
+
+const CH_NAMES = ['wa' => 'WhatsApp', 'web' => 'verkkosivu', 'mail' => 'sähköposti', 'fb' => 'Messenger', 'ig' => 'Instagram', 'sms' => 'SMS'];
+
+/** Ilmoitus omistajalle: WhatsAppiin (jos omistaja on kirjoittanut yritysnumeroon 24 h sisällä) ja/tai sähköpostiin. */
+function notify_owner(array $wa, array $p, string $from, string $text): void
+{
+    if ($wa !== [] && !empty($p['owner_phone']) && $p['owner_phone'] !== $from) {
+        wa_send($wa, $p['owner_phone'], $text);
+    }
+    $m = mail_cfg();
+    if ($m !== null && $m['owner_copy'] !== '') {
+        mail_send('', $m['owner_copy'], $text, 'Opas: ' . strtok($text, "\n"));
     }
 }
 
@@ -490,7 +498,7 @@ function prices_text(array $p, string $lang): string
  */
 function agent_handle(array $config, array $wa, array $p, string $from, string $msgId, ?string $replyId, string $name): void
 {
-    if ($from === '' || $from === ($p['owner_phone'] ?? '')) {
+    if ($from === '' || ($from === ($p['owner_phone'] ?? '') && ch_of($from) === 'wa')) {
         return;
     }
     $perDay = (int) ($config['auto_reply_per_day'] ?? 300);
@@ -530,6 +538,10 @@ function agent_handle(array $config, array $wa, array $p, string $from, string $
     $lang = (string) ($thread['lang'] ?? 'fi');
     $flow = $thread['flow'] ?? null;
     $name = $name !== '' ? $name : (string) ($thread['name'] ?? '');
+    // Kanavat ilman painikkeita: asiakas vastaa numerolla tai vaihtoehdon nimellä.
+    if (($replyId === null || $replyId === '') && ($pick = ch_pick($thread, (string) (end($thread['msgs'])['text'] ?? ''))) !== null) {
+        $replyId = $pick;
+    }
     $handoff = isset($thread['handoff']) && time() - (int) $thread['handoff'] < 86400;
     $ownerChatting = isset($thread['owner_ts']) && time() - (int) $thread['owner_ts'] < 12 * 3600;
 
@@ -593,7 +605,8 @@ function agent_choice(array $wa, array $config, array $p, string $to, string $la
             $flow['step'] = 'details';
             set_flow($to, $flow);
             $q = trim((string) ($p['question'] ?? ''));
-            say($wa, $to, sprintf(at($lang, 'question'), $q !== '' ? $q : at($lang, 'def_question')));
+            // Verkkosivun chatista ei saada puhelinnumeroa: kysytään se samalla.
+            say($wa, $to, sprintf(at($lang, 'question'), $q !== '' ? $q : at($lang, 'def_question')) . (ch_of($to) === 'web' ? "\n" . at($lang, 'ask_phone') : ''));
             return;
         case 'c':
             if (($parts[1] ?? '') === 'ok' && isset($flow['svc'], $flow['date'], $flow['start'])) {
@@ -665,7 +678,7 @@ function agent_free_text(array $wa, array $config, array $p, string $to, array $
         'required' => ['lang', 'action', 'reply'],
         'additionalProperties' => false,
     ];
-    $raw = claude_complete($config, agent_system($p, $mine), agent_prompt($p, $thread), (string) ($config['auto_reply_effort'] ?? 'low'), 4000, $schema);
+    $raw = claude_complete($config, agent_system($p, $mine, ch_of($to)), agent_prompt($p, $thread, ch_of($to)), (string) ($config['auto_reply_effort'] ?? 'low'), 4000, $schema);
     $out = $raw !== null ? json_decode($raw, true) : null;
     if (!is_array($out)) {
         return;
@@ -710,15 +723,21 @@ function agent_free_text(array $wa, array $config, array $p, string $to, array $
     }
 }
 
-function agent_system(array $p, array $mine): string
+function agent_system(array $p, array $mine, string $ch = 'wa'): string
 {
+    $channel = ['wa' => 'WhatsApp', 'web' => 'the chat on the company website', 'mail' => 'email', 'fb' => 'Facebook Messenger', 'ig' => 'Instagram direct messages', 'sms' => 'SMS'][$ch] ?? 'chat';
+    $style = match ($ch) {
+        'mail' => 'email style: start with a short greeting, max 5 sentences, end with the company name, no Markdown',
+        'sms' => 'SMS style: very short (max 2 sentences), no Markdown, no emoji',
+        default => 'chat style, short (max 3 sentences), no Markdown, at most one emoji',
+    };
     $name = $p['name'] ?: 'the company';
     $owner = $p['owner'] ?: 'the team';
     $svc = implode("\n", array_map(fn ($s) => '- ' . $s['name'] . ($s['price'] !== '' ? ': ' . $s['price'] : '') . ' (' . $s['dur'] . ' min)', services($p)));
     $staff = staff_list($p) ? implode(', ', staff_list($p)) : '–';
     $bk = $mine ? implode('; ', array_map(fn ($b) => '#' . $b['id'] . ' ' . $b['svc_name'] . ' ' . $b['date'] . ' ' . hm($b['start'], 'en'), $mine)) : 'none';
     return <<<TXT
-You are "Opas", the WhatsApp AI agent of {$name} ({$p['type']}), a business in Finland. You answer customers on the company's behalf and help them book.
+You are "Opas", the AI agent of {$name} ({$p['type']}), a business in Finland. You answer customers on the company's behalf and help them book. This customer is writing via {$channel}.
 
 What you know:
 - Opening hours: {$p['hours']}
@@ -740,13 +759,13 @@ Return JSON with:
   - "human": they ask for a person, or it is a complaint, an invoice question or anything sensitive. reply can be empty.
   - "answer": a question you can answer from the information above. reply = the answer (buttons to book or talk to a person are added).
   - "no_reply": nothing to answer (only thanks, an emoji, or the chat is finished).
-- reply: WhatsApp style, short (max 3 sentences), no Markdown, at most one emoji.
+- reply: {$style}.
 
 Rules: use only the information above; never invent prices, discounts, free times or promises; quote prices as written. Do not pretend to be a person; if asked, you are Opas, {$name}'s AI assistant.
 TXT;
 }
 
-function agent_prompt(array $p, array $t): string
+function agent_prompt(array $p, array $t, string $ch = 'wa'): string
 {
     $biz = $p['name'] ?: 'Company';
     $who = ($t['name'] ?? '') ?: 'Customer';
@@ -754,7 +773,7 @@ function agent_prompt(array $p, array $t): string
     foreach (array_slice($t['msgs'] ?? [], -16) as $m) {
         $lines[] = ($m['me'] ? $biz . (!empty($m['ai']) ? ' (Opas)' : '') : $who) . ' [' . date('j.n. H:i', (int) $m['ts']) . ']: ' . $m['text'];
     }
-    return "WhatsApp conversation (oldest first):\n" . implode("\n", $lines) . "\n\nDecide the next step for the customer's latest message.";
+    return (CH_NAMES[$ch] ?? 'Chat') . " conversation (oldest first):\n" . implode("\n", $lines) . "\n\nDecide the next step for the customer's latest message.";
 }
 
 // ---------- ajastetut: muistutus, arvostelu, uusi käynti ----------
@@ -779,7 +798,7 @@ function agent_cron(array $config, array $wa, array $p, bool $force = false): ar
             continue;
         }
         $t = $data['threads'][$b['thread']] ?? [];
-        $open = isset($t['last_in']) && $now - (int) $t['last_in'] < 23 * 3600; // 24 h ikkuna
+        $open = ch_window_open($b['thread'], $t, 23); // WhatsApp / Messenger / Instagram: 24 h ikkuna
         $lang = (string) ($b['lang'] ?? 'fi');
         $start = strtotime($b['date']) + $b['start'] * 60;
         $end = $start + $b['dur'] * 60;

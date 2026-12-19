@@ -19,7 +19,7 @@ return [
     // Claude-pyyntöjä tunnissa yhdestä IP-osoitteesta
     'max_requests_per_hour' => 150,
 
-    // WhatsAppin automaattivastaukset (kytketään päälle sovelluksesta)
+    // Tekoälyagentin automaattivastaukset kaikissa kanavissa (kytketään päälle sovelluksesta)
     'auto_reply_effort' => 'low',   // ajattelun taso vastauksille: low riittää ja on nopein
     'auto_reply_delay' => 6,        // sekuntia odotusta, jos asiakas lähettää monta viestiä peräkkäin
     'auto_reply_per_day' => 300,    // enintään näin monta agentin viestiä vuorokaudessa
@@ -52,5 +52,47 @@ return [
         'verify_token' => 'XXXX-keksi-oma-pitka-merkkijono',
         // Graph API -versio (näkyy Metan API Setup -sivun esimerkeissä)
         'graph_version' => 'v23.0',
+    ],
+    // ---------- Muut asiakaskanavat (jätä XXXX, jos kanava ei ole käytössä) ----------
+
+    // Verkkosivun chat: lisää sivuston loppuun
+    //   <script src="https://zemo-services.fi/opas/widget.js" defer></script>
+    'web_chat' => [
+        'enabled' => true,
+        // Muut sivustot, joilla chat saa toimia (sama palvelin on aina sallittu)
+        'origins' => ['https://zemo-services.fi', 'https://www.zemo-services.fi'],
+        'requests_per_hour' => 400, // yhdestä IP-osoitteesta
+    ],
+
+    // Sähköposti: agentti lukee postilaatikon IMAPilla (cron.php, 2–15 min välein) ja vastaa samaan ketjuun.
+    // Vaatii PHP:n imap-laajennuksen (hallintapaneeli → PHP-asetukset / "Select PHP version" → imap).
+    'email' => [
+        'address' => 'XXXX@zemo-services.fi',   // asiakaspalveluosoite, esim. asiakaspalvelu@zemo-services.fi
+        'name' => 'Zemo-Services',               // lähettäjän nimi vastauksissa
+        'imap' => '{mail.zemo-services.fi:993/imap/ssl}INBOX',
+        'user' => 'XXXX@zemo-services.fi',
+        'password' => 'XXXX',
+        'owner_copy' => '',                      // oma osoite: ilmoitus uusista varauksista sähköpostiin (valinnainen)
+    ],
+
+    // Facebook Messenger (Meta for Developers → sama sovellus → Messenger → sivun avain).
+    // Webhook: sama osoite ja verify token kuin WhatsAppilla; tilaa "messages" ja "messaging_postbacks".
+    'messenger' => [
+        'page_id' => 'XXXX',
+        'page_token' => 'EAAXXXX',
+    ],
+
+    // Instagram-yksityisviestit (Instagram-ammattilaistili liitettynä Facebook-sivuun).
+    // Webhook: sama osoite; tilaa "messages". account_id = Instagram-tilin ID.
+    'instagram' => [
+        'account_id' => 'XXXX',
+        'token' => 'EAAXXXX',  // sivun avain, jolla on instagram_manage_messages-oikeus
+    ],
+
+    // SMS (Twilio: console.twilio.com). Numeron "A message comes in" -webhook: https://zemo-services.fi/opas/sms.php
+    'sms' => [
+        'account_sid' => 'ACXXXX',
+        'auth_token' => 'XXXX',
+        'from' => '+358XXXX',   // Twilio-numero tai hyväksytty lähettäjätunnus
     ],
 ];

@@ -7,7 +7,7 @@ DirectoryIndex index.html
 Options -Indexes
 
 # Estä asetus- ja kirjastotiedostojen suora lataus
-<FilesMatch "^(config\.php|config\.example\.php|lib\.php|agent\.php|composer\.(json|lock))$">
+<FilesMatch "^(config\.php|config\.example\.php|lib\.php|agent\.php|channels\.php|composer\.(json|lock))$">
   Require all denied
 </FilesMatch>
 RedirectMatch 404 /vendor/
@@ -22,8 +22,10 @@ RedirectMatch 404 /data/
 # Require valid-user
 
 
-# WhatsApp-webhookin on oltava Metan tavoitettavissa ilman salasanaa
-# (se tarkistaa itse Metan allekirjoituksen).
-<Files "webhook.php">
+# Nämä on oltava tavoitettavissa ilman salasanaa:
+#   webhook.php  Meta (WhatsApp, Messenger, Instagram) – tarkistaa Metan allekirjoituksen
+#   sms.php      Twilio – tarkistaa Twilion allekirjoituksen
+#   chat.php ja widget.js  verkkosivun chat asiakkaille
+<FilesMatch "^(webhook\.php|sms\.php|chat\.php|widget\.js)$">
   Require all granted
-</Files>
+</FilesMatch>
