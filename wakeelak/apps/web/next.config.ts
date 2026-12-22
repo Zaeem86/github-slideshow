@@ -7,8 +7,8 @@ const rootEnv = resolve(process.cwd(), "../../.env");
 if (existsSync(rootEnv)) process.loadEnvFile(rootEnv);
 
 const config: NextConfig = {
-  transpilePackages: ["@wakeelak/db"],
-  serverExternalPackages: ["pg"],
+  transpilePackages: ["@wakeelak/db", "@wakeelak/agent", "@wakeelak/queue"],
+  serverExternalPackages: ["pg", "bullmq"],
 };
 
 export default config;

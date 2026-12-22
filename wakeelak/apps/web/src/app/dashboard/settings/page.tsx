@@ -1,4 +1,6 @@
+import { headers } from "next/headers";
 import { saveSettings } from "@/app/actions/dashboard";
+import { CopyButton } from "@/components/CopyButton";
 import { ActionForm } from "@/components/ActionForm";
 import { Denied } from "@/components/Denied";
 import { requireUser } from "@/lib/auth";
@@ -13,6 +15,9 @@ export default async function SettingsPage() {
   if (!can(user.role, "settings:edit")) return <Denied />;
   const b = await getBusiness(user.business.id);
   if (!b) return <Denied />;
+  const h = await headers();
+  const origin = process.env.APP_URL ?? `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host")}`;
+  const snippet = `<script src="${origin}/widget.js" data-business="${b.id}" async></script>`;
   return (
     <>
       <h1>إعدادات المحل</h1>
@@ -43,6 +48,15 @@ export default async function SettingsPage() {
             <textarea id="s-instructions" name="agentInstructions" defaultValue={b.agentInstructions ?? ""} maxLength={2000} />
           </label>
         </ActionForm>
+      </section>
+      <section className="card" style={{ maxWidth: 720 }}>
+        <h2>ودجت الموقع</h2>
+        <p className="mute">الصق هذا السطر قبل <code dir="ltr">&lt;/body&gt;</code> في موقعك، فيظهر زر المحادثة في الزاوية ويرد الوكيل على الزوار.</p>
+        <pre className="snippet" id="widget-snippet" dir="ltr">{snippet}</pre>
+        <div className="inline">
+          <CopyButton text={snippet} />
+          <a className="btn ghost" href={`/w/${b.id}`} target="_blank" rel="noreferrer">جرّب النافذة</a>
+        </div>
       </section>
     </>
   );

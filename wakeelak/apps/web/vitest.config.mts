@@ -8,7 +8,8 @@ export default defineConfig({
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   test: {
     environment: "node",
-    env: testDb ? { DATABASE_URL: testDb } : {},
+    // بدون قاعدة اختبار: رابط وهمي حتى تُحمَّل الوحدات؛ اختبارات الوحدة لا تتصل بقاعدة البيانات
+    env: { DATABASE_URL: testDb ?? "postgres://no-db@127.0.0.1:1/unit-tests-only" },
     fileParallelism: false,
   },
 });

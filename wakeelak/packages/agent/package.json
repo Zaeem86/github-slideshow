@@ -1,0 +1,12 @@
+{
+  "name": "@wakeelak/agent",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": { ".": "./src/index.ts" },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.24.0",
+    "@wakeelak/db": "*"
+  }
+}

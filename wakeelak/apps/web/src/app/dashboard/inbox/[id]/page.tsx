@@ -1,0 +1,85 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { z } from "zod";
+import { closeAction, replyAction, returnToBotAction, takeOverAction } from "@/app/actions/inbox";
+import { ActionForm } from "@/components/ActionForm";
+import { AutoRefresh } from "@/components/AutoRefresh";
+import { requireUser } from "@/lib/auth";
+import { getConversation } from "@/lib/data/inbox";
+import { date, time } from "@/lib/format";
+import { CONV_STATUS, HANDOFF_REASON } from "@/lib/labels";
+
+type ToolCall = { name: string; input: unknown; output: string; isError?: boolean };
+const TOOL_LABEL: Record<string, string> = { search_knowledge: "بحث في المعرفة", handoff_to_human: "تحويل لموظف" };
+
+export default async function ConversationPage({ params }: { params: Promise<{ id: string }> }) {
+  const user = await requireUser();
+  const { id } = await params;
+  if (!z.string().uuid().safeParse(id).success) notFound();
+  const c = await getConversation(user.business.id, id);
+  if (!c) notFound();
+  const tz = user.business.timezone;
+  const [label, cls] = CONV_STATUS[c.status];
+  const Btn = ({ action, children, ghost }: { action: (f: FormData) => Promise<void>; children: React.ReactNode; ghost?: boolean }) => (
+    <form action={action}><input type="hidden" name="id" value={c.id} /><button className={`btn sm${ghost ? " ghost" : ""}`}>{children}</button></form>
+  );
+
+  return (
+    <>
+      <AutoRefresh ms={4000} />
+      <div className="inline" style={{ justifyContent: "space-between" }}>
+        <div>
+          <Link href="/dashboard/inbox" className="small">→ كل المحادثات</Link>
+          <h1 style={{ margin: "4px 0 0" }}>{c.customer ?? c.phone ?? "عميل"}</h1>
+          <span className={`st ${cls}`}>{label}</span>{c.assignedName && <span className="small mute"> · مع {c.assignedName}</span>}
+        </div>
+        <div className="inline">
+          {(c.status === "bot" || c.status === "needs_human") && <Btn action={takeOverAction}>استلم المحادثة</Btn>}
+          {c.status !== "bot" && <Btn action={returnToBotAction} ghost>أعدها للوكيل</Btn>}
+          {c.status !== "closed" && <Btn action={closeAction} ghost>إغلاق</Btn>}
+        </div>
+      </div>
+
+      {c.openHandoffs.map((h) => (
+        <p key={h.id} className="msg err" style={{ margin: 0 }}>
+          <b>{HANDOFF_REASON[h.reason] ?? h.reason}:</b> {h.summary}
+        </p>
+      ))}
+
+      <section className="card thread">
+        {c.messages.map((m) => {
+          const at = new Date(m.createdAt);
+          const tools = (m.toolCalls as ToolCall[] | null) ?? [];
+          return (
+            <div key={m.id} className={`tm ${m.role}`}>
+              <small>{m.role === "customer" ? "العميل" : m.role === "agent" ? "الوكيل" : m.role === "staff" ? "موظف" : "النظام"} · {date(at, tz)} {time(at, tz)}</small>
+              <div className="bubble">{m.body}</div>
+              {tools.length > 0 && (
+                <details className="tools">
+                  <summary>استخدم {tools.length} {tools.length === 1 ? "أداة" : "أدوات"}</summary>
+                  {tools.map((t, i) => (
+                    <div key={i} className="tool">
+                      <b>{TOOL_LABEL[t.name] ?? t.name}</b> <code dir="ltr">{JSON.stringify(t.input)}</code>
+                      <pre>{t.output}</pre>
+                    </div>
+                  ))}
+                </details>
+              )}
+            </div>
+          );
+        })}
+      </section>
+
+      {c.status !== "closed" ? (
+        <section className="card">
+          <ActionForm action={replyAction} submit="إرسال الرد" pendingLabel="جارٍ الإرسال…">
+            <input type="hidden" name="id" value={c.id} />
+            <label>ردك على العميل<span className="hint">إرسال رد يستلم المحادثة ويوقف الوكيل حتى تعيدها له.</span>
+              <textarea id="reply-body" name="body" required maxLength={2000} style={{ minHeight: 80 }} />
+            </label>
+          </ActionForm>
+        </section>
+      ) : <p className="mute">المحادثة مغلقة. إن كتب العميل مجدداً تُفتح محادثة جديدة.</p>}
+    </>
+  );
+}

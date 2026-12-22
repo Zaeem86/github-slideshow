@@ -70,9 +70,14 @@ export const customers = pgTable("customers", {
   name: text("name"),
   phone: text("phone"),
   email: text("email"),
+  /** معرف عشوائي لزائر ودجت الموقع (يُحفظ في متصفحه) */
+  visitorId: text("visitor_id"),
   optOut: boolean("opt_out").notNull().default(false),
   createdAt: createdAt(),
-}, (t) => [uniqueIndex("customers_business_phone_uq").on(t.businessId, t.phone)]);
+}, (t) => [
+  uniqueIndex("customers_business_phone_uq").on(t.businessId, t.phone),
+  uniqueIndex("customers_business_visitor_uq").on(t.businessId, t.visitorId),
+]);
 
 export const conversations = pgTable("conversations", {
   id: id(),
@@ -156,14 +161,22 @@ export const reminders = pgTable("reminders", {
   createdAt: createdAt(),
 }, (t) => [index("reminders_due_idx").on(t.status, t.sendAt)]);
 
-/** عمود embedding (pgvector) يُضاف في المرحلة الثانية مع وكيل الردود. */
+/**
+ * قاعدة المعرفة: سؤال/عنوان + نص. البحث بتشابه الحروف (pg_trgm) على نسخة عربية موحّدة
+ * (search_text) لا تفرّق بين أشكال الألف والتاء المربوطة والتشكيل.
+ */
 export const knowledgeChunks = pgTable("knowledge_chunks", {
   id: id(),
   businessId: businessId(),
   source: text("source").notNull().default("manual"),
+  title: text("title"),
   text: text("text").notNull(),
+  searchText: text("search_text").notNull().default(""),
   createdAt: createdAt(),
-}, (t) => [index("knowledge_business_idx").on(t.businessId)]);
+}, (t) => [
+  index("knowledge_business_idx").on(t.businessId),
+  index("knowledge_search_trgm_idx").using("gin", t.searchText.op("gin_trgm_ops")),
+]);
 
 export const handoffs = pgTable("handoffs", {
   id: id(),
@@ -188,3 +201,5 @@ export type Role = (typeof roleEnum.enumValues)[number];
 export type Business = typeof businesses.$inferSelect;
 export type User = typeof users.$inferSelect;
 export type Service = typeof services.$inferSelect;
+export type KnowledgeChunk = typeof knowledgeChunks.$inferSelect;
+export type Message = typeof messages.$inferSelect;

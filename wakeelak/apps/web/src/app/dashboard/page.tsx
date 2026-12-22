@@ -21,6 +21,8 @@ export default async function DashboardHome() {
 
   const steps = [
     { done: c.services > 0, text: "أضف خدماتك وأسعارها", href: "/dashboard/services" },
+    { done: c.knowledge > 0, text: "علّم الوكيل عن محلك (قاعدة المعرفة)", href: "/dashboard/knowledge" },
+    { done: c.widget > 0, text: "ركّب ودجت المحادثة في موقعك", href: "/dashboard/settings" },
     { done: c.members > 1, text: "أضف موظفيك", href: "/dashboard/team" },
     { done: c.hours > 0, text: "حدد ساعات العمل (المرحلة 3)" },
     { done: c.channels > 0, text: "اربط واتساب (المرحلة 3)" },
@@ -86,7 +88,7 @@ export default async function DashboardHome() {
           {handoffs.length === 0 && <p className="empty">لا شيء ينتظرك. الوكيل يتولى الأمر.</p>}
           {handoffs.map((h) => (
             <div className="row" key={h.id}>
-              <div><b>{h.summary}</b><small>{date(new Date(h.createdAt), tz)} · {time(new Date(h.createdAt), tz)}</small></div>
+              <div><Link href={`/dashboard/inbox/${h.conversationId}`}><b>{h.summary}</b></Link><small>{date(new Date(h.createdAt), tz)} · {time(new Date(h.createdAt), tz)}</small></div>
               <span className="st warn">{REASON[h.reason] ?? h.reason}</span>
             </div>
           ))}

@@ -21,7 +21,9 @@ export async function getDashboard(businessId: string, tz: string) {
          and role = 'agent' and created_at >= ${todayStart})::int as "agentRepliesToday",
       (select count(*) from services where business_id = ${businessId})::int as "services",
       (select count(*) from business_hours where business_id = ${businessId})::int as "hours",
-      (select count(*) from channels where business_id = ${businessId} and active)::int as "channels",
+      (select count(*) from channels where business_id = ${businessId} and active and kind <> 'web_widget')::int as "channels",
+      (select count(*) from channels where business_id = ${businessId} and kind = 'web_widget')::int as "widget",
+      (select count(*) from knowledge_chunks where business_id = ${businessId})::int as "knowledge",
       (select count(*) from users where business_id = ${businessId})::int as "members"
   `)).rows as Array<Record<string, number>>;
 
@@ -43,10 +45,10 @@ export async function getDashboard(businessId: string, tz: string) {
   `)).rows as Array<{ id: string; number: string; amountMinor: number; dueDate: Date; status: string; customer: string | null }>;
 
   const handoffs = (await db.execute(sql`
-    select h.id, h.reason, h.summary, h.created_at as "createdAt"
+    select h.id, h.reason, h.summary, h.conversation_id as "conversationId", h.created_at as "createdAt"
     from handoffs h where h.business_id = ${businessId} and h.resolved_at is null
     order by h.created_at desc limit 8
-  `)).rows as Array<{ id: string; reason: string; summary: string; createdAt: Date }>;
+  `)).rows as Array<{ id: string; reason: string; summary: string; conversationId: string; createdAt: Date }>;
 
   return { counts, appts, invs, handoffs };
 }

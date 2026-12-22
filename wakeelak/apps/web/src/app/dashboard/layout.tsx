@@ -10,7 +10,9 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const up = (k: string): NavItem => ({ href: `/dashboard/${k}`, label: UPCOMING[k].label, soon: "قريباً" });
   const items: NavItem[] = [
     { href: "/dashboard", label: "الرئيسية" },
-    up("inbox"), up("calendar"), up("invoices"), up("knowledge"),
+    { href: "/dashboard/inbox", label: "المحادثات" },
+    up("calendar"), up("invoices"),
+    { href: "/dashboard/knowledge", label: "قاعدة المعرفة" },
     { href: "/dashboard/services", label: "الخدمات" },
     { href: "/dashboard/team", label: "الفريق" },
     ...(can(user.role, "settings:edit") ? [{ href: "/dashboard/settings", label: "الإعدادات" }] : []),

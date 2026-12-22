@@ -1,0 +1,89 @@
+import type Anthropic from "@anthropic-ai/sdk";
+import { and, asc, desc, eq, sql } from "drizzle-orm";
+import { conversations, db, handoffs, messages, pool, usage } from "@wakeelak/db";
+import { loadBusinessContext } from "./context";
+import { runAgent, type HistoryItem } from "./run-agent";
+
+export class ConversationBusyError extends Error {
+  constructor() { super("conversation is being processed"); }
+}
+
+const HISTORY_LIMIT = 30;
+
+export type ProcessResult =
+  | { status: "skipped"; reason: "not_found" | "not_bot" | "already_answered" }
+  | { status: "replied"; messageId: string; handoff: boolean };
+
+/**
+ * يرد الوكيل على آخر رسالة عميل في المحادثة ويحفظ الرد.
+ * قفل استشاري في PostgreSQL يمنع ردّين متزامنين على نفس المحادثة؛ إن كانت مشغولة نرمي
+ * ConversationBusyError فيعيد الطابور المحاولة لاحقاً.
+ */
+export async function processConversation(client: Anthropic, conversationId: string): Promise<ProcessResult> {
+  const lockConn = await pool.connect();
+  try {
+    const { rows } = await lockConn.query<{ ok: boolean }>("select pg_try_advisory_lock(hashtext($1)) as ok", [conversationId]);
+    if (!rows[0]?.ok) throw new ConversationBusyError();
+    try {
+      return await processLocked(client, conversationId);
+    } finally {
+      await lockConn.query("select pg_advisory_unlock(hashtext($1))", [conversationId]);
+    }
+  } finally {
+    lockConn.release();
+  }
+}
+
+async function processLocked(client: Anthropic, conversationId: string): Promise<ProcessResult> {
+  const [conv] = await db.select().from(conversations).where(eq(conversations.id, conversationId)).limit(1);
+  if (!conv) return { status: "skipped", reason: "not_found" };
+  if (conv.status !== "bot") return { status: "skipped", reason: "not_bot" };
+
+  const recent = await db.select({ role: messages.role, body: messages.body })
+    .from(messages).where(eq(messages.conversationId, conversationId))
+    .orderBy(desc(messages.createdAt)).limit(HISTORY_LIMIT);
+  const history = recent.reverse().filter((m): m is HistoryItem => m.role !== "system");
+  if (history.at(-1)?.role !== "customer") return { status: "skipped", reason: "already_answered" };
+
+  const ctx = await loadBusinessContext(conv.businessId);
+  if (!ctx) return { status: "skipped", reason: "not_found" };
+
+  const result = await runAgent({ client, ctx, history });
+
+  return db.transaction(async (tx) => {
+    const [firstReply] = await tx.select({ id: messages.id }).from(messages)
+      .where(and(eq(messages.conversationId, conversationId), eq(messages.role, "agent"))).limit(1);
+    const [msg] = await tx.insert(messages).values({
+      businessId: conv.businessId, conversationId, role: "agent", body: result.text,
+      toolCalls: result.toolCalls.length ? result.toolCalls : null,
+    }).returning({ id: messages.id });
+
+    await tx.update(conversations).set({
+      lastMessageAt: new Date(),
+      ...(result.handoff ? { status: "needs_human" as const } : {}),
+    }).where(eq(conversations.id, conversationId));
+
+    if (result.handoff) {
+      await tx.insert(handoffs).values({ businessId: conv.businessId, conversationId, reason: result.handoff.reason, summary: result.handoff.summary });
+    }
+
+    const month = new Date().toISOString().slice(0, 7);
+    await tx.insert(usage).values({
+      businessId: conv.businessId, month, conversations: firstReply ? 0 : 1,
+      inputTokens: result.usage.inputTokens, outputTokens: result.usage.outputTokens,
+    }).onConflictDoUpdate({
+      target: [usage.businessId, usage.month],
+      set: {
+        conversations: sql`${usage.conversations} + ${firstReply ? 0 : 1}`,
+        inputTokens: sql`${usage.inputTokens} + ${result.usage.inputTokens}`,
+        outputTokens: sql`${usage.outputTokens} + ${result.usage.outputTokens}`,
+      },
+    });
+    return { status: "replied" as const, messageId: msg.id, handoff: !!result.handoff };
+  });
+}
+
+/** سجل المحادثة للعرض (اللوحة والودجت). */
+export function conversationMessages(conversationId: string) {
+  return db.select().from(messages).where(eq(messages.conversationId, conversationId)).orderBy(asc(messages.createdAt));
+}
