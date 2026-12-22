@@ -1,7 +1,8 @@
 /**
  * خادم محلي يقلّد Claude Messages API بقواعد بسيطة، للتجربة والاختبار بدون مفتاح API.
  * ليس ذكاءً اصطناعياً: يبحث في المعرفة عند أي سؤال، ويحوّل لموظف عند كلمات مثل «موظف» أو «شكوى»،
- * ويحجز عند «احجز … بكرة الساعة 17:00 اسمي …»، ويعرض «مواعيدي»، ويلغي عند «ألغي موعدي».
+ * ويحجز عند «احجز … بكرة الساعة 17:00 اسمي …»، ويعرض «مواعيدي»، ويلغي عند «ألغي موعدي»،
+ * ويعرض الفواتير عند «كم علي؟»، ويسجل الدفع عند «حولت المبلغ».
  *
  *   node scripts/fake-claude-server.mjs            (يستمع على المنفذ 4010)
  *   ANTHROPIC_BASE_URL=http://localhost:4010 ANTHROPIC_API_KEY=fake npm run worker
@@ -14,7 +15,6 @@ let n = 0;
 const HANDOFF = [
   [/شكو|زعلان|سيئ|غاضب/, "complaint", "العميل يشتكي"],
   [/استرجاع|استرداد|ارجاع فلوس|أسترجع/, "refund", "العميل يطلب استرداد مبلغ"],
-  [/دفعت|حولت|حوّلت|تحويل/, "payment_claim", "العميل يقول إنه دفع"],
   [/موظف|شخص|انسان|إنسان/, "customer_request", "العميل يطلب التحدث مع موظف"],
 ];
 
@@ -23,6 +23,7 @@ function textOf(content) {
   return content.map((b) => b.text ?? (typeof b.content === "string" ? b.content : "")).join(" ");
 }
 
+const PAID = /دفعت|حولت|حوّلت|سددت/;
 const isText = (m) => m.role === "user" && (typeof m.content === "string" || m.content.every((b) => b.type === "text"));
 
 /** اليوم والغد بتوقيت الرياض */
@@ -67,6 +68,15 @@ function decide(body) {
         return { text: out.startsWith("لا توجد") ? "ليس لديك مواعيد قادمة." : `مواعيدك:\n${out.replace(/رقم الحجز: [0-9a-f-]{36} \| /g, "")}` };
       }
       case "cancel_appointment": return { text: out.startsWith("تم") ? "تم إلغاء موعدك. نتمنى نشوفك قريباً." : out };
+      case "list_my_invoices": {
+        const num = (out.match(/فاتورة رقم (\S+)/) ?? [])[1];
+        if (PAID.test(q)) {
+          if (!num) return { tool: ["handoff_to_human", { reason: "payment_claim", summary: "العميل يقول إنه دفع ولا توجد له فاتورة مفتوحة" }] };
+          return { tool: ["report_payment", { invoice_number: num, note: q.slice(0, 200) }] };
+        }
+        return { text: out.startsWith("لا توجد") ? "ليس عليك أي مستحقات حالياً." : `فواتيرك:\n${out}` };
+      }
+      case "report_payment": return { text: out.startsWith("سُجّل") || out.startsWith("سبق") ? "شكراً لك! سجّلت أنك دفعت، وسيتحقق المحل من وصول المبلغ ويؤكد لك." : out };
     }
     if (out.startsWith("لا توجد نتائج")) return { tool: ["handoff_to_human", { reason: "unknown", summary: "سؤال لا جواب له في معلومات المحل" }] };
     const first = out.split("\n\n")[0].replace(/^\[1\]\s*/, "").split("\n").at(-1);
@@ -74,6 +84,7 @@ function decide(body) {
   }
   const booking = bookingIntent(q, body.system);
   if (booking) return booking;
+  if (PAID.test(q) || /كم علي|فاتورت|فواتير|مستحقات/.test(q)) return { tool: ["list_my_invoices", {}] };
   if (/مواعيدي|موعدي/.test(q) || /ألغ|الغ/.test(q)) return { tool: ["list_my_appointments", {}] };
   for (const [re, reason, summary] of HANDOFF) if (re.test(q)) return { tool: ["handoff_to_human", { reason, summary }] };
   if (/^\s*(مرحبا|السلام|هلا|اهلا|أهلا)/.test(q)) return { text: "أهلاً وسهلاً! كيف أقدر أساعدك؟" };

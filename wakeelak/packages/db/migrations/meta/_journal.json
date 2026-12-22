@@ -22,6 +22,13 @@
       "when": 1797961698747,
       "tag": "0002_booking_whatsapp",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797963434193,
+      "tag": "0003_invoices",
+      "breakpoints": true
     }
   ]
 }

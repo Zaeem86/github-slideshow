@@ -2,6 +2,8 @@ import { headers } from "next/headers";
 import { saveSettings } from "@/app/actions/dashboard";
 import { connectWhatsAppAction, disconnectWhatsAppAction, rotateCalendarAction, toggleRemindersAction } from "@/app/actions/channels";
 import { calendarToken, whatsappChannel } from "@/lib/data/channels";
+import { saveInvoiceSettingsAction } from "@/app/actions/invoices";
+import { invoiceTemplateBodies } from "@wakeelak/channels";
 import { CopyButton } from "@/components/CopyButton";
 import { ActionForm } from "@/components/ActionForm";
 import { Denied } from "@/components/Denied";
@@ -94,6 +96,8 @@ export default async function SettingsPage() {
             <li>أنشئ قالبين من فئة Utility باللغة العربية:
               <br /><code dir="ltr">appointment_24h</code>: «مرحباً {"{{1}}"}، تذكير بموعدك لـ{"{{2}}"} في {"{{4}}"} {"{{3}}"}. للإلغاء أو التغيير رد على هذه الرسالة.»
               <br /><code dir="ltr">appointment_2h</code>: «مرحباً {"{{1}}"}، موعدك لـ{"{{2}}"} في {"{{4}}"} اليوم الساعة {"{{3}}"}. نراك قريباً!»</li>
+            <li>ولتذكيرات الفواتير أربعة قوالب:
+              {Object.entries(invoiceTemplateBodies()).map(([name, body]) => <span key={name}><br /><code dir="ltr">{name}</code>: «{body}»</span>)}</li>
             <li>واتساب يسمح بالرد الحر خلال 24 ساعة من آخر رسالة للعميل فقط؛ بعدها تُرسل القوالب وحدها.</li>
           </ol>
         </details>
@@ -107,6 +111,19 @@ export default async function SettingsPage() {
           <span className={`st ${b.remindersEnabled ? "ok" : "warn"}`}>{b.remindersEnabled ? "مفعّلة" : "موقوفة"}</span>
           <button className="btn ghost sm">{b.remindersEnabled ? "إيقاف التذكيرات" : "تفعيل التذكيرات"}</button>
         </form>
+      </section>
+
+      <section className="card" style={{ maxWidth: 720 }} id="invoices">
+        <h2>الفواتير والدفع</h2>
+        <ActionForm action={saveInvoiceSettingsAction} submit="حفظ" keepOnSuccess>
+          <label>تعليمات الدفع<span className="hint">تظهر في صفحة كل فاتورة: اسم البنك، الآيبان، اسم المستفيد…</span>
+            <textarea id="pay-instructions" name="paymentInstructions" defaultValue={b.paymentInstructions ?? ""} maxLength={1000} placeholder={"بنك الراجحي\nالآيبان: SA00 0000 0000 0000 0000 0000\nباسم: صالون لمسة"} />
+          </label>
+          <label className="inline" style={{ fontWeight: 400 }}>
+            <input type="checkbox" name="invoiceReminders" defaultChecked={b.invoiceRemindersEnabled} style={{ width: "auto", margin: 0, minHeight: 0 }} />
+            إرسال تذكيرات الفواتير على واتساب (قبل الاستحقاق بـ7 أيام و3 أيام، يومه، وبعده بـ3 أيام)
+          </label>
+        </ActionForm>
       </section>
 
       <section className="card" style={{ maxWidth: 720 }}>

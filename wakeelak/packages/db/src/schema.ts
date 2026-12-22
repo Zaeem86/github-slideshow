@@ -34,6 +34,9 @@ export const businesses = pgTable("businesses", {
   agentInstructions: text("agent_instructions"),
   plan: text("plan").notNull().default("trial"),
   remindersEnabled: boolean("reminders_enabled").notNull().default(true),
+  invoiceRemindersEnabled: boolean("invoice_reminders_enabled").notNull().default(true),
+  /** تعليمات الدفع التي تظهر في صفحة الفاتورة (الحساب البنكي، الآيبان…) */
+  paymentInstructions: text("payment_instructions"),
   /** رمز سري لرابط الاشتراك في التقويم (ICS). 64 حرفاً عشوائياً. */
   calendarToken: text("calendar_token").notNull()
     .default(sql`replace(gen_random_uuid()::text, '-', '') || replace(gen_random_uuid()::text, '-', '')`),
@@ -161,9 +164,23 @@ export const invoices = pgTable("invoices", {
   amountMinor: integer("amount_minor").notNull(),
   dueDate: timestamp("due_date", { withTimezone: true }).notNull(),
   status: invoiceStatusEnum("status").notNull().default("open"),
+  /** رابط دفع خارجي اختياري (بوابة المحل: Stripe، Tap، Moyasar…) */
   payUrl: text("pay_url"),
+  description: text("description"),
+  /** manual | import */
+  source: text("source").notNull().default("manual"),
+  /** رمز صفحة الفاتورة العامة التي تصل للعميل */
+  publicToken: text("public_token").notNull()
+    .default(sql`replace(gen_random_uuid()::text, '-', '') || replace(gen_random_uuid()::text, '-', '')`),
+  paidAt: timestamp("paid_at", { withTimezone: true }),
+  /** العميل قال إنه دفع: متى وملاحظته */
+  claimedAt: timestamp("claimed_at", { withTimezone: true }),
+  claimNote: text("claim_note"),
+  /** بعد 7 أيام من التأخر يتوقف الوكيل ويُنبَّه صاحب المحل */
+  escalatedAt: timestamp("escalated_at", { withTimezone: true }),
   createdAt: createdAt(),
 }, (t) => [
+  uniqueIndex("invoices_public_token_uq").on(t.publicToken),
   uniqueIndex("invoices_business_number_uq").on(t.businessId, t.number),
   index("invoices_business_due_idx").on(t.businessId, t.dueDate),
 ]);
@@ -237,3 +254,4 @@ export type Message = typeof messages.$inferSelect;
 export type Appointment = typeof appointments.$inferSelect;
 export type Channel = typeof channels.$inferSelect;
 export type Customer = typeof customers.$inferSelect;
+export type Invoice = typeof invoices.$inferSelect;

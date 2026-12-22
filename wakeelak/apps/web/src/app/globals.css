@@ -49,13 +49,13 @@ input[dir=ltr]{text-align:left}
 .nav .who{margin-top:auto;border-top:1px solid rgba(255,255,255,.15);padding:14px 12px 0;font-size:14px}
 .nav .who small{display:block;color:#c9d3ff}
 .nav .who button{margin-top:10px;background:transparent;color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:8px;min-height:36px;padding:0 12px;font:inherit;font-size:14px;cursor:pointer}
-.main{padding:clamp(16px,3vw,32px);display:grid;gap:20px;align-content:start;max-width:1200px;width:100%}
+.main{padding:clamp(16px,3vw,32px);display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-content:start;max-width:1200px;width:100%}
 @media(max-width:860px){.shell{grid-template-columns:minmax(0,1fr)}.nav{flex-direction:row;overflow-x:auto;align-items:center;padding:10px}.nav a{flex:none}.nav .logo{padding:0 8px}.nav .who{margin:0;border:0;padding:0 8px;display:flex;gap:8px;align-items:center;flex:none}.nav .who button{margin:0}.nav .soon{display:none}}
 .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
 @media(max-width:900px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0;container-type:inline-size}
 .kpi span{font-size:14px;color:var(--mute)}
-.kpi b{display:block;font-size:32px;line-height:1.2}
+.kpi b{display:block;font-size:clamp(17px,12cqi,32px);line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kpi.alert b{color:var(--bad)}
 .cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 @media(max-width:1050px){.cols{grid-template-columns:minmax(0,1fr)}}
@@ -114,7 +114,7 @@ th{font-size:13.5px;color:var(--mute);font-weight:500}
 .wchat footer{text-align:center;font-size:12px;color:var(--mute);padding:4px 0 8px;background:var(--card)}
 
 /* inbox */
-.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;min-width:0;max-width:100%}
 .tabs a{flex:none;text-decoration:none;color:var(--ink);padding:8px 14px;border-radius:99px;border:1px solid var(--line);background:var(--card);font-size:14.5px;display:flex;gap:6px;align-items:center}
 .tabs a[aria-current=page]{background:var(--co);color:#fff;border-color:var(--co)}
 .tabs .count{background:var(--bad);color:#fff;border-radius:99px;font-size:12px;padding:0 7px}
@@ -173,3 +173,30 @@ th{font-size:13.5px;color:var(--mute);font-weight:500}
 .staff-hours summary{cursor:pointer}
 .staff-hours[open] summary{margin-bottom:10px}
 .dlv-failed{color:var(--bad)!important}
+
+/* invoices */
+.attention{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 8%,var(--card))}
+.attention p{margin:6px 0}
+.inv-table td{white-space:nowrap}
+.inv-detail dl{display:grid;grid-template-columns:max-content 1fr;gap:10px 20px;margin:0 0 18px}
+.inv-detail dt{color:var(--mute)}
+.inv-detail dd{margin:0}
+.big{font-size:22px}
+.timeline{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.timeline li{display:grid;gap:2px;padding-inline-start:16px;border-inline-start:3px solid var(--line)}
+.timeline li.sent{border-color:var(--ok)}
+.timeline li.failed{border-color:var(--bad)}
+.timeline li.pending{border-color:var(--co)}
+.import-errors{margin-top:10px;font-size:14px}
+.import-errors ul{margin:6px 0;padding-inline-start:20px;max-height:220px;overflow:auto}
+/* public invoice */
+.pubinv{max-width:520px;margin:0 auto;padding:32px 16px;display:grid;gap:12px}
+.pubinv article{display:grid;gap:14px}
+.pubinv h1{margin:4px 0}
+.pubinv h2{font-size:17px;margin:0 0 6px}
+.pubinv .amount{display:grid;gap:2px;padding:16px;border-radius:14px;background:var(--zone)}
+.pubinv .amount b{font-size:32px}
+.pubinv .amount .late{color:var(--bad)}
+.pubinv .btn.pay{display:flex;justify-content:center;font-size:18px;min-height:52px}
+.pubinv .instructions{white-space:pre-wrap;background:var(--zone);padding:12px;border-radius:10px;margin:0;user-select:all}
+.pubinv .claim{border-top:1px solid var(--line);padding-top:14px}

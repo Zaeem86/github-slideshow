@@ -3,7 +3,11 @@ import {
   BookingNotFoundError, bookAppointment, bookingSetup, cancelAppointment, findService, formatSlotTimes, availableSlots,
   nextAvailableDays, rememberCustomerName, rescheduleAppointment, SlotUnavailableError, upcomingForCustomer,
 } from "./booking";
+import { claimInvoicePayment, customerOpenInvoices, findCustomerInvoice, invoiceUrl, InvoiceNotFoundError } from "./invoices";
 import { searchKnowledge } from "./knowledge";
+import { formatMoney } from "./prompt";
+import { businesses, db } from "@wakeelak/db";
+import { eq } from "drizzle-orm";
 import { humanDate, isValidDate, isValidTime, localDate, localTime, zonedTime } from "./time";
 
 /** ما تحتاجه الأدوات عن المحادثة الحالية. customerId فارغ في صندوق التجربة. */
@@ -107,6 +111,26 @@ export const TOOLS: Anthropic.Beta.BetaTool[] = [
       additionalProperties: false,
     },
   },
+  {
+    name: "list_my_invoices",
+    description: "يعرض فواتير العميل الحالي غير المدفوعة: الرقم والمبلغ وتاريخ الاستحقاق ورابط صفحة الفاتورة للدفع. استخدمه حين يسأل العميل عن مستحقاته أو فاتورته أو يقول إنه دفع.",
+    strict: true,
+    input_schema: { type: "object", properties: {}, required: [], additionalProperties: false },
+  },
+  {
+    name: "report_payment",
+    description: "يسجّل أن العميل يقول إنه دفع فاتورة معينة، فتتوقف تذكيراتها حتى يتحقق المحل. لا يؤكد الدفع؛ المحل وحده يؤكده.",
+    strict: true,
+    input_schema: {
+      type: "object",
+      properties: {
+        invoice_number: { type: "string", description: "رقم الفاتورة من list_my_invoices" },
+        note: { type: "string", description: "ما قاله العميل عن الدفع (الطريقة، التاريخ، رقم الحوالة) أو نص فارغ" },
+      },
+      required: ["invoice_number", "note"],
+      additionalProperties: false,
+    },
+  },
 ];
 
 export type ToolOutcome = { content: string; isError?: boolean; handoff?: { reason: HandoffReason; summary: string } };
@@ -207,6 +231,38 @@ export async function executeTool(ctx: ToolContext, name: string, input: unknown
       if (e instanceof BookingNotFoundError) return { content: "لا يوجد موعد قادم بهذا الرقم لهذا العميل.", isError: true };
       throw e;
     }
+  }
+
+  if (name === "list_my_invoices" || name === "report_payment") {
+    if (!ctx.customerId) return { content: "(وضع التجربة) لا توجد فواتير لهذا العميل التجريبي." };
+    const [b] = await db.select({ currency: businesses.currency, timezone: businesses.timezone }).from(businesses).where(eq(businesses.id, businessId)).limit(1);
+    if (name === "list_my_invoices") {
+      const list = await customerOpenInvoices(businessId, ctx.customerId);
+      if (!list.length) return { content: "لا توجد فواتير غير مدفوعة لهذا العميل." };
+      const today = localDate(now, b.timezone);
+      return {
+        content: list.map((i) => {
+          const due = localDate(i.dueDate, b.timezone);
+          const state = i.status === "payment_claimed" ? "أبلغ العميل عن دفعها وننتظر تأكيد المحل" : due < today ? "متأخرة" : due === today ? "تستحق اليوم" : "مستحقة";
+          return `- فاتورة رقم ${i.number} | ${formatMoney(i.amountMinor, b.currency)} | الاستحقاق ${humanDate(due)} | ${state}${i.description ? ` | ${i.description}` : ""} | رابط الدفع: ${invoiceUrl(i.publicToken)}`;
+        }).join("\n"),
+      };
+    }
+    const number = String(args.invoice_number ?? "").trim();
+    if (!number) return { content: "رقم الفاتورة مطلوب", isError: true };
+    if (ctx.dryRun) return { content: "(وضع التجربة: لم يُسجَّل شيء)" };
+    const inv = await findCustomerInvoice(businessId, ctx.customerId, number);
+    if (!inv) return { content: `لا توجد فاتورة رقم ${number} لهذا العميل. استخدم list_my_invoices.`, isError: true };
+    if (inv.status === "paid") return { content: `الفاتورة ${number} مسجلة مدفوعة من قبل. أخبر العميل أن حسابه سليم.` };
+    if (inv.status === "payment_claimed") return { content: `سبق تسجيل دفع الفاتورة ${number}، والمحل يتحقق منه. طمئن العميل.` };
+    if (inv.status !== "open") return { content: `الفاتورة ${number} ملغاة ولا تحتاج دفعاً.` };
+    try {
+      await claimInvoicePayment({ businessId, id: inv.id, customerId: ctx.customerId, note: isStr(args.note) ? args.note : null, now });
+    } catch (e) {
+      if (e instanceof InvoiceNotFoundError) return { content: "تعذّر تسجيل الدفع؛ حوّل العميل لموظف.", isError: true };
+      throw e;
+    }
+    return { content: `سُجّل أن العميل دفع الفاتورة ${number} وأُوقفت تذكيراتها. أخبر العميل أن المحل سيتحقق من الدفع ويؤكد له، ولا تقل إن الدفع مؤكد.` };
   }
 
   return { content: `أداة غير معروفة: ${name}`, isError: true };

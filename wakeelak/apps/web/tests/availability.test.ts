@@ -24,6 +24,8 @@ describe("التوقيت", () => {
     expect(addDays("2026-12-31", 1)).toBe("2027-01-01");
     expect(isValidDate("2026-02-30")).toBe(false);
     expect(isValidDate("2026-02-28")).toBe(true);
+    expect(isValidDate("2026-13-01")).toBe(false); // كان يرمي خطأ بدل false
+    expect(isValidDate("2026-00-10")).toBe(false);
   });
 });
 

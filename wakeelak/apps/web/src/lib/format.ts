@@ -1,7 +1,9 @@
 const LOCALE = "ar-u-ca-gregory-nu-latn";
 
 export function money(minor: number, currency: string) {
-  return new Intl.NumberFormat(LOCALE, { style: "currency", currency, maximumFractionDigits: 2 }).format(minor / 100);
+  // المبالغ الصحيحة بلا «.00»
+  const whole = minor % 100 === 0;
+  return new Intl.NumberFormat(LOCALE, { style: "currency", currency, minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 }).format(minor / 100);
 }
 
 export function time(d: Date, timeZone: string) {

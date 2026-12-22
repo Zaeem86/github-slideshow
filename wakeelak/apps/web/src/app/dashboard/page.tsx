@@ -69,14 +69,14 @@ export default async function DashboardHome() {
           ))}
         </section>
         <section className="card">
-          <h2>فواتير مفتوحة</h2>
+          <h2>{can(user.role, "invoices:manage") ? <Link href="/dashboard/invoices">فواتير مفتوحة</Link> : "فواتير مفتوحة"}</h2>
           {invs.length === 0 && <p className="empty">لا فواتير مفتوحة.</p>}
           {invs.map((i) => {
             const due = new Date(i.dueDate);
             const [label, cls] = i.status === "payment_claimed" ? ["ادعاء دفع", "warn"] : due < now ? ["متأخرة", "bad"] : ["مستحقة", "co"];
             return (
               <div className="row" key={i.id}>
-                <div><b>#{i.number} — {i.customer ?? "عميل"}</b><small>{money(i.amountMinor, currency)} · {date(due, tz)}</small></div>
+                <div>{can(user.role, "invoices:manage") ? <Link href={`/dashboard/invoices/${i.id}`}><b>#{i.number} — {i.customer ?? "عميل"}</b></Link> : <b>#{i.number} — {i.customer ?? "عميل"}</b>}<small>{money(i.amountMinor, currency)} · {date(due, tz)}</small></div>
                 <span className={`st ${cls}`}>{label}</span>
               </div>
             );

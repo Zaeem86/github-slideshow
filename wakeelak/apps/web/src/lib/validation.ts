@@ -86,6 +86,33 @@ export const whatsappSchema = z.object({
   templateLanguage: z.string().trim().regex(/^[a-z]{2}(_[A-Z]{2})?$/, "رمز اللغة مثل ar أو en_US").default("ar"),
 });
 
+export const invoiceSchema = z.object({
+  customerName: name("اسم العميل"),
+  phone: phoneOpt,
+  amount: z.string().trim().min(1, "أدخل المبلغ").transform((v, ctx) => {
+    const n = parseAmountInput(v);
+    if (n === null) { ctx.addIssue({ code: "custom", message: "المبلغ غير صحيح" }); return z.NEVER; }
+    return n;
+  }),
+  dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "اختر تاريخ الاستحقاق"),
+  number: z.string().trim().max(40, "رقم الفاتورة طويل جداً").regex(/^[^\s/\\]*$/, "رقم الفاتورة بلا مسافات").optional().transform((v) => v?.replace(/^#/, "") || null),
+  description: z.string().trim().max(500).optional().transform((v) => v || null),
+  payUrl: z.string().trim().max(500).optional().transform((v) => v || null)
+    .refine((v) => !v || /^https:\/\/[^\s]+$/.test(v), "رابط الدفع يجب أن يبدأ بـ https://"),
+});
+
+/** «1,200.50» أو «١٢٠٠» ← بالمئات */
+function parseAmountInput(raw: string): number | null {
+  const s = raw.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[,٬\s]/g, "").replace("٫", ".");
+  if (!/^\d+(\.\d{1,3})?$/.test(s)) return null;
+  const v = Math.round(Number(s) * 100);
+  return v > 0 && v < 1e12 ? v : null;
+}
+
+export const invoiceSettingsSchema = z.object({
+  paymentInstructions: z.string().trim().max(1000, "التعليمات أطول من 1000 حرف").optional().transform((v) => v || null),
+});
+
 /** يحوّل FormData إلى كائن ويتحقق منه؛ يعيد أول رسالة خطأ بالعربية. */
 export function parseForm<T extends z.ZodType>(schema: T, form: FormData): { data: z.infer<T> } | { error: string } {
   const res = schema.safeParse(Object.fromEntries(form));
