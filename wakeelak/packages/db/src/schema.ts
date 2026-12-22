@@ -1,0 +1,190 @@
+/**
+ * مخطط قاعدة بيانات «وكيلك».
+ * كل جدول يخص محلاً يحمل business_id، وكل استعلام في التطبيق يجب أن يُقيَّد به.
+ * المبالغ تُخزَّن بأصغر وحدة للعملة (هللة/سنت) كأعداد صحيحة.
+ */
+import { sql } from "drizzle-orm";
+import {
+  boolean, index, integer, jsonb, pgEnum, pgTable, smallint, text, time, timestamp, uniqueIndex, uuid,
+} from "drizzle-orm/pg-core";
+
+const id = () => uuid("id").primaryKey().defaultRandom();
+const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
+const businessId = () => uuid("business_id").notNull().references(() => businesses.id, { onDelete: "cascade" });
+
+export const roleEnum = pgEnum("role", ["owner", "admin", "staff"]);
+export const toneEnum = pgEnum("tone", ["friendly", "formal"]);
+export const channelKindEnum = pgEnum("channel_kind", ["whatsapp", "instagram", "web_widget", "sms", "email"]);
+export const conversationStatusEnum = pgEnum("conversation_status", ["bot", "needs_human", "human", "closed"]);
+export const messageRoleEnum = pgEnum("message_role", ["customer", "agent", "staff", "system"]);
+export const appointmentStatusEnum = pgEnum("appointment_status", ["pending", "confirmed", "cancelled", "completed", "no_show"]);
+export const invoiceStatusEnum = pgEnum("invoice_status", ["draft", "open", "payment_claimed", "paid", "void"]);
+export const reminderStatusEnum = pgEnum("reminder_status", ["pending", "sent", "cancelled", "failed"]);
+export const reminderTargetEnum = pgEnum("reminder_target", ["appointment", "invoice"]);
+export const handoffReasonEnum = pgEnum("handoff_reason", ["complaint", "refund", "payment_claim", "unknown", "customer_request", "refusal"]);
+
+export const businesses = pgTable("businesses", {
+  id: id(),
+  name: text("name").notNull(),
+  type: text("type").notNull(),
+  timezone: text("timezone").notNull().default("Asia/Riyadh"),
+  currency: text("currency").notNull().default("SAR"),
+  phone: text("phone"),
+  tone: toneEnum("tone").notNull().default("friendly"),
+  agentInstructions: text("agent_instructions"),
+  plan: text("plan").notNull().default("trial"),
+  createdAt: createdAt(),
+});
+
+export const users = pgTable("users", {
+  id: id(),
+  businessId: businessId(),
+  name: text("name").notNull(),
+  email: text("email").notNull(),
+  passwordHash: text("password_hash").notNull(),
+  role: roleEnum("role").notNull().default("staff"),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("users_email_uq").on(sql`lower(${t.email})`)]);
+
+export const sessions = pgTable("sessions", {
+  id: id(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  tokenHash: text("token_hash").notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("sessions_token_uq").on(t.tokenHash)]);
+
+export const channels = pgTable("channels", {
+  id: id(),
+  businessId: businessId(),
+  kind: channelKindEnum("kind").notNull(),
+  externalId: text("external_id").notNull(), // phone_number_id في واتساب، أو معرف الصفحة
+  tokenEncrypted: text("token_encrypted"),
+  active: boolean("active").notNull().default(true),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("channels_kind_external_uq").on(t.kind, t.externalId)]);
+
+export const customers = pgTable("customers", {
+  id: id(),
+  businessId: businessId(),
+  name: text("name"),
+  phone: text("phone"),
+  email: text("email"),
+  optOut: boolean("opt_out").notNull().default(false),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("customers_business_phone_uq").on(t.businessId, t.phone)]);
+
+export const conversations = pgTable("conversations", {
+  id: id(),
+  businessId: businessId(),
+  customerId: uuid("customer_id").notNull().references(() => customers.id, { onDelete: "cascade" }),
+  channelId: uuid("channel_id").references(() => channels.id, { onDelete: "set null" }),
+  status: conversationStatusEnum("status").notNull().default("bot"),
+  assignedTo: uuid("assigned_to").references(() => users.id, { onDelete: "set null" }),
+  lastMessageAt: timestamp("last_message_at", { withTimezone: true }).notNull().defaultNow(),
+  createdAt: createdAt(),
+}, (t) => [index("conversations_business_idx").on(t.businessId, t.lastMessageAt)]);
+
+export const messages = pgTable("messages", {
+  id: id(),
+  businessId: businessId(),
+  conversationId: uuid("conversation_id").notNull().references(() => conversations.id, { onDelete: "cascade" }),
+  role: messageRoleEnum("role").notNull(),
+  body: text("body").notNull(),
+  toolCalls: jsonb("tool_calls"),
+  createdAt: createdAt(),
+}, (t) => [index("messages_conversation_idx").on(t.conversationId, t.createdAt)]);
+
+export const services = pgTable("services", {
+  id: id(),
+  businessId: businessId(),
+  name: text("name").notNull(),
+  description: text("description"),
+  priceMinor: integer("price_minor").notNull(),
+  durationMin: integer("duration_min").notNull(),
+  active: boolean("active").notNull().default(true),
+  createdAt: createdAt(),
+}, (t) => [index("services_business_idx").on(t.businessId)]);
+
+/** ساعات العمل: سطر لكل يوم عمل. staff_id فارغ = ساعات المحل العامة. weekday: 0 = الأحد. */
+export const businessHours = pgTable("business_hours", {
+  id: id(),
+  businessId: businessId(),
+  staffId: uuid("staff_id").references(() => users.id, { onDelete: "cascade" }),
+  weekday: smallint("weekday").notNull(),
+  opens: time("opens").notNull(),
+  closes: time("closes").notNull(),
+});
+
+export const appointments = pgTable("appointments", {
+  id: id(),
+  businessId: businessId(),
+  customerId: uuid("customer_id").notNull().references(() => customers.id, { onDelete: "cascade" }),
+  serviceId: uuid("service_id").references(() => services.id, { onDelete: "set null" }),
+  staffId: uuid("staff_id").references(() => users.id, { onDelete: "set null" }),
+  startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+  endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
+  status: appointmentStatusEnum("status").notNull().default("confirmed"),
+  externalCalendarId: text("external_calendar_id"),
+  createdAt: createdAt(),
+}, (t) => [index("appointments_business_start_idx").on(t.businessId, t.startsAt)]);
+
+export const invoices = pgTable("invoices", {
+  id: id(),
+  businessId: businessId(),
+  customerId: uuid("customer_id").notNull().references(() => customers.id, { onDelete: "cascade" }),
+  number: text("number").notNull(),
+  amountMinor: integer("amount_minor").notNull(),
+  dueDate: timestamp("due_date", { withTimezone: true }).notNull(),
+  status: invoiceStatusEnum("status").notNull().default("open"),
+  payUrl: text("pay_url"),
+  createdAt: createdAt(),
+}, (t) => [
+  uniqueIndex("invoices_business_number_uq").on(t.businessId, t.number),
+  index("invoices_business_due_idx").on(t.businessId, t.dueDate),
+]);
+
+export const reminders = pgTable("reminders", {
+  id: id(),
+  businessId: businessId(),
+  targetType: reminderTargetEnum("target_type").notNull(),
+  targetId: uuid("target_id").notNull(),
+  sendAt: timestamp("send_at", { withTimezone: true }).notNull(),
+  template: text("template").notNull(),
+  status: reminderStatusEnum("status").notNull().default("pending"),
+  sentAt: timestamp("sent_at", { withTimezone: true }),
+  createdAt: createdAt(),
+}, (t) => [index("reminders_due_idx").on(t.status, t.sendAt)]);
+
+/** عمود embedding (pgvector) يُضاف في المرحلة الثانية مع وكيل الردود. */
+export const knowledgeChunks = pgTable("knowledge_chunks", {
+  id: id(),
+  businessId: businessId(),
+  source: text("source").notNull().default("manual"),
+  text: text("text").notNull(),
+  createdAt: createdAt(),
+}, (t) => [index("knowledge_business_idx").on(t.businessId)]);
+
+export const handoffs = pgTable("handoffs", {
+  id: id(),
+  businessId: businessId(),
+  conversationId: uuid("conversation_id").notNull().references(() => conversations.id, { onDelete: "cascade" }),
+  reason: handoffReasonEnum("reason").notNull(),
+  summary: text("summary").notNull(),
+  resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+  createdAt: createdAt(),
+}, (t) => [index("handoffs_open_idx").on(t.businessId, t.resolvedAt)]);
+
+export const usage = pgTable("usage", {
+  id: id(),
+  businessId: businessId(),
+  month: text("month").notNull(), // YYYY-MM
+  conversations: integer("conversations").notNull().default(0),
+  inputTokens: integer("input_tokens").notNull().default(0),
+  outputTokens: integer("output_tokens").notNull().default(0),
+}, (t) => [uniqueIndex("usage_business_month_uq").on(t.businessId, t.month)]);
+
+export type Role = (typeof roleEnum.enumValues)[number];
+export type Business = typeof businesses.$inferSelect;
+export type User = typeof users.$inferSelect;
+export type Service = typeof services.$inferSelect;

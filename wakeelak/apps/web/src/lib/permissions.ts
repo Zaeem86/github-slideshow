@@ -1,0 +1,36 @@
+import type { Role } from "@wakeelak/db/schema";
+
+/** كل ما يمكن فعله في اللوحة. أي إجراء جديد يُضاف هنا أولاً. */
+export type Action =
+  | "dashboard:view"
+  | "settings:edit"
+  | "services:manage"
+  | "team:view"
+  | "team:manage"
+  | "billing:manage";
+
+const MATRIX: Record<Role, readonly Action[]> = {
+  owner: ["dashboard:view", "settings:edit", "services:manage", "team:view", "team:manage", "billing:manage"],
+  admin: ["dashboard:view", "settings:edit", "services:manage", "team:view", "team:manage"],
+  staff: ["dashboard:view", "team:view"],
+};
+
+export function can(role: Role, action: Action): boolean {
+  return MATRIX[role].includes(action);
+}
+
+/** الأدوار التي يحق لهذا الدور منحها لعضو جديد أو حالي. لا أحد يمنح دور المالك. */
+export function assignableRoles(role: Role): Role[] {
+  if (role === "owner") return ["admin", "staff"];
+  if (role === "admin") return ["staff"];
+  return [];
+}
+
+/** هل يستطيع actor تعديل أو حذف target؟ لا أحد يعدّل نفسه أو المالك، والمدير يدير الموظفين فقط. */
+export function canManageMember(actor: { id: string; role: Role }, target: { id: string; role: Role }): boolean {
+  if (actor.id === target.id || target.role === "owner") return false;
+  if (actor.role === "owner") return true;
+  return actor.role === "admin" && target.role === "staff";
+}
+
+export const ROLE_LABELS: Record<Role, string> = { owner: "المالك", admin: "مدير", staff: "موظف" };
