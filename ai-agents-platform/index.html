@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مخطط منصة وكيلك</title>
+<meta name="claude:search" content="مخطط تفصيلي لمنصة وكلاء ذكاء اصطناعي للشركات والمحلات الصغيرة: ترد على العملاء، تحجز المواعيد، وتذكّر بمواعيد دفع الفواتير. تعرض الصفحة محاكاة محادثة على الهاتف، ومخطط معمارية النظام، ودورة الرسالة، وجدول التذكيرات، ولوحة تحكم صاحب المحل، وقاعدة البيانات، والتقنيات، وخطة البناء. تشبه وثيقة تصميم منتج SaaS أو blueprint لمشروع.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0d14,#e9ecf6);--mute:light-dark(#4a5068,#a3aac2);
+--zone:light-dark(#eef2ff,#111733);--line:light-dark(#d5dcf3,#26305a);--card:light-dark(#ffffff,#0f1428);
+--co:#1240e0;--co2:light-dark(#1240e0,#7c9bff);--ok:light-dark(#0b7a43,#4fd18b);--warn:light-dark(#a35b00,#ffb547);--bad:light-dark(#b3172d,#ff7a8a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.7 "IBM Plex Sans Arabic",Tahoma,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.in{max-width:1240px;margin-inline:auto}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}html{scroll-padding-top:72px;scroll-behavior:smooth}
+h1,h2,h3{line-height:1.2;margin:0 0 .5em;font-weight:700}
+h1{font-size:clamp(30px,4.4vw,50px)}h2{font-size:clamp(26px,3vw,38px)}h3{font-size:19px}
+p{margin:0 0 1em;max-width:70ch}
+.zone{background:var(--zone)}
+.lead{font-size:18px;color:var(--mute)}
+.note{font-size:13.5px;color:var(--mute)}
+a{color:var(--co2)}
+
+/* top strip */
+header{background:var(--co);color:#fff}
+header .in{display:flex;align-items:center;gap:20px;padding-block:12px}
+.logo{font-weight:700;font-size:20px;flex:none}
+nav.scroll{display:flex;gap:4px;white-space:nowrap;scrollbar-width:none}
+nav a{color:#fff;text-decoration:none;padding:8px 12px;border-radius:8px;font-size:14.5px;flex:none}
+nav a:hover,nav a:focus-visible{background:rgba(255,255,255,.16);outline:none}
+@media(min-width:900px){header{position:sticky;top:0;z-index:5}}
+
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:clamp(24px,4vw,56px);align-items:center}
+@media(max-width:820px){.hero{grid-template-columns:minmax(0,1fr)}}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:22px}
+.facts div{border-top:3px solid var(--co2);padding-top:10px}
+.facts b{display:block;font-size:17px}
+.facts span{font-size:14px;color:var(--mute)}
+@media(max-width:520px){.facts{grid-template-columns:minmax(0,1fr)}}
+
+/* phone */
+.phone{max-width:370px;margin-inline:auto;width:100%;background:#0b0d14;border-radius:42px;padding:12px;box-shadow:0 30px 60px -20px rgba(18,64,224,.45),inset 0 0 0 2px #2b3044}
+.scr{background:#e9eef9;border-radius:32px;overflow:hidden;height:560px;display:flex;flex-direction:column}
+:root[data-theme=dark] .scr{background:#151b30}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .scr{background:#151b30}}
+.pbar{background:var(--co);color:#fff;padding:26px 16px 12px;display:flex;gap:10px;align-items:center}
+.av{width:38px;height:38px;border-radius:50%;background:#fff;color:var(--co);display:grid;place-items:center;font-weight:700;flex:none}
+.pbar small{display:block;opacity:.8;font-size:12.5px}
+.tabs{display:flex;gap:6px;padding:10px;background:rgba(18,64,224,.08)}
+.tabs button{flex:1;font:inherit;font-size:14px;min-height:44px;border:0;border-radius:12px;background:transparent;color:var(--ink);cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--co);color:#fff}
+.tabs button:focus-visible{outline:3px solid var(--co2);outline-offset:2px}
+.chat{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:8px}
+.m{max-width:84%;padding:8px 12px;border-radius:16px;font-size:14.5px;line-height:1.55;animation:pop .35s both}
+.m.c{align-self:flex-start;background:#fff;color:#0b0d14;border-start-start-radius:4px}
+.m.a{align-self:flex-end;background:var(--co);color:#fff;border-start-end-radius:4px}
+.m.s{align-self:center;background:transparent;color:var(--mute);font-size:12.5px;padding:2px}
+.m .t{display:block;font-size:11.5px;opacity:.7;margin-top:2px}
+.m .tool{display:block;font-size:12px;margin-top:6px;padding:4px 8px;border-radius:8px;background:rgba(255,255,255,.16)}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}}
+@media(prefers-reduced-motion:reduce){.m{animation:none}html{scroll-behavior:auto}}
+
+/* agents */
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+@media(max-width:860px){.grid3{grid-template-columns:minmax(0,1fr)}}
+.agent{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px}
+.agent .n{display:inline-grid;place-items:center;width:44px;height:44px;border-radius:12px;background:var(--co);color:#fff;font-weight:700;margin-bottom:10px}
+.agent ul{margin:0;padding-inline-start:20px}
+.agent li{margin-bottom:4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.chip{font-size:13px;padding:3px 10px;border-radius:99px;background:var(--zone);border:1px solid var(--line);direction:ltr}
+
+/* diagram */
+figure{margin:0}
+.dia{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px}
+.dia svg{display:block;width:100%;min-width:760px;height:auto;color:var(--ink)}
+figcaption{font-size:14.5px;color:var(--mute);margin-top:12px;max-width:none}
+
+/* steps */
+.steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;counter-reset:s}
+@media(max-width:900px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.steps{grid-template-columns:minmax(0,1fr)}}
+.steps li{counter-increment:s;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;position:relative}
+.steps li::before{content:counter(s);display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--co);color:#fff;font-weight:700;font-size:14px;margin-bottom:8px}
+.steps b{display:block;margin-bottom:4px}
+.steps span{font-size:14.5px;color:var(--mute)}
+
+/* timeline */
+.tl{position:relative;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:10px;margin:18px 0 34px}
+.tl::before{content:"";position:absolute;top:13px;inset-inline:6%;height:4px;background:var(--line);border-radius:4px}
+.tl div{position:relative;text-align:center;font-size:14px}
+.tl i{display:block;width:30px;height:30px;margin:0 auto 8px;border-radius:50%;background:var(--card);border:4px solid var(--co2)}
+.tl div.hot i{background:var(--co2)}
+.tl div.esc i{border-color:var(--bad);background:var(--bad)}
+.tl b{display:block;font-size:15px}
+.tl span{color:var(--mute)}
+@media(max-width:640px){.tl{grid-template-columns:minmax(0,1fr);gap:4px}.tl::before{top:0;bottom:0;inset-inline-start:13px;inset-inline-end:auto;width:4px;height:auto}.tl div{display:grid;grid-template-columns:30px 1fr;column-gap:12px;text-align:start}.tl i{margin:0;grid-row:span 2}}
+
+/* dashboard */
+.dash{display:grid;grid-template-columns:200px minmax(0,1fr);background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 24px 50px -30px rgba(18,64,224,.5)}
+@media(max-width:760px){.dash{grid-template-columns:minmax(0,1fr)}.side{display:flex;overflow-x:auto;gap:4px}.side .logo{display:none}}
+.side{background:#0b1650;color:#fff;padding:16px 10px}
+.side .logo{padding:4px 10px 16px}
+.side a{display:block;color:#c9d3ff;text-decoration:none;padding:9px 12px;border-radius:10px;font-size:14.5px;flex:none}
+.side a.on{background:var(--co);color:#fff}
+.main{padding:20px;display:grid;gap:16px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media(max-width:900px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi{background:var(--zone);border-radius:14px;padding:14px}
+.kpi span{font-size:13.5px;color:var(--mute)}
+.kpi b{display:block;font-size:30px;line-height:1.2}
+.kpi.alert b{color:var(--bad)}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media(max-width:1000px){.cols{grid-template-columns:minmax(0,1fr)}}
+.panel{border:1px solid var(--line);border-radius:14px;padding:14px}
+.panel h3{font-size:16px}
+.row{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:14.5px}
+.row:first-of-type{border-top:0}
+.row small{display:block;color:var(--mute);font-size:13px}
+.st{font-size:12.5px;padding:2px 9px;border-radius:99px;align-self:center;white-space:nowrap;border:1px solid currentColor}
+.st.ok{color:var(--ok)}.st.warn{color:var(--warn)}.st.bad{color:var(--bad)}.st.co{color:var(--co2)}
+
+/* sitemap & db */
+.grid4{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.box h3{font-size:16.5px;margin-bottom:6px}
+.box p,.box li{font-size:14.5px;color:var(--mute)}
+.box ul{margin:0;padding-inline-start:18px}
+.tbl{font-size:13.5px;direction:ltr;text-align:left;color:var(--mute);line-height:1.6}
+.tbl b{color:var(--co2);font-weight:500}
+
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:start;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:var(--zone);font-weight:700}
+td:last-child{direction:ltr;text-align:right}
+
+/* code */
+.codehead{display:flex;justify-content:space-between;align-items:center;background:#0b1650;color:#fff;padding:8px 14px;border-radius:14px 14px 0 0;font-size:14px}
+.codehead button{font:inherit;font-size:13.5px;min-height:36px;padding:0 14px;border-radius:8px;border:1px solid rgba(255,255,255,.4);background:transparent;color:#fff;cursor:pointer}
+.codehead button:focus-visible{outline:3px solid #fff}
+pre{margin:0 0 22px;background:#0a0f26;color:#dfe5ff;padding:16px;border-radius:0 0 14px 14px;font:13.5px/1.6 ui-monospace,Menlo,Consolas,monospace;direction:ltr;text-align:left}
+pre .c{color:#8a96c9}
+
+/* gantt */
+.gantt{display:grid;gap:10px}
+.g{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:14px;align-items:center}
+@media(max-width:640px){.g{grid-template-columns:minmax(0,1fr);gap:4px}}
+.g b{display:block;font-size:15px}.g small{color:var(--mute);font-size:13.5px}
+.track{position:relative;height:30px;background:var(--zone);border-radius:8px}
+.bar{position:absolute;top:0;bottom:0;background:var(--co2);border-radius:8px;color:#fff;font-size:12.5px;display:flex;align-items:center;justify-content:center;white-space:nowrap}
+:root[data-theme=dark] .bar{color:#0a0d18}
+.weeks{display:flex;justify-content:space-between;font-size:12.5px;color:var(--mute)}
+
+/* pricing */
+.plan{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px}
+.plan.best{border:2px solid var(--co2)}
+.plan .p{font-size:34px;font-weight:700;direction:ltr;text-align:right}
+.plan .p small{font-size:15px;color:var(--mute);font-weight:400}
+.plan ul{padding-inline-start:20px;margin:10px 0 0}
+
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+footer{background:var(--co);color:#fff}
+footer p{max-width:none;margin:0}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="in band" style="padding-block:10px">
+    <div class="logo">وكيلك</div>
+    <nav class="scroll" aria-label="أقسام المخطط">
+      <a href="#agents">الوكلاء</a><a href="#arch">المعمارية</a><a href="#flow">دورة الرسالة</a><a href="#reminders">التذكيرات</a><a href="#dash">لوحة التحكم</a><a href="#pages">صفحات الموقع</a><a href="#db">قاعدة البيانات</a><a href="#stack">التقنيات</a><a href="#code">الكود</a><a href="#plan">خطة البناء</a><a href="#pricing">الأسعار</a><a href="#safety">الأمان</a>
+    </nav>
+  </div>
+</header>
+
+<section class="band">
+  <div class="in hero">
+    <div>
+      <h1>وكيلك: موظف ذكي يرد على عملائك، يحجز مواعيدهم، ويذكّرهم بفواتيرهم</h1>
+      <p class="lead">منصة اشتراك (SaaS) للمحلات والشركات الصغيرة: صالونات، عيادات، ورش، مكاتب خدمات. صاحب المحل يربط واتساب وموقعه، يرفع أسعاره وساعات عمله، فيتولى ثلاثة وكلاء ذكاء اصطناعي الرد على الأسئلة على مدار الساعة، وحجز المواعيد في التقويم مباشرة، وإرسال تذكيرات الفواتير قبل وبعد تاريخ الاستحقاق، مع تحويل أي حالة حساسة لموظف بشري.</p>
+      <div class="facts">
+        <div><b>3 وكلاء متخصصين</b><span>ردود، مواعيد، فواتير، ومنسّق يوجّه بينهم</span></div>
+        <div><b>كل القنوات في مكان واحد</b><span>واتساب، إنستغرام، ودجت الموقع، SMS والبريد</span></div>
+        <div><b>16 أسبوعاً للإطلاق</b><span>من الصفر حتى نسخة تجريبية مع محلات حقيقية</span></div>
+      </div>
+    </div>
+    <div class="phone" aria-label="محاكاة محادثة عميل مع الوكيل">
+      <div class="scr">
+        <div class="pbar"><div class="av">ل</div><div><b>صالون لمسة</b><small>يرد عادةً خلال ثوانٍ · وكيل ذكي</small></div></div>
+        <div class="tabs" role="tablist">
+          <button role="tab" id="t0" aria-selected="true">رد على سؤال</button>
+          <button role="tab" id="t1" aria-selected="false">حجز موعد</button>
+          <button role="tab" id="t2" aria-selected="false">تذكير فاتورة</button>
+        </div>
+        <div class="chat" id="chat" aria-live="polite"></div>
+      </div>
+    </div>
+  </div>
+  <p class="in note" style="margin-top:14px">المحادثات والأسماء والأرقام في هذه الصفحة أمثلة توضيحية.</p>
+</section>
+
+<section class="band zone" id="agents">
+  <div class="in">
+    <h2>ثلاثة وكلاء، كل واحد بأدوات محددة لا يتجاوزها</h2>
+    <p class="lead">الوكيل هنا نموذج لغة (Claude) يقرأ المحادثة ويقرر أي أداة يستدعي. الأدوات هي دوال في خادمنا نحن، فالوكيل لا يلمس قاعدة البيانات مباشرة ولا يستطيع فعل شيء خارج ما نسمح به.</p>
+    <div class="grid3">
+      <article class="agent">
+        <div class="n">1</div>
+        <h3>وكيل الردود</h3>
+        <ul>
+          <li>يجيب عن الأسعار والخدمات وساعات العمل والموقع والسياسات</li>
+          <li>يبحث في «قاعدة معرفة» المحل التي يرفعها صاحبها</li>
+          <li>يرد بلهجة العميل وبأسلوب المحل (رسمي أو ودّي)</li>
+          <li>إذا لم يجد الجواب لا يخترع، بل يحوّل لموظف</li>
+        </ul>
+        <div class="chips"><span class="chip">search_knowledge</span><span class="chip">get_business_hours</span><span class="chip">handoff_to_human</span></div>
+      </article>
+      <article class="agent">
+        <div class="n">2</div>
+        <h3>وكيل المواعيد</h3>
+        <ul>
+          <li>يعرض الأوقات المتاحة حسب الخدمة ومدتها والموظف</li>
+          <li>يحجز ويعدّل ويلغي، ويكتب في Google أو Outlook Calendar</li>
+          <li>يرسل تأكيداً فورياً وتذكيراً قبل 24 ساعة وقبل ساعتين</li>
+          <li>يملأ المواعيد الملغاة من قائمة انتظار</li>
+        </ul>
+        <div class="chips"><span class="chip">get_free_slots</span><span class="chip">book_appointment</span><span class="chip">cancel_appointment</span></div>
+      </article>
+      <article class="agent">
+        <div class="n">3</div>
+        <h3>وكيل الفواتير</h3>
+        <ul>
+          <li>يقرأ الفواتير من المنصة أو من Stripe أو من ملف Excel</li>
+          <li>يرسل تذكيرات متدرجة قبل وبعد تاريخ الاستحقاق مع رابط دفع</li>
+          <li>يجيب «كم عليّ؟» و«متى آخر موعد؟»</li>
+          <li>لا يؤكد دفعاً بنفسه أبداً: «دفعت بالتحويل» تذهب للمحاسب</li>
+        </ul>
+        <div class="chips"><span class="chip">get_invoice_status</span><span class="chip">create_payment_link</span><span class="chip">flag_payment_claim</span></div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="arch">
+  <div class="in">
+    <h2>المعمارية: الرسائل تدخل من اليمين، والتذكيرات تخرج من الأسفل</h2>
+    <p class="lead">مساران فقط يحركان النظام كله: مسار وارد يبدأ برسالة من العميل، ومسار صادر يبدأ بمُجدول يفحص المواعيد والفواتير كل 15 دقيقة. الاثنان يستخدمان نفس قاعدة البيانات ونفس نموذج اللغة.</p>
+    <figure class="dia scroll">
+      <svg viewBox="0 0 1100 520" role="img" aria-label="الرسائل من القنوات تمر عبر بوابة الرسائل إلى المنسق ثم إلى أحد الوكلاء الثلاثة الذي يستدعي أدوات تقرأ وتكتب في قاعدة البيانات، بينما المجدول يشغّل محرك التذكير الذي يرسل للعميل عبر نفس القنوات" font-family="IBM Plex Sans Arabic, Tahoma, sans-serif" font-size="13">
+        <defs>
+          <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
+          <marker id="arc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1240e0"/></marker>
+        </defs>
+        <g fill="none" stroke="currentColor" stroke-opacity=".28" stroke-width="1.5">
+          <rect x="920" y="14" width="168" height="270" rx="14" stroke-dasharray="4 4"/>
+          <rect x="240" y="14" width="200" height="270" rx="14" stroke-dasharray="4 4"/>
+          <rect x="10" y="14" width="200" height="270" rx="14" stroke-dasharray="4 4"/>
+        </g>
+        <g text-anchor="middle" fill="currentColor" fill-opacity=".6" font-size="12">
+          <text x="1004" y="34">القنوات</text><text x="340" y="34">الأدوات (دوال في خادمنا)</text><text x="110" y="34">البيانات</text>
+        </g>
+        <!-- channels -->
+        <g fill="var(--zone)" stroke="currentColor" stroke-opacity=".35">
+          <rect x="930" y="48" width="148" height="44" rx="10"/><rect x="930" y="104" width="148" height="44" rx="10"/><rect x="930" y="160" width="148" height="44" rx="10"/><rect x="930" y="216" width="148" height="44" rx="10"/>
+        </g>
+        <g text-anchor="middle" fill="currentColor">
+          <text x="1004" y="75">واتساب للأعمال</text><text x="1004" y="131">إنستغرام وماسنجر</text><text x="1004" y="187">ودجت الموقع</text><text x="1004" y="243">SMS والبريد</text>
+        </g>
+        <!-- gateway -->
+        <rect x="745" y="90" width="140" height="130" rx="12" fill="var(--card)" stroke="currentColor" stroke-width="1.6"/>
+        <text x="815" y="140" text-anchor="middle" fill="currentColor" font-weight="700" font-size="14">بوابة الرسائل</text>
+        <text x="815" y="162" text-anchor="middle" fill="currentColor" fill-opacity=".65" font-size="12">Webhooks</text>
+        <text x="815" y="180" text-anchor="middle" fill="currentColor" fill-opacity=".65" font-size="12">توحيد الصيغة + طابور</text>
+        <g stroke="currentColor" stroke-width="1.4" marker-end="url(#ar)">
+          <line x1="930" y1="70" x2="888" y2="118"/><line x1="930" y1="126" x2="888" y2="142"/><line x1="930" y1="182" x2="888" y2="168"/><line x1="930" y1="238" x2="888" y2="194"/>
+        </g>
+        <!-- router + agents -->
+        <rect x="480" y="40" width="210" height="48" rx="12" fill="var(--card)" stroke="currentColor" stroke-width="1.6"/>
+        <text x="585" y="69" text-anchor="middle" fill="currentColor" font-weight="700" font-size="14">المنسّق: يفهم نية العميل</text>
+        <path d="M745 155H722V64H693" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar)"/>
+        <g fill="#1240e0" stroke="none"><rect x="480" y="116" width="210" height="44" rx="10"/><rect x="480" y="172" width="210" height="44" rx="10"/><rect x="480" y="228" width="210" height="44" rx="10"/></g>
+        <g text-anchor="middle" fill="#fff" font-weight="700"><text x="585" y="143">وكيل الردود</text><text x="585" y="199">وكيل المواعيد</text><text x="585" y="255">وكيل الفواتير</text></g>
+        <path d="M585 88V112" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar)"/>
+        <path d="M700 64V250M700 194H693M700 250H693M700 138H693" fill="none" stroke="currentColor" stroke-width="1.4"/>
+        <text x="760" y="60" text-anchor="middle" fill="currentColor" fill-opacity=".7" font-size="12">رسالة موحّدة</text>
+        <!-- tools -->
+        <g fill="var(--zone)" stroke="currentColor" stroke-opacity=".35">
+          <rect x="250" y="48" width="180" height="44" rx="10"/><rect x="250" y="104" width="180" height="44" rx="10"/><rect x="250" y="160" width="180" height="44" rx="10"/><rect x="250" y="216" width="180" height="44" rx="10"/>
+        </g>
+        <g text-anchor="middle" fill="currentColor">
+          <text x="340" y="75">بحث في المعرفة</text><text x="340" y="131">التقويم والحجوزات</text><text x="340" y="187">الفواتير وروابط الدفع</text><text x="340" y="243">تحويل لموظف بشري</text>
+        </g>
+        <g stroke="currentColor" stroke-width="1.4" marker-end="url(#ar)">
+          <line x1="480" y1="138" x2="433" y2="74"/><line x1="480" y1="194" x2="433" y2="128"/><line x1="480" y1="250" x2="433" y2="184"/><line x1="480" y1="256" x2="433" y2="240"/>
+        </g>
+        <text x="456" y="100" text-anchor="middle" fill="currentColor" fill-opacity=".7" font-size="11.5">يستدعي</text>
+        <!-- data -->
+        <rect x="20" y="48" width="180" height="96" rx="12" fill="var(--card)" stroke="currentColor" stroke-width="1.6"/>
+        <text x="110" y="86" text-anchor="middle" fill="currentColor" font-weight="700" font-size="14">PostgreSQL</text>
+        <text x="110" y="108" text-anchor="middle" fill="currentColor" fill-opacity=".65" font-size="12">عملاء، مواعيد، فواتير</text>
+        <text x="110" y="126" text-anchor="middle" fill="currentColor" fill-opacity=".65" font-size="12">+ pgvector للمعرفة</text>
+        <rect x="20" y="160" width="180" height="44" rx="10" fill="var(--zone)" stroke="currentColor" stroke-opacity=".35"/>
+        <text x="110" y="187" text-anchor="middle" fill="currentColor">Redis + طوابير المهام</text>
+        <rect x="20" y="216" width="180" height="44" rx="10" fill="var(--zone)" stroke="currentColor" stroke-opacity=".35"/>
+        <text x="110" y="243" text-anchor="middle" fill="currentColor">تخزين الملفات</text>
+        <g stroke="currentColor" stroke-width="1.4" marker-end="url(#ar)">
+          <line x1="250" y1="70" x2="203" y2="84"/><line x1="250" y1="126" x2="203" y2="104"/><line x1="250" y1="182" x2="203" y2="124"/><line x1="250" y1="238" x2="203" y2="186"/>
+        </g>
+        <text x="226" y="58" text-anchor="middle" fill="currentColor" fill-opacity=".7" font-size="11.5">يقرأ/يكتب</text>
+        <!-- claude -->
+        <rect x="470" y="318" width="230" height="56" rx="14" fill="#1240e0"/>
+        <text x="585" y="344" text-anchor="middle" fill="#fff" font-weight="700" font-size="15">Claude API</text>
+        <text x="585" y="363" text-anchor="middle" fill="#fff" fill-opacity=".85" font-size="12">نموذج اللغة + استدعاء الأدوات</text>
+        <path d="M585 272V314" stroke="#1240e0" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arc)" marker-start="url(#arc)"/>
+        <text x="640" y="298" fill="currentColor" fill-opacity=".75" font-size="12" text-anchor="middle">تفكير واختيار أداة</text>
+        <path d="M585 374V436" stroke="#1240e0" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arc)" marker-start="url(#arc)"/>
+        <text x="640" y="410" fill="currentColor" fill-opacity=".75" font-size="12" text-anchor="middle">صياغة التذكير</text>
+        <!-- bottom row -->
+        <g fill="var(--card)" stroke="currentColor" stroke-width="1.6">
+          <rect x="20" y="440" width="180" height="56" rx="12"/><rect x="250" y="440" width="180" height="56" rx="12"/><rect x="470" y="440" width="230" height="56" rx="12"/><rect x="745" y="440" width="140" height="56" rx="12"/><rect x="930" y="440" width="148" height="56" rx="12"/>
+        </g>
+        <g text-anchor="middle" fill="currentColor" font-weight="700">
+          <text x="110" y="465">لوحة صاحب المحل</text><text x="340" y="465">المُجدول</text><text x="585" y="465">محرك التذكير</text><text x="815" y="465">المرسل الصادر</text><text x="1004" y="465">هاتف العميل</text>
+        </g>
+        <g text-anchor="middle" fill="currentColor" fill-opacity=".65" font-size="12">
+          <text x="110" y="484">Next.js</text><text x="340" y="484">كل 15 دقيقة</text><text x="585" y="484">مواعيد قريبة + فواتير مستحقة</text><text x="815" y="484">قوالب معتمدة</text><text x="1004" y="484">يستلم التذكير</text>
+        </g>
+        <g stroke="currentColor" stroke-width="1.4" marker-end="url(#ar)">
+          <line x1="430" y1="468" x2="467" y2="468"/><line x1="700" y1="468" x2="742" y2="468"/><line x1="885" y1="468" x2="927" y2="468"/>
+        </g>
+        <path d="M110 440V147" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar)" marker-start="url(#ar)"/>
+        <text x="150" y="300" fill="currentColor" fill-opacity=".75" font-size="12" text-anchor="middle">يدير البيانات</text>
+        <path d="M1004 440V264" stroke="currentColor" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#ar)"/>
+        <text x="1004" y="330" fill="currentColor" fill-opacity=".75" font-size="12" text-anchor="middle">إن رد العميل</text>
+        <text x="1004" y="348" fill="currentColor" fill-opacity=".75" font-size="12" text-anchor="middle">يدخل من جديد</text>
+      </svg>
+      <figcaption>المنسّق والوكلاء الثلاثة كلهم يستدعون Claude، لكن التنفيذ الفعلي (حجز، قراءة فاتورة، تحويل لموظف) يحدث في أدواتنا فقط. المُجدول لا يحتاج نموذج لغة ليقرر من يُذكَّر: هذا استعلام عادي على قاعدة البيانات، والنموذج يستخدم فقط لصياغة رسالة لطيفة أو للرد إذا كتب العميل.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="band zone" id="flow">
+  <div class="in">
+    <h2>دورة رسالة واحدة: من «أبي موعد بكرة» إلى موعد في التقويم خلال ثوانٍ</h2>
+    <ol class="steps">
+      <li><b>الاستقبال</b><span>واتساب يرسل Webhook إلى <code>/api/webhooks/whatsapp</code>. نتحقق من التوقيع، نرد بـ 200 فوراً، ونضع الرسالة في الطابور.</span></li>
+      <li><b>تحديد الهوية</b><span>العامل (Worker) يجد المحل من رقم القناة، والعميل من رقم الهاتف، ويحمّل آخر 20 رسالة من المحادثة.</span></li>
+      <li><b>التوجيه</b><span>المنسّق يصنّف النية: سؤال، حجز، فاتورة، شكوى. الشكوى والغضب يذهبان لموظف مباشرة.</span></li>
+      <li><b>تفكير الوكيل</b><span>وكيل المواعيد يستلم تعليمات المحل وخدماته، ويقرر استدعاء <code>get_free_slots</code> ليوم الغد.</span></li>
+      <li><b>تنفيذ الأداة</b><span>خادمنا يحسب الأوقات من ساعات العمل والمواعيد المحجوزة وتقويم Google، ويعيد النتيجة للوكيل.</span></li>
+      <li><b>الرد والتأكيد</b><span>الوكيل يعرض 3 أوقات. العميل يختار، فيستدعي <code>book_appointment</code> ويُكتب الموعد في القاعدة والتقويم.</span></li>
+      <li><b>الإرسال والحفظ</b><span>الرد يُرسل عبر نفس القناة، وتُحفظ الرسالة والأدوات المستدعاة في السجل لمراجعة صاحب المحل.</span></li>
+      <li><b>جدولة التذكير</b><span>تُنشأ تلقائياً سجلات تذكير: قبل 24 ساعة بطلب تأكيد، وقبل ساعتين بتذكير أخير.</span></li>
+    </ol>
+  </div>
+</section>
+
+<section class="band" id="reminders">
+  <div class="in">
+    <h2>التذكيرات متدرجة: لطيفة قبل الموعد، وحازمة بأدب بعده، ثم يتدخل صاحب المحل</h2>
+    <h3>تذكير الفواتير</h3>
+    <div class="tl" style="--n:5">
+      <div><i></i><b>قبل 7 أيام</b><span>إشعار ودّي بالمبلغ والتاريخ</span></div>
+      <div><i></i><b>قبل 3 أيام</b><span>تذكير مع رابط دفع مباشر</span></div>
+      <div class="hot"><i></i><b>يوم الاستحقاق</b><span>رسالة صباحية قصيرة</span></div>
+      <div><i></i><b>بعد 3 أيام</b><span>متابعة مهذبة وسؤال إن كان هناك عائق</span></div>
+      <div class="esc"><i></i><b>بعد 7 أيام</b><span>يتوقف الوكيل وينبّه صاحب المحل</span></div>
+    </div>
+    <h3>تذكير المواعيد</h3>
+    <div class="tl" style="--n:4">
+      <div class="hot"><i></i><b>عند الحجز</b><span>تأكيد فوري بالتفاصيل والموقع</span></div>
+      <div><i></i><b>قبل 24 ساعة</b><span>«رد 1 للتأكيد أو 2 للإلغاء»</span></div>
+      <div><i></i><b>قبل ساعتين</b><span>تذكير أخير</span></div>
+      <div><i></i><b>بعد الزيارة بيوم</b><span>طلب تقييم أو حجز الموعد القادم</span></div>
+    </div>
+    <div class="two">
+      <div>
+        <h3>كيف يعمل المُجدول</h3>
+        <p>مهمة متكررة كل 15 دقيقة تنفذ استعلاماً واحداً: «كل تذكير حالته <em>pending</em> ووقت إرساله الآن أو قبله». كل نتيجة تصبح مهمة في الطابور تُرسل مرة واحدة فقط (مفتاح منع التكرار)، ثم تتحول حالتها إلى <em>sent</em>. إذا دُفعت الفاتورة أو أُلغي الموعد تُلغى التذكيرات المتبقية تلقائياً.</p>
+      </div>
+      <div>
+        <h3>قيد مهم في واتساب</h3>
+        <p>واتساب للأعمال يسمح بالرسائل الحرة فقط خلال 24 ساعة من آخر رسالة للعميل. التذكيرات التي تبدأ منها أنت يجب أن تكون «قوالب» معتمدة مسبقاً من Meta. لذلك نجهّز في المنصة قوالب جاهزة (تذكير موعد، تذكير فاتورة) يعتمدها كل محل مرة واحدة عند التسجيل، مع خيار إيقاف التذكيرات لمن يطلب.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band zone" id="dash">
+  <div class="in">
+    <h2>لوحة صاحب المحل: يرى ما فعله الوكيل اليوم، ويتدخل فقط حين يُطلب منه</h2>
+    <div class="dash">
+      <aside class="side">
+        <div class="logo">وكيلك</div>
+        <a class="on" href="#dash">الرئيسية</a><a href="#dash">المحادثات</a><a href="#dash">المواعيد</a><a href="#dash">الفواتير</a><a href="#dash">قاعدة المعرفة</a><a href="#dash">القنوات</a><a href="#dash">الإعدادات</a>
+      </aside>
+      <div class="main">
+        <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:baseline">
+          <h3 style="margin:0;font-size:20px">صباح الخير، صالون لمسة</h3>
+          <span class="note">الثلاثاء 22 ديسمبر</span>
+        </div>
+        <div class="kpis">
+          <div class="kpi"><span>ردود آلية اليوم</span><b>128</b></div>
+          <div class="kpi"><span>مواعيد حجزها الوكيل</span><b>14</b></div>
+          <div class="kpi"><span>فواتير تستحق هذا الأسبوع</span><b>6</b></div>
+          <div class="kpi alert"><span>تحتاج تدخلك</span><b>3</b></div>
+        </div>
+        <div class="cols">
+          <div class="panel"><h3>مواعيد اليوم</h3><div id="appts"></div></div>
+          <div class="panel"><h3>فواتير قريبة</h3><div id="invs"></div></div>
+          <div class="panel"><h3>محادثات حُوّلت إليك</h3><div id="hand"></div></div>
+        </div>
+      </div>
+    </div>
+    <p class="note" style="margin-top:12px">أرقام وأسماء توضيحية.</p>
+  </div>
+</section>
+
+<section class="band" id="pages">
+  <div class="in">
+    <h2>صفحات الموقع: واجهة تسويقية، تسجيل بخطوات، ولوحة تحكم من 7 أقسام</h2>
+    <div class="grid4" id="sitemap"></div>
+    <h3 style="margin-top:30px">رحلة صاحب المحل من التسجيل حتى التشغيل</h3>
+    <ol class="steps" id="onboard"></ol>
+  </div>
+</section>
+
+<section class="band zone" id="db">
+  <div class="in">
+    <h2>قاعدة البيانات: كل جدول يحمل <span dir="ltr">business_id</span> لعزل بيانات كل محل</h2>
+    <p class="lead">PostgreSQL مع سياسات أمان على مستوى الصفوف (Row Level Security)، فلا يرى محل بيانات محل آخر حتى لو حدث خطأ في الكود.</p>
+    <div class="grid4" id="tables"></div>
+  </div>
+</section>
+
+<section class="band" id="stack">
+  <div class="in">
+    <h2>التقنيات المقترحة: لغة واحدة (TypeScript) من الواجهة حتى العامل الخلفي</h2>
+    <div class="scroll">
+      <table class="stack">
+        <thead><tr><th>الطبقة</th><th>لماذا</th><th>الأداة</th></tr></thead>
+        <tbody id="stackrows"></tbody>
+      </table>
+    </div>
+    <div class="two" style="margin-top:26px">
+      <div>
+        <h3>لماذا Messages API وليس منصة وكلاء مستضافة؟</h3>
+        <p>كل رسالة عميل مهمة قصيرة: بضع استدعاءات أدوات ثم رد خلال ثوانٍ، والأدوات تقرأ قاعدة بياناتنا. لذلك نشغّل حلقة الوكيل بأنفسنا داخل العامل الخلفي عبر Claude Messages API مع استدعاء الأدوات. لاحقاً، للمهام الطويلة (مثل تقرير شهري لكل محل) يمكن استخدام Claude Managed Agents التي تستضيف الحلقة وبيئة التنفيذ بدلاً منا.</p>
+      </div>
+      <div>
+        <h3>التحكم في التكلفة</h3>
+        <p>تعليمات المحل وقائمة خدماته ثابتة، فنضعها في بداية الطلب مع التخزين المؤقت للمطالبة (prompt caching) لتقليل تكلفة كل رسالة. نستخدم مستوى جهد منخفض (<span dir="ltr">effort: low</span>) للردود اليومية، ونحدد سقف رسائل شهري لكل باقة. ملاحظة: النموذج <span dir="ltr">claude-opus-5-6</span> يتطلب احتفاظ Anthropic بالبيانات 30 يوماً.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band zone" id="code">
+  <div class="in">
+    <h2>هيكل المشروع وقلب الوكيل في الكود</h2>
+    <div class="two">
+      <div>
+        <div class="codehead"><span>هيكل المجلدات (monorepo)</span><button data-copy="tree">نسخ</button></div>
+<pre id="tree">wakeelak/
+├─ apps/
+│  ├─ web/                 <span class="c"># Next.js: الموقع + اللوحة</span>
+│  │  ├─ app/(marketing)/  <span class="c"># الرئيسية، الأسعار</span>
+│  │  ├─ app/(dashboard)/  <span class="c"># inbox, calendar,</span>
+│  │  │                    <span class="c"># invoices, knowledge</span>
+│  │  └─ app/api/webhooks/ <span class="c"># whatsapp, stripe</span>
+│  └─ worker/              <span class="c"># العامل الخلفي</span>
+│     ├─ jobs/handle-message.ts
+│     ├─ jobs/send-reminders.ts
+│     └─ agent/
+│        ├─ tools.ts       <span class="c"># تعريف الأدوات</span>
+│        ├─ run-tool.ts    <span class="c"># تنفيذها</span>
+│        ├─ prompts.ts     <span class="c"># تعليمات كل محل</span>
+│        └─ run-agent.ts   <span class="c"># حلقة الوكيل</span>
+├─ packages/
+│  ├─ db/        <span class="c"># Prisma schema</span>
+│  ├─ channels/  <span class="c"># واتساب، إنستغرام، SMS</span>
+│  └─ ui/        <span class="c"># مكونات RTL</span>
+└─ docker-compose.yml  <span class="c"># Postgres + Redis</span></pre>
+      </div>
+      <div>
+        <div class="codehead"><span>apps/worker/agent/run-agent.ts</span><button data-copy="agentcode">نسخ</button></div>
+<pre id="agentcode">import Anthropic from "@anthropic-ai/sdk";
+import { tools } from "./tools";
+import { runTool } from "./run-tool";
+import { systemPrompt } from "./prompts";
+
+const client = new Anthropic();
+
+export async function runAgent(biz, history) {
+  const messages = [...history];
+  for (let step = 0; step &lt; 8; step++) {
+    const res = await client.beta.messages.create({
+      model: "claude-opus-5-6",
+      max_tokens: 16000,
+      betas: ["server-side-fallback-2026-07-01"],
+      fallbacks: "default",
+      output_config: { effort: "low" },
+      system: systemPrompt(biz), <span class="c">// ثابت → يُخزَّن مؤقتاً</span>
+      tools,                     <span class="c">// strict: true</span>
+      messages,
+    });
+
+    if (res.stop_reason === "refusal")
+      return { handoff: "refusal" };
+    if (res.stop_reason === "schema_enforcement_failed")
+      continue;                  <span class="c">// أعد المحاولة</span>
+
+    messages.push({ role: "assistant", content: res.content });
+    if (res.stop_reason !== "tool_use")
+      return { text: res.content
+        .filter((b) =&gt; b.type === "text")
+        .map((b) =&gt; b.text).join("\n") };
+
+    const results = await Promise.all(
+      res.content.filter((b) =&gt; b.type === "tool_use")
+        .map(async (b) =&gt; ({
+          type: "tool_result",
+          tool_use_id: b.id,
+          content: JSON.stringify(
+            await runTool(biz, b.name, b.input)),
+        })));
+    messages.push({ role: "user", content: results });
+  }
+  return { handoff: "too_many_steps" };
+}</pre>
+      </div>
+    </div>
+    <div class="codehead"><span>apps/worker/agent/tools.ts (مثال لأداتين)</span><button data-copy="toolcode">نسخ</button></div>
+<pre id="toolcode">export const tools = [
+  {
+    name: "get_free_slots",
+    description: "يعيد الأوقات المتاحة لخدمة معينة في تاريخ معين حسب ساعات العمل والحجوزات.",
+    strict: true,
+    input_schema: {
+      type: "object",
+      properties: {
+        service_id: { type: "string" },
+        date: { type: "string", description: "YYYY-MM-DD بتوقيت المحل" },
+        staff_id: { type: ["string", "null"] },
+      },
+      required: ["service_id", "date", "staff_id"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "handoff_to_human",
+    description: "حوّل المحادثة لموظف عند الشكوى أو طلب استرداد أو ادعاء دفع أو عدم معرفة الجواب.",
+    strict: true,
+    input_schema: {
+      type: "object",
+      properties: {
+        reason: { type: "string", enum: ["complaint", "refund", "payment_claim", "unknown", "customer_request"] },
+        summary: { type: "string" },
+      },
+      required: ["reason", "summary"],
+      additionalProperties: false,
+    },
+  },
+];</pre>
+  </div>
+</section>
+
+<section class="band" id="plan">
+  <div class="in">
+    <h2>خطة البناء: 5 مراحل في 16 أسبوعاً، وكل مرحلة تنتهي بشيء يعمل</h2>
+    <div class="gantt" id="gantt"></div>
+    <div class="g" style="margin-top:6px"><span></span><div class="weeks" dir="rtl"><span>أسبوع 1</span><span>4</span><span>8</span><span>12</span><span>16</span></div></div>
+    <h3 style="margin-top:30px">الفريق الأدنى</h3>
+    <p>مطوّر Full-stack واحد أو اثنان (TypeScript)، مصمم واجهات بدوام جزئي يتقن تصميم RTL، وشخص يتواصل مع أول 10 محلات تجريبية ويجمع ملاحظاتهم أسبوعياً.</p>
+  </div>
+</section>
+
+<section class="band zone" id="pricing">
+  <div class="in">
+    <h2>نموذج الربح: اشتراك شهري حسب عدد المحادثات والقنوات</h2>
+    <div class="grid3" id="plans"></div>
+    <p class="note" style="margin-top:12px">أسعار مقترحة للتخطيط فقط؛ تُضبط بعد قياس تكلفة المحادثة الفعلية في المرحلة التجريبية.</p>
+  </div>
+</section>
+
+<section class="band" id="safety">
+  <div class="in">
+    <h2>الأمان والثقة: الوكيل يعرف متى يصمت ويسلّم لإنسان</h2>
+    <div class="grid4" id="safe"></div>
+  </div>
+</section>
+
+<footer class="band">
+  <div class="in"><p><b>وكيلك</b> · مخطط مشروع منصة وكلاء ذكاء اصطناعي للمحلات والشركات الصغيرة · الخطوة التالية: بناء المرحلة الأولى (الحسابات واللوحة وقاعدة البيانات).</p></div>
+</footer>
+
+<script>
+{
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* chat scenarios */
+const S = [
+  [
+    ['c','السلام عليكم، كم سعر قص الشعر؟ وهل تفتحون يوم الجمعة؟','9:41'],
+    ['a','وعليكم السلام! قص الشعر 60 ريال، ومع الاستشوار 90 ريال. نعم نفتح الجمعة من 4 العصر إلى 11 مساءً. تحب أحجز لك؟','9:41','search_knowledge("أسعار القص، ساعات الجمعة")'],
+    ['c','عندكم صبغة بدون أمونيا؟','9:42'],
+    ['a','نعم، صبغة خالية من الأمونيا تبدأ من 250 ريال حسب طول الشعر. المدة تقريباً ساعتان.','9:42','search_knowledge("صبغة بدون أمونيا")']
+  ],
+  [
+    ['c','أبي موعد بكرة العصر لقص وسشوار','10:05'],
+    ['a','أكيد! الأربعاء 23 ديسمبر عندنا متاح: 4:00، 4:30، 5:30. أي وقت يناسبك؟','10:05','get_free_slots(service: قص+سشوار, date: 2026-12-23)'],
+    ['c','4:30','10:06'],
+    ['a','تم الحجز: الأربعاء 23 ديسمبر الساعة 4:30 مع سارة، قص وسشوار 90 ريال. سأذكّرك قبل الموعد بيوم وقبله بساعتين.','10:06','book_appointment(...) → موعد #A-318'],
+    ['s','أُضيف الموعد إلى تقويم Google للصالون']
+  ],
+  [
+    ['s','رسالة يبدأها الوكيل تلقائياً (قالب معتمد)'],
+    ['a','مرحباً أ. خالد، تذكير لطيف: فاتورة رقم 1042 بمبلغ 850 ريال تستحق يوم الخميس 24 ديسمبر. يمكنك الدفع من هنا: pay.example.com/1042','9:00'],
+    ['c','دفعتها أمس بالتحويل البنكي','9:12'],
+    ['a','شكراً لك! سجّلت ملاحظتك وأرسلتها للمحاسب ليؤكد استلام التحويل، وأوقفت التذكيرات حتى يتم التأكيد.','9:12','flag_payment_claim(invoice: 1042) + handoff_to_human'],
+    ['s','ظهرت في لوحة صاحب المحل: «ادعاء دفع يحتاج تأكيد»']
+  ]
+];
+const chat = document.getElementById('chat');
+const tabs = [0,1,2].map(i => document.getElementById('t'+i));
+let timers = [];
+function show(i){
+  timers.forEach(clearTimeout); timers = [];
+  tabs.forEach((t,j) => t.setAttribute('aria-selected', j===i));
+  chat.innerHTML = '';
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  S[i].forEach((m,k) => {
+    const add = () => {
+      const d = document.createElement('div');
+      d.className = 'm ' + m[0];
+      d.innerHTML = esc(m[1]) + (m[3] ? '<span class="tool">أداة: <span dir="ltr">' + esc(m[3]) + '</span></span>' : '') + (m[2] ? '<span class="t">' + m[2] + '</span>' : '');
+      chat.appendChild(d); chat.scrollTop = chat.scrollHeight;
+    };
+    reduce || k === 0 ? add() : timers.push(setTimeout(add, k*650));
+  });
+}
+tabs.forEach((t,i) => t.addEventListener('click', () => show(i)));
+show(0);
+
+/* dashboard */
+const appts = [['10:00','نورة — صبغة','مؤكد','ok'],['12:30','ريم — قص وسشوار','بانتظار التأكيد','warn'],['4:30','هند — بروتين','حجزه الوكيل','co'],['6:00','مها — مكياج','مؤكد','ok']];
+const invs = [['#1042 — خالد للمقاولات','850 · الخميس 24','ادعاء دفع','warn'],['#1039 — مقهى الركن','1,200 · متأخرة 5 أيام','متأخرة','bad'],['#1045 — سارة أحمد','320 · 29 ديسمبر','تذكير مجدول','co'],['#1031 — مكتب الندى','2,400','مدفوعة','ok']];
+const hand = [['عميلة تطلب استرداد مبلغ','منذ 12 دقيقة','استرداد','bad'],['ادعاء دفع فاتورة #1042','منذ 30 دقيقة','دفع','warn'],['سؤال عن خدمة غير موجودة في المعرفة','منذ ساعة','غير معروف','co']];
+const rows = a => a.map(r => `<div class="row"><div><b>${esc(r[0])}</b><small>${esc(r[1])}</small></div><span class="st ${r[3]}">${esc(r[2])}</span></div>`).join('');
+document.getElementById('appts').innerHTML = rows(appts.map(a => [a[0], a[1], a[2], a[3]]));
+document.getElementById('invs').innerHTML = rows(invs);
+document.getElementById('hand').innerHTML = rows(hand);
+
+/* sitemap */
+const site = [
+  ['الموقع التسويقي',['الرئيسية: عرض المحادثة الحية والفوائد','كيف يعمل','الأسعار','قصص نجاح (بعد التجربة)','تسجيل الدخول / إنشاء حساب']],
+  ['معالج التسجيل',['بيانات المحل والنشاط','ربط واتساب وإنستغرام','الخدمات والأسعار والمدد','ساعات العمل والموظفين','ربط التقويم والفواتير']],
+  ['صندوق المحادثات',['كل القنوات في قائمة واحدة','فلتر: يحتاج تدخل / آلي','زر «استلم المحادثة» يوقف الوكيل','سجل الأدوات التي استدعاها الوكيل']],
+  ['المواعيد',['تقويم يومي وأسبوعي لكل موظف','حجز يدوي وسحب وإفلات','قائمة انتظار','إعدادات التذكير']],
+  ['الفواتير',['إنشاء فاتورة أو استيراد Excel','ربط Stripe أو بوابة دفع محلية','حالة كل فاتورة وتذكيراتها','تقرير المتأخرات']],
+  ['قاعدة المعرفة',['أسئلة وأجوبة','رفع ملفات PDF وقوائم أسعار','نبرة الوكيل وما يمنع قوله','صندوق تجربة: اسأل وكيلك']],
+  ['الإعدادات والاشتراك',['الموظفون والصلاحيات','القوالب المعتمدة لواتساب','الباقة والاستهلاك الشهري','تصدير البيانات وحذفها']]
+];
+document.getElementById('sitemap').innerHTML = site.map(s => `<div class="box"><h3>${s[0]}</h3><ul>${s[1].map(x=>`<li>${x}</li>`).join('')}</ul></div>`).join('');
+const onboard = [['إنشاء حساب','بريد وكلمة مرور أو Google، ثم اسم المحل ونوع النشاط'],['ربط القنوات','زر «اربط واتساب» عبر تسجيل Meta المضمّن، ونسخ كود الودجت للموقع'],['تعليم الوكيل','رفع الخدمات والأسعار والأسئلة الشائعة، أو لصق رابط الموقع ليستخرجها'],['ساعات العمل','الأيام والأوقات والموظفين ومدة كل خدمة'],['الفواتير','ربط Stripe أو رفع ملف، واختيار جدول التذكير'],['التجربة والتشغيل','محادثة تجريبية في صندوق التجربة، ثم زر «شغّل الوكيل»']];
+document.getElementById('onboard').innerHTML = onboard.map(o => `<li><b>${o[0]}</b><span>${o[1]}</span></li>`).join('');
+
+/* tables */
+const T = [
+  ['businesses','المحلات','id, name, type, timezone, tone, plan'],
+  ['users','الموظفون وأصحاب المحلات','id, business_id, role, email'],
+  ['channels','القنوات المربوطة','id, business_id, kind, phone_id, token_enc'],
+  ['customers','العملاء','id, business_id, name, phone, opt_out'],
+  ['conversations','المحادثات','id, customer_id, channel_id, status, assigned_to'],
+  ['messages','الرسائل','id, conversation_id, role, body, tool_calls, at'],
+  ['services','الخدمات','id, business_id, name, price, duration_min'],
+  ['staff_hours','ساعات العمل','staff_id, weekday, opens, closes'],
+  ['appointments','المواعيد','id, customer_id, service_id, staff_id, starts_at, status, gcal_id'],
+  ['invoices','الفواتير','id, customer_id, number, amount, due_date, status, pay_url'],
+  ['reminders','التذكيرات المجدولة','id, target_type, target_id, send_at, status, template'],
+  ['knowledge_chunks','قاعدة المعرفة','id, business_id, text, embedding vector'],
+  ['handoffs','التحويل لموظف','id, conversation_id, reason, summary, resolved_at'],
+  ['usage','الاستهلاك والفوترة','business_id, month, conversations, tokens']
+];
+document.getElementById('tables').innerHTML = T.map(t => `<div class="box"><h3><span dir="ltr">${t[0]}</span></h3><p style="margin-bottom:6px">${t[1]}</p><div class="tbl">${t[2].split(', ').map(c=>c==='id'||c.endsWith('_id')?`<b>${c}</b>`:c).join(' · ')}</div></div>`).join('');
+
+/* stack */
+const ST = [
+  ['الواجهة واللوحة','موقع ولوحة في مشروع واحد، دعم RTL كامل، سهل النشر','Next.js + TypeScript + Tailwind'],
+  ['العامل الخلفي','يعالج الرسائل والتذكيرات بعيداً عن طلبات الويب','Node.js + BullMQ'],
+  ['قاعدة البيانات','علاقات واضحة + بحث دلالي للمعرفة في نفس القاعدة','PostgreSQL + pgvector (Supabase)'],
+  ['الطوابير والتخزين المؤقت','منع ضياع الرسائل وإعادة المحاولة','Redis'],
+  ['الذكاء الاصطناعي','فهم العربية واللهجات واستدعاء الأدوات بدقة','Claude API (claude-opus-5-6)'],
+  ['القنوات','الوصول للعملاء حيث هم','WhatsApp Cloud API, Instagram API, Twilio, Resend'],
+  ['التقويم','مزامنة حجوزات المحل مع تقويمه الحالي','Google Calendar API, Microsoft Graph'],
+  ['الدفع','روابط دفع للفواتير واشتراكات المنصة','Stripe + بوابة محلية (Moyasar / Tap / Paymob)'],
+  ['الاستضافة','نشر تلقائي للواجهة وتشغيل دائم للعامل','Vercel + Railway / Fly.io'],
+  ['المراقبة','تتبع الأخطاء وسلوك المستخدمين','Sentry + PostHog']
+];
+document.getElementById('stackrows').innerHTML = ST.map(r => `<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');
+
+/* gantt */
+const G = [
+  ['الأساسيات','حسابات، لوحة، قاعدة بيانات، صلاحيات',0,3],
+  ['وكيل الردود','ودجت الموقع، قاعدة المعرفة، صندوق المحادثات',2,6],
+  ['واتساب والمواعيد','ربط Meta، وكيل المواعيد، التقويم، التذكيرات',5,9],
+  ['الفواتير','الاستيراد، روابط الدفع، جدول التذكير، المتأخرات',8,12],
+  ['الإطلاق التجريبي','الاشتراكات، التحليلات، 10 محلات حقيقية',11,16]
+];
+document.getElementById('gantt').innerHTML = G.map(g => `<div class="g"><div><b>${g[0]}</b><small>${g[1]}</small></div><div class="track"><div class="bar" style="inset-inline-start:${g[2]/16*100}%;width:${(g[3]-g[2])/16*100}%">أ ${g[2]+1}–${g[3]}</div></div></div>`).join('');
+
+/* plans */
+const P = [
+  ['البداية','29','للمحل الصغير الذي يبدأ',['ودجت الموقع','وكيل الردود','500 محادثة شهرياً','قاعدة معرفة واحدة']],
+  ['النمو','79','الأنسب لمعظم المحلات',['كل ما في البداية','واتساب وإنستغرام','وكيل المواعيد + التقويم','وكيل الفواتير والتذكيرات','2,000 محادثة شهرياً'],1],
+  ['الأعمال','149','للفروع المتعددة',['كل ما في النمو','حتى 5 فروع و15 موظفاً','تقارير متقدمة','API وربط محاسبي','6,000 محادثة شهرياً']]
+];
+document.getElementById('plans').innerHTML = P.map(p => `<div class="plan${p[4]?' best':''}"><h3>${p[0]}</h3><div class="p">$${p[1]} <small>/ شهرياً</small></div><p class="note">${p[2]}</p><ul>${p[3].map(x=>`<li>${x}</li>`).join('')}</ul></div>`).join('');
+
+/* safety */
+const SF = [
+  ['متى يحوّل لإنسان','شكوى، طلب استرداد، ادعاء دفع، غضب واضح، سؤال لا جواب له في المعرفة، أو طلب العميل التحدث لشخص.'],
+  ['لا اختراع للمعلومات','الأسعار والمواعيد تأتي فقط من الأدوات. التعليمات تمنع الوكيل من ذكر أي رقم لم تُعِده أداة.'],
+  ['عزل بيانات المحلات','business_id في كل جدول + Row Level Security، والأدوات تستلم المحل من الخادم لا من النموذج.'],
+  ['تشفير الأسرار','رموز واتساب والتقويم مشفرة في القاعدة، ولا تظهر في المطالبات أو السجلات.'],
+  ['موافقة العميل','إمكانية إيقاف التذكيرات بكلمة «إيقاف»، واحترام قوالب Meta ونافذة 24 ساعة.'],
+  ['مراجعة وتدقيق','كل رد وكل أداة مستدعاة محفوظ في السجل، ويمكن لصاحب المحل تقييم الرد لتحسين التعليمات.']
+];
+document.getElementById('safe').innerHTML = SF.map(s => `<div class="box"><h3>${s[0]}</h3><p style="margin:0">${s[1]}</p></div>`).join('');
+
+/* copy */
+document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(document.getElementById(b.dataset.copy).innerText); b.textContent = 'تم النسخ'; }
+  catch { b.textContent = 'حدد النص وانسخه'; }
+  setTimeout(() => b.textContent = 'نسخ', 1800);
+}));
+}
+</script>
+</body>
+</html>
