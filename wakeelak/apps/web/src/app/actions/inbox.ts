@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { enqueueInbound } from "@wakeelak/queue";
+import { enqueueInbound, enqueueOutbound } from "@wakeelak/queue";
 import { userWith } from "@/lib/auth";
 import { closeConversation, returnToBot, staffReply, takeOver } from "@/lib/data/inbox";
 import type { FormState } from "@/lib/validation";
@@ -37,7 +37,9 @@ export async function replyAction(_: FormState, form: FormData): Promise<FormSta
   if (!user) return { error: "لا تملك صلاحية الرد." };
   const parsed = replySchema.safeParse(Object.fromEntries(form));
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "البيانات غير صحيحة" };
-  if (!(await staffReply(user.business.id, parsed.data.id, user.id, parsed.data.body))) return { error: "المحادثة مغلقة." };
+  const messageId = await staffReply(user.business.id, parsed.data.id, user.id, parsed.data.body);
+  if (!messageId) return { error: "المحادثة مغلقة." };
+  await enqueueOutbound(messageId); // يُرسل عبر واتساب إن كانت المحادثة منه
   refresh(parsed.data.id);
   return { ok: "أُرسل الرد." };
 }

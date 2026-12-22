@@ -33,3 +33,25 @@ export async function enqueueInbound(conversationId: string) {
     removeOnFail: 5000,
   });
 }
+
+/* الرسائل الصادرة: رد الوكيل أو الموظف يُرسل لقناة العميل (واتساب) */
+export const OUTBOUND_QUEUE = "outbound-messages";
+export type OutboundJob = { messageId: string };
+
+const go = globalThis as unknown as { __wkOutbound?: Queue<OutboundJob> };
+function outboundQueue() {
+  return (go.__wkOutbound ??= new Queue<OutboundJob>(OUTBOUND_QUEUE, { connection: redisConnection() }));
+}
+
+export async function enqueueOutbound(messageId: string) {
+  await outboundQueue().add("send", { messageId }, {
+    jobId: `out-${messageId}`, // نفس الرسالة لا تُرسل مرتين
+    attempts: 6,
+    backoff: { type: "exponential", delay: 3000 },
+    removeOnComplete: 1000,
+    removeOnFail: 5000,
+  });
+}
+
+/* التذكيرات: مهمة متكررة كل دقيقة */
+export const REMINDERS_QUEUE = "reminders";

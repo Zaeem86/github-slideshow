@@ -24,8 +24,8 @@ export default async function DashboardHome() {
     { done: c.knowledge > 0, text: "علّم الوكيل عن محلك (قاعدة المعرفة)", href: "/dashboard/knowledge" },
     { done: c.widget > 0, text: "ركّب ودجت المحادثة في موقعك", href: "/dashboard/settings" },
     { done: c.members > 1, text: "أضف موظفيك", href: "/dashboard/team" },
-    { done: c.hours > 0, text: "حدد ساعات العمل (المرحلة 3)" },
-    { done: c.channels > 0, text: "اربط واتساب (المرحلة 3)" },
+    { done: c.hours > 0, text: "حدد ساعات العمل ليحجز الوكيل المواعيد", href: "/dashboard/hours" },
+    { done: c.channels > 0, text: "اربط واتساب للأعمال", href: "/dashboard/settings#whatsapp" },
   ];
   const left = steps.filter((s) => !s.done).length;
 
@@ -59,7 +59,7 @@ export default async function DashboardHome() {
 
       <div className="cols">
         <section className="card">
-          <h2>مواعيد اليوم</h2>
+          <h2><Link href="/dashboard/calendar">مواعيد اليوم</Link></h2>
           {appts.length === 0 && <p className="empty">لا مواعيد اليوم.</p>}
           {appts.map((a) => (
             <div className="row" key={a.id}>

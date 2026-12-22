@@ -33,8 +33,12 @@ export const businesses = pgTable("businesses", {
   tone: toneEnum("tone").notNull().default("friendly"),
   agentInstructions: text("agent_instructions"),
   plan: text("plan").notNull().default("trial"),
+  remindersEnabled: boolean("reminders_enabled").notNull().default(true),
+  /** رمز سري لرابط الاشتراك في التقويم (ICS). 64 حرفاً عشوائياً. */
+  calendarToken: text("calendar_token").notNull()
+    .default(sql`replace(gen_random_uuid()::text, '-', '') || replace(gen_random_uuid()::text, '-', '')`),
   createdAt: createdAt(),
-});
+}, (t) => [uniqueIndex("businesses_calendar_token_uq").on(t.calendarToken)]);
 
 export const users = pgTable("users", {
   id: id(),
@@ -60,6 +64,9 @@ export const channels = pgTable("channels", {
   kind: channelKindEnum("kind").notNull(),
   externalId: text("external_id").notNull(), // phone_number_id في واتساب، أو معرف الصفحة
   tokenEncrypted: text("token_encrypted"),
+  /** رقم العرض في واتساب مثلاً، وإعدادات القوالب */
+  displayName: text("display_name"),
+  config: jsonb("config").$type<ChannelConfig>(),
   active: boolean("active").notNull().default(true),
   createdAt: createdAt(),
 }, (t) => [uniqueIndex("channels_kind_external_uq").on(t.kind, t.externalId)]);
@@ -97,8 +104,16 @@ export const messages = pgTable("messages", {
   role: messageRoleEnum("role").notNull(),
   body: text("body").notNull(),
   toolCalls: jsonb("tool_calls"),
+  /** معرف الرسالة في القناة الخارجية (wamid في واتساب) لمنع التكرار وتتبع التسليم */
+  externalId: text("external_id"),
+  /** sent | delivered | read | failed — للرسائل الصادرة عبر قناة خارجية */
+  deliveryStatus: text("delivery_status"),
+  deliveryError: text("delivery_error"),
   createdAt: createdAt(),
-}, (t) => [index("messages_conversation_idx").on(t.conversationId, t.createdAt)]);
+}, (t) => [
+  index("messages_conversation_idx").on(t.conversationId, t.createdAt),
+  uniqueIndex("messages_external_uq").on(t.externalId),
+]);
 
 export const services = pgTable("services", {
   id: id(),
@@ -130,6 +145,10 @@ export const appointments = pgTable("appointments", {
   startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
   endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
   status: appointmentStatusEnum("status").notNull().default("confirmed"),
+  /** agent = حجزه الوكيل، staff = حجز يدوي */
+  source: text("source").notNull().default("staff"),
+  conversationId: uuid("conversation_id").references(() => conversations.id, { onDelete: "set null" }),
+  notes: text("notes"),
   externalCalendarId: text("external_calendar_id"),
   createdAt: createdAt(),
 }, (t) => [index("appointments_business_start_idx").on(t.businessId, t.startsAt)]);
@@ -158,8 +177,13 @@ export const reminders = pgTable("reminders", {
   template: text("template").notNull(),
   status: reminderStatusEnum("status").notNull().default("pending"),
   sentAt: timestamp("sent_at", { withTimezone: true }),
+  /** سبب الفشل أو الإلغاء */
+  note: text("note"),
   createdAt: createdAt(),
-}, (t) => [index("reminders_due_idx").on(t.status, t.sendAt)]);
+}, (t) => [
+  index("reminders_due_idx").on(t.status, t.sendAt),
+  uniqueIndex("reminders_target_template_uq").on(t.targetType, t.targetId, t.template),
+]);
 
 /**
  * قاعدة المعرفة: سؤال/عنوان + نص. البحث بتشابه الحروف (pg_trgm) على نسخة عربية موحّدة
@@ -197,9 +221,19 @@ export const usage = pgTable("usage", {
   outputTokens: integer("output_tokens").notNull().default(0),
 }, (t) => [uniqueIndex("usage_business_month_uq").on(t.businessId, t.month)]);
 
+export type ChannelConfig = {
+  /** لغة قوالب واتساب المعتمدة (افتراضياً ar) */
+  templateLanguage?: string;
+  /** أسماء القوالب المعتمدة في Meta إن اختلفت عن الافتراضية (appointment_24h، appointment_2h) */
+  templates?: Record<string, string>;
+};
+
 export type Role = (typeof roleEnum.enumValues)[number];
 export type Business = typeof businesses.$inferSelect;
 export type User = typeof users.$inferSelect;
 export type Service = typeof services.$inferSelect;
 export type KnowledgeChunk = typeof knowledgeChunks.$inferSelect;
 export type Message = typeof messages.$inferSelect;
+export type Appointment = typeof appointments.$inferSelect;
+export type Channel = typeof channels.$inferSelect;
+export type Customer = typeof customers.$inferSelect;

@@ -1,6 +1,7 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { and, asc, desc, eq, sql } from "drizzle-orm";
-import { conversations, db, handoffs, messages, pool, usage } from "@wakeelak/db";
+import { conversations, customers, db, handoffs, messages, pool, usage } from "@wakeelak/db";
+import { normalizeArabic } from "@wakeelak/db/arabic";
 import { loadBusinessContext } from "./context";
 import { runAgent, type HistoryItem } from "./run-agent";
 
@@ -13,6 +14,19 @@ const HISTORY_LIMIT = 30;
 export type ProcessResult =
   | { status: "skipped"; reason: "not_found" | "not_bot" | "already_answered" }
   | { status: "replied"; messageId: string; handoff: boolean };
+
+/** كلمات إيقاف التذكيرات وإعادتها. تُعالَج مباشرة دون نموذج حتى تكون مضمونة. */
+const OPT_OUT = new Set(["ايقاف", "وقف", "ايقاف التذكيرات", "stop", "unsubscribe"]);
+const OPT_IN = new Set(["تشغيل", "تشغيل التذكيرات", "start"]);
+export const OPT_OUT_REPLY = "تم إيقاف التذكيرات. لن تصلك رسائل تذكير منا بعد الآن. إن أردت إعادتها اكتب «تشغيل».";
+export const OPT_IN_REPLY = "تم تشغيل التذكيرات من جديد.";
+
+export function optKeyword(text: string): "out" | "in" | null {
+  const n = normalizeArabic(text).trim().replace(/\s+/g, " ");
+  if (OPT_OUT.has(n)) return "out";
+  if (OPT_IN.has(n)) return "in";
+  return null;
+}
 
 /**
  * يرد الوكيل على آخر رسالة عميل في المحادثة ويحفظ الرد.
@@ -45,10 +59,20 @@ async function processLocked(client: Anthropic, conversationId: string): Promise
   const history = recent.reverse().filter((m): m is HistoryItem => m.role !== "system");
   if (history.at(-1)?.role !== "customer") return { status: "skipped", reason: "already_answered" };
 
+  const keyword = optKeyword(history.at(-1)!.body);
+  if (keyword) {
+    return db.transaction(async (tx) => {
+      await tx.update(customers).set({ optOut: keyword === "out" }).where(eq(customers.id, conv.customerId));
+      const [msg] = await tx.insert(messages).values({ businessId: conv.businessId, conversationId, role: "agent", body: keyword === "out" ? OPT_OUT_REPLY : OPT_IN_REPLY }).returning({ id: messages.id });
+      await tx.update(conversations).set({ lastMessageAt: new Date() }).where(eq(conversations.id, conversationId));
+      return { status: "replied" as const, messageId: msg.id, handoff: false };
+    });
+  }
+
   const ctx = await loadBusinessContext(conv.businessId);
   if (!ctx) return { status: "skipped", reason: "not_found" };
 
-  const result = await runAgent({ client, ctx, history });
+  const result = await runAgent({ client, ctx, history, customerId: conv.customerId, conversationId });
 
   return db.transaction(async (tx) => {
     const [firstReply] = await tx.select({ id: messages.id }).from(messages)

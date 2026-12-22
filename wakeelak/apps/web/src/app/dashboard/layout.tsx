@@ -11,7 +11,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const items: NavItem[] = [
     { href: "/dashboard", label: "الرئيسية" },
     { href: "/dashboard/inbox", label: "المحادثات" },
-    up("calendar"), up("invoices"),
+    { href: "/dashboard/calendar", label: "المواعيد" },
+    up("invoices"),
     { href: "/dashboard/knowledge", label: "قاعدة المعرفة" },
     { href: "/dashboard/services", label: "الخدمات" },
     { href: "/dashboard/team", label: "الفريق" },

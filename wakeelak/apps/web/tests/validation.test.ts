@@ -23,3 +23,26 @@ describe("التحقق من النماذج", () => {
     expect("error" in parseForm(serviceSchema, fd({ name: "قص", price: "60", durationMin: "2" }))).toBe(true);
   });
 });
+
+import { manualBookingSchema, parseHoursForm } from "@/lib/validation";
+
+describe("الحجز اليدوي وساعات العمل", () => {
+  const base = { customerName: "سارة", serviceId: "00000000-0000-4000-8000-000000000000", date: "2026-12-23", time: "17:00" };
+  it("الجوال بالصيغة الدولية فقط", () => {
+    expect(manualBookingSchema.parse({ ...base, phone: "+966 50 123 4567" }).phone).toBe("+966501234567");
+    expect(manualBookingSchema.parse({ ...base, phone: "00966501234567" }).phone).toBe("+966501234567");
+    expect(manualBookingSchema.parse({ ...base, phone: "" }).phone).toBeNull();
+    expect(manualBookingSchema.safeParse({ ...base, phone: "0501234567" }).success).toBe(false);
+  });
+  it("«أي موظف» يعني null", () => {
+    expect(manualBookingSchema.parse({ ...base, staffId: "any" }).staffId).toBeNull();
+  });
+  const form = (o: Record<string, string>) => { const f = new FormData(); for (const [k, v] of Object.entries(o)) f.set(k, v); return f; };
+  it("ساعات العمل: فترتان، أيام مغلقة، وأخطاء واضحة", () => {
+    expect(parseHoursForm(form({ d0_open: "on", d0_o1: "09:00", d0_c1: "12:00", d0_o2: "16:00", d0_c2: "22:00", d1_o1: "09:00", d1_c1: "12:00" })))
+      .toEqual({ rows: [{ weekday: 0, opens: "09:00", closes: "12:00" }, { weekday: 0, opens: "16:00", closes: "22:00" }] });
+    expect(parseHoursForm(form({ d2_open: "on", d2_o1: "18:00", d2_c1: "00:00" }))).toEqual({ rows: [{ weekday: 2, opens: "18:00", closes: "00:00" }] });
+    expect(parseHoursForm(form({ d3_open: "on", d3_o1: "10:00", d3_c1: "10:00" }))).toEqual({ error: "وقت الفتح والإغلاق متساويان يوم الأربعاء" });
+    expect(parseHoursForm(form({ d4_open: "on", d4_o1: "09:00", d4_c1: "14:00", d4_o2: "13:00", d4_c2: "18:00" }))).toEqual({ error: "الفترتان متداخلتان يوم الخميس" });
+  });
+});

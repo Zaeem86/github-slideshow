@@ -3,7 +3,7 @@ import { AutoRefresh } from "@/components/AutoRefresh";
 import { requireUser } from "@/lib/auth";
 import { inboxCounts, listConversations, type InboxFilter } from "@/lib/data/inbox";
 import { date, time } from "@/lib/format";
-import { CONV_STATUS } from "@/lib/labels";
+import { CHANNEL, CONV_STATUS } from "@/lib/labels";
 
 export const metadata = { title: "المحادثات — وكيلك" };
 
@@ -45,7 +45,7 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
           return (
             <Link key={c.id} href={`/dashboard/inbox/${c.id}`} className="conv">
               <div>
-                <b>{c.customer ?? c.phone ?? "عميل"}</b>
+                <b>{c.customer ?? c.phone ?? "عميل"}</b>{c.channel && <span className="tag">{CHANNEL[c.channel] ?? c.channel}</span>}
                 <small>{c.lastRole === "customer" ? "" : c.lastRole === "staff" ? "أنت: " : "الوكيل: "}{(c.last ?? "").slice(0, 90)}</small>
               </div>
               <div className="meta">

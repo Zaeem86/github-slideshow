@@ -13,7 +13,8 @@
     "@wakeelak/queue": "*",
     "@anthropic-ai/sdk": "1.24.0",
     "bullmq": "6.9.0",
-    "drizzle-orm": "0.45.4"
+    "drizzle-orm": "0.45.4",
+    "@wakeelak/channels": "*"
   },
   "devDependencies": {
     "@types/node": "22.20.8",

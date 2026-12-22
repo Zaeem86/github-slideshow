@@ -41,6 +41,51 @@ export const serviceSchema = z.object({
   durationMin: z.coerce.number({ message: "المدة رقم" }).int("المدة بالدقائق").min(5, "أقل مدة 5 دقائق").max(600, "أطول مدة 600 دقيقة"),
 });
 
+const hhmm = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+/**
+ * نموذج ساعات العمل: لكل يوم d{0..6}_open (مفعّل) وفترة أولى o1/c1 وفترة ثانية اختيارية o2/c2.
+ * الإغلاق قبل الفتح أو عنده (مثل 18:00–00:00) يعني بعد منتصف الليل.
+ */
+export function parseHoursForm(form: FormData): { rows: { weekday: number; opens: string; closes: string }[] } | { error: string } {
+  const DAYS = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+  const rows: { weekday: number; opens: string; closes: string }[] = [];
+  for (let d = 0; d < 7; d++) {
+    if (!form.get(`d${d}_open`)) continue;
+    for (const p of [1, 2]) {
+      const o = String(form.get(`d${d}_o${p}`) ?? "").slice(0, 5), c = String(form.get(`d${d}_c${p}`) ?? "").slice(0, 5);
+      if (!o && !c && p === 2) continue;
+      if (!hhmm.test(o) || !hhmm.test(c)) return { error: `أدخل وقتي الفتح والإغلاق ليوم ${DAYS[d]}` };
+      if (o === c) return { error: `وقت الفتح والإغلاق متساويان يوم ${DAYS[d]}` };
+      rows.push({ weekday: d, opens: o, closes: c });
+    }
+    const day = rows.filter((r) => r.weekday === d);
+    if (day.length === 2 && day[1].opens < day[0].closes && day[0].closes > day[0].opens) return { error: `الفترتان متداخلتان يوم ${DAYS[d]}` };
+  }
+  return { rows };
+}
+
+/** رقم دولي اختياري: «+966 50…» أو «00966…». الرقم المحلي (05…) يُرفض لأن واتساب يحتاج رمز الدولة. */
+const phoneOpt = z.string().trim().max(30).regex(/^\+?[0-9 ]*$/, "رقم الهاتف أرقام فقط").optional()
+  .refine((v) => !v || /^(\+|00)[1-9]/.test(v.replace(/ /g, "")), "اكتب الجوال بالصيغة الدولية مع رمز الدولة، مثل +9665…")
+  .transform((v) => (v ? `+${v.replace(/[^0-9]/g, "").replace(/^00/, "")}` : null));
+
+export const manualBookingSchema = z.object({
+  customerName: name("اسم العميل"),
+  phone: phoneOpt,
+  serviceId: z.string().uuid("اختر الخدمة"),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "اختر التاريخ"),
+  time: z.string().regex(hhmm, "اختر الوقت"),
+  staffId: z.string().optional().transform((v) => (v && v !== "any" ? v : null)),
+  notes: z.string().trim().max(500).optional().transform((v) => v || null),
+});
+
+export const whatsappSchema = z.object({
+  phoneNumberId: z.string().trim().regex(/^[0-9]{5,30}$/, "معرف رقم الهاتف (Phone number ID) أرقام فقط"),
+  token: z.string().trim().min(20, "رمز الوصول قصير جداً").max(1000),
+  templateLanguage: z.string().trim().regex(/^[a-z]{2}(_[A-Z]{2})?$/, "رمز اللغة مثل ar أو en_US").default("ar"),
+});
+
 /** يحوّل FormData إلى كائن ويتحقق منه؛ يعيد أول رسالة خطأ بالعربية. */
 export function parseForm<T extends z.ZodType>(schema: T, form: FormData): { data: z.infer<T> } | { error: string } {
   const res = schema.safeParse(Object.fromEntries(form));

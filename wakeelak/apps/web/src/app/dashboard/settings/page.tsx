@@ -1,5 +1,7 @@
 import { headers } from "next/headers";
 import { saveSettings } from "@/app/actions/dashboard";
+import { connectWhatsAppAction, disconnectWhatsAppAction, rotateCalendarAction, toggleRemindersAction } from "@/app/actions/channels";
+import { calendarToken, whatsappChannel } from "@/lib/data/channels";
 import { CopyButton } from "@/components/CopyButton";
 import { ActionForm } from "@/components/ActionForm";
 import { Denied } from "@/components/Denied";
@@ -18,6 +20,9 @@ export default async function SettingsPage() {
   const h = await headers();
   const origin = process.env.APP_URL ?? `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host")}`;
   const snippet = `<script src="${origin}/widget.js" data-business="${b.id}" async></script>`;
+  const [wa, calToken] = await Promise.all([whatsappChannel(b.id), calendarToken(b.id)]);
+  const icsUrl = `${origin}/api/calendar/${calToken}.ics`;
+  const webhookUrl = `${origin}/api/webhooks/whatsapp`;
   return (
     <>
       <h1>إعدادات المحل</h1>
@@ -57,6 +62,62 @@ export default async function SettingsPage() {
           <CopyButton text={snippet} />
           <a className="btn ghost" href={`/w/${b.id}`} target="_blank" rel="noreferrer">جرّب النافذة</a>
         </div>
+      </section>
+
+      <section className="card" style={{ maxWidth: 720 }} id="whatsapp">
+        <h2>واتساب للأعمال</h2>
+        {wa?.active ? (
+          <>
+            <p><span className="st ok">مربوط</span> <b dir="ltr">{wa.displayName ?? wa.externalId}</b></p>
+            <p className="mute">يرد الوكيل على رسائل هذا الرقم، وتُرسل منه التذكيرات بالقوالب المعتمدة.</p>
+            <form action={disconnectWhatsAppAction}><button className="btn danger sm">فصل الرقم</button></form>
+          </>
+        ) : (
+          <>
+            <p className="mute" style={{ marginTop: 0 }}>
+              من حسابك في Meta for Developers (WhatsApp ← API Setup) انسخ <b>Phone number ID</b> و<b>رمز وصول دائم</b> (System User token).
+              نتحقق منهما مع واتساب قبل الحفظ، ويُخزّن الرمز مشفراً.
+            </p>
+            <ActionForm action={connectWhatsAppAction} submit="ربط الرقم">
+              <div className="grid2">
+                <label>Phone number ID<input id="wa-id" name="phoneNumberId" required dir="ltr" inputMode="numeric" autoComplete="off" /></label>
+                <label>لغة القوالب<input id="wa-lang" name="templateLanguage" defaultValue="ar" dir="ltr" required /></label>
+              </div>
+              <label>رمز الوصول<input id="wa-token" name="token" type="password" required dir="ltr" autoComplete="off" /></label>
+            </ActionForm>
+          </>
+        )}
+        <details style={{ marginTop: 12 }}>
+          <summary>إعداد Webhook والقوالب في Meta</summary>
+          <ol className="small" style={{ lineHeight: 1.9 }}>
+            <li>Callback URL: <code dir="ltr">{webhookUrl}</code> ، وVerify token هو قيمة <code dir="ltr">WHATSAPP_VERIFY_TOKEN</code> على الخادم. اشترك في حقل <code dir="ltr">messages</code>.</li>
+            <li>أنشئ قالبين من فئة Utility باللغة العربية:
+              <br /><code dir="ltr">appointment_24h</code>: «مرحباً {"{{1}}"}، تذكير بموعدك لـ{"{{2}}"} في {"{{4}}"} {"{{3}}"}. للإلغاء أو التغيير رد على هذه الرسالة.»
+              <br /><code dir="ltr">appointment_2h</code>: «مرحباً {"{{1}}"}، موعدك لـ{"{{2}}"} في {"{{4}}"} اليوم الساعة {"{{3}}"}. نراك قريباً!»</li>
+            <li>واتساب يسمح بالرد الحر خلال 24 ساعة من آخر رسالة للعميل فقط؛ بعدها تُرسل القوالب وحدها.</li>
+          </ol>
+        </details>
+      </section>
+
+      <section className="card" style={{ maxWidth: 720 }}>
+        <h2>تذكيرات المواعيد</h2>
+        <p className="mute" style={{ marginTop: 0 }}>رسالة واتساب قبل الموعد بيوم وقبله بساعتين. يستطيع العميل إيقافها بكتابة «إيقاف».</p>
+        <form action={toggleRemindersAction} className="inline">
+          <input type="hidden" name="enabled" value={b.remindersEnabled ? "0" : "1"} />
+          <span className={`st ${b.remindersEnabled ? "ok" : "warn"}`}>{b.remindersEnabled ? "مفعّلة" : "موقوفة"}</span>
+          <button className="btn ghost sm">{b.remindersEnabled ? "إيقاف التذكيرات" : "تفعيل التذكيرات"}</button>
+        </form>
+      </section>
+
+      <section className="card" style={{ maxWidth: 720 }}>
+        <h2>اشتراك التقويم</h2>
+        <p className="mute" style={{ marginTop: 0 }}>أضف هذا الرابط في Google Calendar (من رابط URL) أو Apple أو Outlook لترى المواعيد في تقويمك. يتحدث تلقائياً كل بضع ساعات حسب التطبيق.</p>
+        <pre className="snippet" id="ics-url" dir="ltr">{icsUrl}</pre>
+        <div className="inline">
+          <CopyButton text={icsUrl} />
+          <form action={rotateCalendarAction}><button className="btn ghost">تغيير الرابط</button></form>
+        </div>
+        <p className="hint">من يملك الرابط يرى المواعيد. غيّره إن شاركته بالخطأ.</p>
       </section>
     </>
   );

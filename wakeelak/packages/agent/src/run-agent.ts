@@ -1,7 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import type { BusinessContext } from "./context";
 import { buildSystemPrompt } from "./prompt";
-import { executeTool, TOOLS, type HandoffReason } from "./tools";
+import { executeTool, TOOLS, type HandoffReason, type ToolContext } from "./tools";
 
 /** النموذج الافتراضي. claude-opus-5-6 يتطلب احتفاظ Anthropic بالبيانات 30 يوماً؛ غيّره عبر AGENT_MODEL. */
 export const DEFAULT_MODEL = "claude-opus-5-6";
@@ -47,6 +47,10 @@ export async function runAgent(opts: {
   history: HistoryItem[];
   model?: string;
   now?: Date;
+  /** العميل والمحادثة الحاليان (للحجز). بدونهما تعمل أدوات الحجز في وضع التجربة. */
+  customerId?: string | null;
+  conversationId?: string | null;
+  dryRun?: boolean;
 }): Promise<AgentResult> {
   const { client, ctx } = opts;
   const model = opts.model ?? process.env.AGENT_MODEL ?? DEFAULT_MODEL;
@@ -57,6 +61,10 @@ export async function runAgent(opts: {
   const system: Anthropic.Beta.BetaTextBlockParam[] = [
     { type: "text", text: buildSystemPrompt(ctx), cache_control: { type: "ephemeral" } },
   ];
+  const toolCtx: ToolContext = {
+    businessId: ctx.business.id, customerId: opts.customerId ?? null, conversationId: opts.conversationId ?? null,
+    dryRun: opts.dryRun ?? !opts.customerId, now: opts.now,
+  };
   const toolCalls: ToolCallLog[] = [];
   const usage = { inputTokens: 0, outputTokens: 0 };
   let handoff: AgentResult["handoff"] = null;
@@ -97,7 +105,7 @@ export async function runAgent(opts: {
 
     messages.push({ role: "assistant", content: res.content });
     const uses = res.content.filter((b): b is Anthropic.Beta.BetaToolUseBlock => b.type === "tool_use");
-    const outcomes = await Promise.all(uses.map((u) => executeTool(ctx.business.id, u.name, u.input)));
+    const outcomes = await Promise.all(uses.map((u) => executeTool(toolCtx, u.name, u.input)));
     const results: Anthropic.Beta.BetaToolResultBlockParam[] = uses.map((u, i) => {
       const o = outcomes[i];
       toolCalls.push({ name: u.name, input: u.input, output: o.content, isError: o.isError });

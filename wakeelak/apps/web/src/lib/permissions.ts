@@ -9,12 +9,13 @@ export type Action =
   | "team:manage"
   | "knowledge:manage"
   | "inbox:reply"
+  | "calendar:manage"
   | "billing:manage";
 
 const MATRIX: Record<Role, readonly Action[]> = {
-  owner: ["dashboard:view", "settings:edit", "services:manage", "team:view", "team:manage", "knowledge:manage", "inbox:reply", "billing:manage"],
-  admin: ["dashboard:view", "settings:edit", "services:manage", "team:view", "team:manage", "knowledge:manage", "inbox:reply"],
-  staff: ["dashboard:view", "team:view", "inbox:reply"],
+  owner: ["dashboard:view", "settings:edit", "services:manage", "team:view", "team:manage", "knowledge:manage", "inbox:reply", "calendar:manage", "billing:manage"],
+  admin: ["dashboard:view", "settings:edit", "services:manage", "team:view", "team:manage", "knowledge:manage", "inbox:reply", "calendar:manage"],
+  staff: ["dashboard:view", "team:view", "inbox:reply", "calendar:manage"],
 };
 
 export function can(role: Role, action: Action): boolean {

@@ -7,8 +7,8 @@
   "exports": { ".": "./src/index.ts", "./schema": "./src/schema.ts", "./password": "./src/password.ts", "./arabic": "./src/arabic.ts" },
   "scripts": {
     "generate": "drizzle-kit generate",
-    "migrate": "tsx src/migrate.ts",
-    "seed": "tsx src/seed.ts"
+    "migrate": "tsx --env-file-if-exists=../../.env src/migrate.ts",
+    "seed": "tsx --env-file-if-exists=../../.env src/seed.ts"
   },
   "dependencies": {
     "drizzle-orm": "0.45.4",

@@ -15,6 +15,13 @@
       "when": 1797960785936,
       "tag": "0001_knowledge_search",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797961698747,
+      "tag": "0002_booking_whatsapp",
+      "breakpoints": true
     }
   ]
 }

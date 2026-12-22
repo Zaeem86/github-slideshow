@@ -7,10 +7,13 @@ import { AutoRefresh } from "@/components/AutoRefresh";
 import { requireUser } from "@/lib/auth";
 import { getConversation } from "@/lib/data/inbox";
 import { date, time } from "@/lib/format";
-import { CONV_STATUS, HANDOFF_REASON } from "@/lib/labels";
+import { CHANNEL, CONV_STATUS, DELIVERY, HANDOFF_REASON } from "@/lib/labels";
 
 type ToolCall = { name: string; input: unknown; output: string; isError?: boolean };
-const TOOL_LABEL: Record<string, string> = { search_knowledge: "بحث في المعرفة", handoff_to_human: "تحويل لموظف" };
+const TOOL_LABEL: Record<string, string> = {
+  search_knowledge: "بحث في المعرفة", handoff_to_human: "تحويل لموظف", check_availability: "بحث عن أوقات متاحة",
+  book_appointment: "حجز موعد", list_my_appointments: "مواعيد العميل", cancel_appointment: "إلغاء موعد", reschedule_appointment: "نقل موعد",
+};
 
 export default async function ConversationPage({ params }: { params: Promise<{ id: string }> }) {
   const user = await requireUser();
@@ -31,7 +34,10 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
         <div>
           <Link href="/dashboard/inbox" className="small">→ كل المحادثات</Link>
           <h1 style={{ margin: "4px 0 0" }}>{c.customer ?? c.phone ?? "عميل"}</h1>
-          <span className={`st ${cls}`}>{label}</span>{c.assignedName && <span className="small mute"> · مع {c.assignedName}</span>}
+          <span className={`st ${cls}`}>{label}</span>
+          {c.channel && <span className="tag">{CHANNEL[c.channel] ?? c.channel}</span>}
+          {c.phone && <span className="small mute" dir="ltr"> {c.phone}</span>}
+          {c.assignedName && <span className="small mute"> · مع {c.assignedName}</span>}
         </div>
         <div className="inline">
           {(c.status === "bot" || c.status === "needs_human") && <Btn action={takeOverAction}>استلم المحادثة</Btn>}
@@ -54,6 +60,11 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
             <div key={m.id} className={`tm ${m.role}`}>
               <small>{m.role === "customer" ? "العميل" : m.role === "agent" ? "الوكيل" : m.role === "staff" ? "موظف" : "النظام"} · {date(at, tz)} {time(at, tz)}</small>
               <div className="bubble">{m.body}</div>
+              {m.deliveryStatus && (
+                <small className={m.deliveryStatus === "failed" ? "dlv-failed" : undefined}>
+                  {DELIVERY[m.deliveryStatus] ?? m.deliveryStatus}{m.deliveryError ? `: ${m.deliveryError}` : ""}
+                </small>
+              )}
               {tools.length > 0 && (
                 <details className="tools">
                   <summary>استخدم {tools.length} {tools.length === 1 ? "أداة" : "أدوات"}</summary>
@@ -74,7 +85,7 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
         <section className="card">
           <ActionForm action={replyAction} submit="إرسال الرد" pendingLabel="جارٍ الإرسال…">
             <input type="hidden" name="id" value={c.id} />
-            <label>ردك على العميل<span className="hint">إرسال رد يستلم المحادثة ويوقف الوكيل حتى تعيدها له.</span>
+            <label>ردك على العميل<span className="hint">إرسال رد يستلم المحادثة ويوقف الوكيل حتى تعيدها له.{c.channel === "whatsapp" ? " يُرسل الرد إلى واتساب العميل." : ""}</span>
               <textarea id="reply-body" name="body" required maxLength={2000} style={{ minHeight: 80 }} />
             </label>
           </ActionForm>

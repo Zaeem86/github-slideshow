@@ -71,13 +71,13 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("الوكيل مع قاعدة ا
     expect(await agent.processConversation(client, saved.conversationId)).toMatchObject({ status: "skipped", reason: "not_bot" });
 
     const owner = (await dbm.db.select().from(dbm.users).where((await import("drizzle-orm")).eq(dbm.users.businessId, A)))[0];
-    expect(await inbox.staffReply(A, saved.conversationId, owner.id, "تم تحويل المبلغ")).toBe(true);
+    expect(await inbox.staffReply(A, saved.conversationId, owner.id, "تم تحويل المبلغ")).toBeTruthy();
     c = await inbox.getConversation(A, saved.conversationId);
     expect(c!.status).toBe("human");
     expect(c!.openHandoffs).toHaveLength(0);
     expect((await widget.visitorMessages(A, v)).messages.at(-1)).toMatchObject({ role: "staff", body: "تم تحويل المبلغ" });
     // محل آخر لا يستطيع الرد على هذه المحادثة
-    expect(await inbox.staffReply(B, saved.conversationId, owner.id, "اختراق")).toBe(false);
+    expect(await inbox.staffReply(B, saved.conversationId, owner.id, "اختراق")).toBeNull();
   });
 
   it("قفل المحادثة يمنع ردّين متزامنين", async () => {

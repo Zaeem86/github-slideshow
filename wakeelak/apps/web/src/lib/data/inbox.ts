@@ -1,5 +1,5 @@
 import { and, asc, desc, eq, isNull, ne, sql, type SQL } from "drizzle-orm";
-import { conversations, customers, db, handoffs, messages, users } from "@wakeelak/db";
+import { channels, conversations, customers, db, handoffs, messages, users } from "@wakeelak/db";
 
 export type InboxFilter = "attention" | "all" | "bot" | "human" | "closed";
 
@@ -16,10 +16,11 @@ export async function listConversations(businessId: string, filter: InboxFilter)
   const lastRole = sql<string | null>`(select role from messages m where m.conversation_id = ${conversations.id} order by m.created_at desc limit 1)`;
   return db.select({
     id: conversations.id, status: conversations.status, lastMessageAt: conversations.lastMessageAt,
-    customer: customers.name, phone: customers.phone, last, lastRole,
+    customer: customers.name, phone: customers.phone, last, lastRole, channel: channels.kind,
   })
     .from(conversations)
     .innerJoin(customers, eq(customers.id, conversations.customerId))
+    .leftJoin(channels, eq(channels.id, conversations.channelId))
     .where(and(eq(conversations.businessId, businessId), FILTERS[filter]))
     .orderBy(desc(conversations.lastMessageAt)).limit(100);
 }
@@ -33,10 +34,11 @@ export async function inboxCounts(businessId: string) {
 export async function getConversation(businessId: string, id: string) {
   const [conv] = await db.select({
     id: conversations.id, status: conversations.status, customer: customers.name, phone: customers.phone,
-    assignedName: users.name, createdAt: conversations.createdAt,
+    assignedName: users.name, createdAt: conversations.createdAt, channel: channels.kind, customerId: customers.id,
   })
     .from(conversations)
     .innerJoin(customers, eq(customers.id, conversations.customerId))
+    .leftJoin(channels, eq(channels.id, conversations.channelId))
     .leftJoin(users, eq(users.id, conversations.assignedTo))
     .where(and(eq(conversations.businessId, businessId), eq(conversations.id, id))).limit(1);
   if (!conv) return null;
@@ -77,14 +79,14 @@ export async function closeConversation(businessId: string, id: string) {
   });
 }
 
-/** رد موظف: يُحفظ ويستلم الموظف المحادثة تلقائياً. */
+/** رد موظف: يُحفظ ويستلم الموظف المحادثة تلقائياً. يعيد معرف الرسالة، أو null إن كانت المحادثة مغلقة. */
 export async function staffReply(businessId: string, id: string, userId: string, body: string) {
   return db.transaction(async (tx) => {
     const r = await tx.update(conversations).set({ status: "human", assignedTo: userId, lastMessageAt: new Date() })
       .where(and(inBusiness(businessId, id), ne(conversations.status, "closed"))).returning({ id: conversations.id });
-    if (!r.length) return false;
-    await tx.insert(messages).values({ businessId, conversationId: id, role: "staff", body });
+    if (!r.length) return null;
+    const [m] = await tx.insert(messages).values({ businessId, conversationId: id, role: "staff", body }).returning({ id: messages.id });
     await resolveHandoffs(tx, id);
-    return true;
+    return m.id;
   });
 }
