@@ -6,6 +6,7 @@ import { eq, sql } from "drizzle-orm";
 import { db, pool } from "./index";
 import * as s from "./schema";
 import { hashPassword } from "./password";
+import { normalizeArabic } from "./arabic";
 
 const existing = await db.select().from(s.users).where(eq(sql`lower(${s.users.email})`, "demo@wakeelak.test"));
 if (existing.length) {
@@ -31,6 +32,14 @@ await db.transaction(async (tx) => {
     { businessId: B, name: "صبغة بدون أمونيا", priceMinor: 25000, durationMin: 120 },
     { businessId: B, name: "بروتين", priceMinor: 40000, durationMin: 150 },
   ]).returning();
+
+  // معلومات يجيب منها الوكيل (قاعدة المعرفة)
+  const knowledge = [
+    { title: "وين موقعكم؟", text: "نحن في حي النرجس، شارع الأمير سعود، بجانب صيدلية النهدي، ويوجد مواقف أمام المحل." },
+    { title: "طرق الدفع", text: "نقبل الدفع نقداً وبالبطاقة ومدى وApple Pay." },
+    { title: "سياسة الإلغاء", text: "يمكن إلغاء الموعد أو تغييره مجاناً قبل 6 ساعات من وقته." },
+  ];
+  await tx.insert(s.knowledgeChunks).values(knowledge.map((k) => ({ businessId: B, ...k, searchText: normalizeArabic(`${k.title} ${k.text}`) })));
 
   await tx.insert(s.businessHours).values(
     [0, 1, 2, 3, 4, 6].map((d) => ({ businessId: B, weekday: d, opens: "10:00", closes: "22:00" }))

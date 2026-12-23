@@ -3,6 +3,19 @@
 وكلاء يردون على العملاء، يحجزون المواعيد، ويذكّرون بمواعيد دفع الفواتير.
 المخطط الكامل للمشروع في [`../ai-agents-platform/index.html`](../ai-agents-platform/index.html).
 
+## جرّبها على جهازك بأمر واحد
+
+تحتاج فقط [Docker Desktop](https://www.docker.com/products/docker-desktop/)، ولا تحتاج حسابات أو مفاتيح:
+
+```bash
+docker compose -f docker-compose.demo.yml up --build
+```
+
+بعد أن تظهر رسالة `Ready` افتح http://localhost:3000 وادخل بـ `demo@wakeelak.test` / `demo12345`.
+ستجد «صالون لمسة» ببيانات جاهزة. جرّب محادثة العملاء من «الإعدادات ← ودجت الموقع ← جرّب النافذة».
+ردود الوكيل في هذه التجربة من نموذج بديل محلي بقواعد ثابتة، لا من Claude.
+للإيقاف `Ctrl+C`، ولحذف بيانات التجربة: `docker compose -f docker-compose.demo.yml down -v`.
+
 ## ما تم في المرحلة الخامسة: الإطلاق التجريبي
 
 | الجزء | الحالة |
