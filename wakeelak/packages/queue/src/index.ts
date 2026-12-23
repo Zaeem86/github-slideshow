@@ -55,3 +55,30 @@ export async function enqueueOutbound(messageId: string) {
 
 /* التذكيرات: مهمة متكررة كل دقيقة */
 export const REMINDERS_QUEUE = "reminders";
+
+/** نبضة العامل الخلفي: يكتبها كل دورة تذكيرات، ويقرؤها فحص الصحة. */
+export const WORKER_HEARTBEAT_KEY = "wk:worker:heartbeat";
+
+const gh = globalThis as unknown as { __wkRedis?: Redis };
+function sharedRedis() {
+  if (!gh.__wkRedis) {
+    gh.__wkRedis = new Redis(process.env.REDIS_URL ?? "redis://localhost:6379", { maxRetriesPerRequest: 1, connectTimeout: 3000 });
+    gh.__wkRedis.on("error", () => { /* يظهر في نتيجة فحص الصحة */ });
+  }
+  return gh.__wkRedis;
+}
+
+export async function beatWorker(conn: Redis) {
+  await conn.set(WORKER_HEARTBEAT_KEY, String(Date.now()), "EX", 3600);
+}
+
+/** حالة Redis وآخر نبضة للعامل (بالمللي ثانية منذ آخر نبضة، أو null). */
+export async function queueHealth(): Promise<{ redis: boolean; workerAgeMs: number | null }> {
+  try {
+    const r = sharedRedis();
+    const [pong, beat] = await Promise.all([r.ping(), r.get(WORKER_HEARTBEAT_KEY)]);
+    return { redis: pong === "PONG", workerAgeMs: beat ? Date.now() - Number(beat) : null };
+  } catch {
+    return { redis: false, workerAgeMs: null };
+  }
+}

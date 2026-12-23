@@ -2,6 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { checkPhoneNumber, WhatsAppError } from "@wakeelak/channels";
 import { userWith } from "@/lib/auth";
+import { planBlocks } from "@/lib/data/billing";
 import { connectWhatsApp, disconnectWhatsApp, NumberTakenError, rotateCalendarToken, setRemindersEnabled } from "@/lib/data/channels";
 import { parseForm, whatsappSchema, type FormState } from "@/lib/validation";
 
@@ -10,6 +11,8 @@ const DENIED: FormState = { error: "لا تملك صلاحية هذا الإجر
 export async function connectWhatsAppAction(_: FormState, form: FormData): Promise<FormState> {
   const user = await userWith("settings:edit");
   if (!user) return DENIED;
+  const blocked = await planBlocks(user.business.id, "whatsapp");
+  if (blocked) return { error: blocked };
   const p = parseForm(whatsappSchema, form);
   if ("error" in p) return { error: p.error };
   let display: string;

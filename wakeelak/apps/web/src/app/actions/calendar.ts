@@ -2,6 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { bookAppointment, rescheduleAppointment, setAppointmentStatus, SlotUnavailableError, zonedTime, formatSlotTimes } from "@wakeelak/agent";
 import { userWith } from "@/lib/auth";
+import { planBlocks } from "@/lib/data/billing";
 import { findOrCreateCustomer } from "@/lib/data/calendar";
 import { setHours } from "@/lib/data/hours";
 import { manualBookingSchema, parseForm, parseHoursForm, type FormState } from "@/lib/validation";
@@ -12,6 +13,8 @@ const STATUSES = ["pending", "confirmed", "completed", "no_show", "cancelled"] a
 export async function bookManualAction(_: FormState, form: FormData): Promise<FormState> {
   const user = await userWith("calendar:manage");
   if (!user) return DENIED;
+  const blocked = await planBlocks(user.business.id, "booking");
+  if (blocked) return { error: blocked };
   const p = parseForm(manualBookingSchema, form);
   if ("error" in p) return { error: p.error };
   const tz = user.business.timezone;

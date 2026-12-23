@@ -5,6 +5,8 @@ import { userWith } from "@/lib/auth";
 import { EmailTakenError } from "@/lib/data/accounts";
 import { updateBusiness } from "@/lib/data/business";
 import { createService, deleteService, toggleService } from "@/lib/data/services";
+import { PlanLimitError } from "@wakeelak/agent";
+import { checkMemberLimit } from "@/lib/data/billing";
 import { addMember, getMember, removeMember, setMemberRole } from "@/lib/data/team";
 import { assignableRoles, canManageMember } from "@/lib/permissions";
 import { memberSchema, parseForm, serviceSchema, settingsSchema, type FormState } from "@/lib/validation";
@@ -57,8 +59,10 @@ export async function addMemberAction(_: FormState, form: FormData): Promise<For
   if ("error" in parsed) return { error: parsed.error };
   if (!assignableRoles(user.role).includes(parsed.data.role)) return { error: "لا يمكنك منح هذا الدور." };
   try {
+    await checkMemberLimit(user.business.id);
     await addMember(user.business.id, parsed.data);
   } catch (e) {
+    if (e instanceof PlanLimitError) return { error: e.message };
     if (e instanceof EmailTakenError) return { error: "هذا البريد مستخدم في حساب آخر." };
     throw e;
   }

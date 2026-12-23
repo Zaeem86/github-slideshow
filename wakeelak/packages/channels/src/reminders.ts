@@ -4,7 +4,7 @@
  */
 import { and, eq, inArray, lte, ne, sql } from "drizzle-orm";
 import { appointments, businesses, channels, conversations, customers, db, invoices, messages, reminders, services } from "@wakeelak/db";
-import { ACTIVE_STATUSES, formatMoney, humanDate, invoiceUrl, localDate, localTime } from "@wakeelak/agent";
+import { ACTIVE_STATUSES, featureError, formatMoney, hasFeature, humanDate, invoiceUrl, localDate, localTime } from "@wakeelak/agent";
 import { waChannel } from "./deliver";
 import { WhatsAppError, type WhatsAppSender } from "./whatsapp";
 
@@ -84,6 +84,7 @@ export async function processDueReminders(sender: WhatsAppSender, now = new Date
           return finish("sent", "نُبّه صاحب المحل");
         }
         if (!x.business.invoiceRemindersEnabled) return finish("cancelled", "تذكيرات الفواتير موقوفة في المحل");
+        if (!hasFeature(x.business, "invoices", now) || !hasFeature(x.business, "whatsapp", now)) return finish("cancelled", featureError(hasFeature(x.business, "invoices", now) ? "whatsapp" : "invoices", x.business));
         if (x.customer.optOut) return finish("cancelled", "العميل أوقف التذكيرات");
         if (!x.customer.phone) return finish("failed", "لا يوجد رقم واتساب للعميل");
         const tz = x.business.timezone;
@@ -105,6 +106,7 @@ export async function processDueReminders(sender: WhatsAppSender, now = new Date
       if (!a || !(ACTIVE_STATUSES as readonly string[]).includes(a.appt.status)) return finish("cancelled", "الموعد لم يعد قائماً");
       if (a.appt.startsAt <= now) return finish("cancelled", "فات وقت الموعد");
       if (!a.business.remindersEnabled) return finish("cancelled", "التذكيرات موقوفة في المحل");
+      if (!hasFeature(a.business, "booking", now) || !hasFeature(a.business, "whatsapp", now)) return finish("cancelled", featureError(hasFeature(a.business, "booking", now) ? "whatsapp" : "booking", a.business));
       if (a.customer.optOut) return finish("cancelled", "العميل أوقف التذكيرات");
       if (!a.customer.phone) return finish("failed", "لا يوجد رقم واتساب للعميل");
 

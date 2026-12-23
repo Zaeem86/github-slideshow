@@ -1,3 +1,4 @@
+import type { Feature } from "./plans";
 import type Anthropic from "@anthropic-ai/sdk";
 import {
   BookingNotFoundError, bookAppointment, bookingSetup, cancelAppointment, findService, formatSlotTimes, availableSlots,
@@ -18,7 +19,21 @@ export type ToolContext = {
   /** صندوق التجربة: لا يُكتب شيء في قاعدة البيانات */
   dryRun?: boolean;
   now?: Date;
+  /** مزايا باقة المحل. بدونها تُتاح كل الأدوات (الاختبارات). */
+  features?: ReadonlySet<Feature>;
 };
+
+const TOOL_FEATURE: Record<string, Feature> = {
+  check_availability: "booking", book_appointment: "booking", list_my_appointments: "booking",
+  cancel_appointment: "booking", reschedule_appointment: "booking",
+  list_my_invoices: "invoices", report_payment: "invoices",
+};
+
+/** الأدوات التي تسمح بها باقة المحل. */
+export function toolsFor(features?: ReadonlySet<Feature>) {
+  if (!features) return TOOLS;
+  return TOOLS.filter((t) => !TOOL_FEATURE[t.name] || features.has(TOOL_FEATURE[t.name]));
+}
 
 export const HANDOFF_REASONS = ["complaint", "refund", "payment_claim", "unknown", "customer_request"] as const;
 export type HandoffReason = (typeof HANDOFF_REASONS)[number] | "refusal";
@@ -144,6 +159,10 @@ export async function executeTool(ctx: ToolContext, name: string, input: unknown
   const args = (input ?? {}) as Record<string, unknown>;
   const { businessId } = ctx;
   const now = ctx.now ?? new Date();
+  const needs = TOOL_FEATURE[name];
+  if (needs && ctx.features && !ctx.features.has(needs)) {
+    return { content: "هذه الخدمة غير متاحة لهذا المحل. حوّل العميل لموظف.", isError: true };
+  }
 
   if (name === "search_knowledge") {
     if (!isStr(args.query)) return { content: "query مطلوب", isError: true };

@@ -7,6 +7,7 @@ import {
 } from "@wakeelak/agent";
 import { db } from "@wakeelak/db";
 import { userWith } from "@/lib/auth";
+import { planBlocks } from "@/lib/data/billing";
 import { publicInvoice, setInvoiceSettings } from "@/lib/data/invoices";
 import { tooManyAttempts } from "@/lib/rate-limit";
 import { invoiceSchema, invoiceSettingsSchema, parseForm, type FormState } from "@/lib/validation";
@@ -21,6 +22,8 @@ const refresh = (id?: string) => {
 export async function createInvoiceAction(_: FormState, form: FormData): Promise<FormState> {
   const user = await userWith("invoices:manage");
   if (!user) return DENIED;
+  const blocked = await planBlocks(user.business.id, "invoices");
+  if (blocked) return { error: blocked };
   const p = parseForm(invoiceSchema, form);
   if ("error" in p) return { error: p.error };
   try {
@@ -41,6 +44,8 @@ export type ImportState = { ok?: string; error?: string; errors?: { line: number
 export async function importInvoicesAction(_: ImportState, form: FormData): Promise<ImportState> {
   const user = await userWith("invoices:manage");
   if (!user) return DENIED;
+  const blocked = await planBlocks(user.business.id, "invoices");
+  if (blocked) return { error: blocked };
   const file = form.get("file");
   if (!(file instanceof File) || !file.size) return { error: "اختر ملف CSV." };
   if (file.size > 900_000) return { error: "الملف أكبر من 900 كيلوبايت. قسّمه إلى ملفات أصغر." };

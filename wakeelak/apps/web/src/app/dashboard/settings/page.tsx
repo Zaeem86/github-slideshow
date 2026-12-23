@@ -6,6 +6,7 @@ import { saveInvoiceSettingsAction } from "@/app/actions/invoices";
 import { invoiceTemplateBodies } from "@wakeelak/channels";
 import { CopyButton } from "@/components/CopyButton";
 import { ActionForm } from "@/components/ActionForm";
+import { deleteAccountAction } from "@/app/actions/account";
 import { Denied } from "@/components/Denied";
 import { requireUser } from "@/lib/auth";
 import { getBusiness } from "@/lib/data/business";
@@ -136,6 +137,22 @@ export default async function SettingsPage() {
         </div>
         <p className="hint">من يملك الرابط يرى المواعيد. غيّره إن شاركته بالخطأ.</p>
       </section>
+
+      {can(user.role, "account:delete") && (
+        <section className="card" style={{ maxWidth: 720 }}>
+          <h2>بياناتك والحساب</h2>
+          <p className="mute" style={{ marginTop: 0 }}>بياناتك ملكك: حمّل نسخة كاملة منها (العملاء، المحادثات، المواعيد، الفواتير، المعرفة) بصيغة JSON في أي وقت.</p>
+          <a className="btn ghost" href="/api/account/export" download>تحميل كل البيانات</a>
+          <details className="danger-zone">
+            <summary>حذف المحل نهائياً</summary>
+            <p className="hint">يُحذف المحل وكل بياناته وحسابات فريقه، ويُلغى الاشتراك. لا يمكن التراجع. حمّل نسخة من بياناتك أولاً.</p>
+            <ActionForm action={deleteAccountAction} submit="احذف المحل نهائياً" pendingLabel="جارٍ الحذف…" danger>
+              <label htmlFor="del-confirm">اكتب اسم المحل للتأكيد: <b>{user.business.name}</b></label>
+              <input id="del-confirm" name="confirm" autoComplete="off" required />
+            </ActionForm>
+          </details>
+        </section>
+      )}
     </>
   );
 }

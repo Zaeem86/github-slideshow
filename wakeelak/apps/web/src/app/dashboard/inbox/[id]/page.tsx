@@ -1,18 +1,20 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
-import { closeAction, replyAction, returnToBotAction, takeOverAction } from "@/app/actions/inbox";
+import { closeAction, rateReplyAction, replyAction, returnToBotAction, takeOverAction } from "@/app/actions/inbox";
 import { ActionForm } from "@/components/ActionForm";
 import { AutoRefresh } from "@/components/AutoRefresh";
 import { requireUser } from "@/lib/auth";
 import { getConversation } from "@/lib/data/inbox";
 import { date, time } from "@/lib/format";
 import { CHANNEL, CONV_STATUS, DELIVERY, HANDOFF_REASON } from "@/lib/labels";
+import { can } from "@/lib/permissions";
 
 type ToolCall = { name: string; input: unknown; output: string; isError?: boolean };
 const TOOL_LABEL: Record<string, string> = {
   search_knowledge: "بحث في المعرفة", handoff_to_human: "تحويل لموظف", check_availability: "بحث عن أوقات متاحة",
   book_appointment: "حجز موعد", list_my_appointments: "مواعيد العميل", cancel_appointment: "إلغاء موعد", reschedule_appointment: "نقل موعد",
+  list_my_invoices: "فواتير العميل", report_payment: "تسجيل ادعاء دفع",
 };
 
 export default async function ConversationPage({ params }: { params: Promise<{ id: string }> }) {
@@ -22,6 +24,7 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
   const c = await getConversation(user.business.id, id);
   if (!c) notFound();
   const tz = user.business.timezone;
+  const canRate = can(user.role, "analytics:view");
   const [label, cls] = CONV_STATUS[c.status];
   const Btn = ({ action, children, ghost }: { action: (f: FormData) => Promise<void>; children: React.ReactNode; ghost?: boolean }) => (
     <form action={action}><input type="hidden" name="id" value={c.id} /><button className={`btn sm${ghost ? " ghost" : ""}`}>{children}</button></form>
@@ -64,6 +67,13 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
                 <small className={m.deliveryStatus === "failed" ? "dlv-failed" : undefined}>
                   {DELIVERY[m.deliveryStatus] ?? m.deliveryStatus}{m.deliveryError ? `: ${m.deliveryError}` : ""}
                 </small>
+              )}
+              {canRate && m.role === "agent" && (
+                <form action={rateReplyAction} className="rate" aria-label="قيّم رد الوكيل">
+                  <input type="hidden" name="messageId" value={m.id} />
+                  <button name="rating" value="1" aria-pressed={c.ratings.get(m.id) === 1} title="رد جيد">👍</button>
+                  <button name="rating" value="-1" aria-pressed={c.ratings.get(m.id) === -1} title="رد يحتاج تحسيناً">👎</button>
+                </form>
               )}
               {tools.length > 0 && (
                 <details className="tools">

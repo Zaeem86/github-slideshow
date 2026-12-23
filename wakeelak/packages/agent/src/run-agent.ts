@@ -1,7 +1,8 @@
 import Anthropic from "@anthropic-ai/sdk";
 import type { BusinessContext } from "./context";
 import { buildSystemPrompt } from "./prompt";
-import { executeTool, TOOLS, type HandoffReason, type ToolContext } from "./tools";
+import { entitlements, type Feature } from "./plans";
+import { executeTool, toolsFor, type HandoffReason, type ToolContext } from "./tools";
 
 /** النموذج الافتراضي. claude-opus-5-6 يتطلب احتفاظ Anthropic بالبيانات 30 يوماً؛ غيّره عبر AGENT_MODEL. */
 export const DEFAULT_MODEL = "claude-opus-5-6";
@@ -51,19 +52,23 @@ export async function runAgent(opts: {
   customerId?: string | null;
   conversationId?: string | null;
   dryRun?: boolean;
+  /** يتجاوز مزايا الباقة (الاختبارات). الافتراضي: من اشتراك المحل. */
+  features?: ReadonlySet<Feature>;
 }): Promise<AgentResult> {
   const { client, ctx } = opts;
+  const features = opts.features ?? entitlements(ctx.business, opts.now).features;
+  const tools = toolsFor(features);
   const model = opts.model ?? process.env.AGENT_MODEL ?? DEFAULT_MODEL;
   const messages: Anthropic.Beta.BetaMessageParam[] = [
     ...toApiMessages(opts.history),
     { role: "system", content: nowLine(ctx.business.timezone, opts.now ?? new Date()) },
   ];
   const system: Anthropic.Beta.BetaTextBlockParam[] = [
-    { type: "text", text: buildSystemPrompt(ctx), cache_control: { type: "ephemeral" } },
+    { type: "text", text: buildSystemPrompt(ctx, features), cache_control: { type: "ephemeral" } },
   ];
   const toolCtx: ToolContext = {
     businessId: ctx.business.id, customerId: opts.customerId ?? null, conversationId: opts.conversationId ?? null,
-    dryRun: opts.dryRun ?? !opts.customerId, now: opts.now,
+    dryRun: opts.dryRun ?? !opts.customerId, now: opts.now, features,
   };
   const toolCalls: ToolCallLog[] = [];
   const usage = { inputTokens: 0, outputTokens: 0 };
@@ -78,7 +83,7 @@ export async function runAgent(opts: {
       fallbacks: "default",
       output_config: { effort: "low" },
       system,
-      tools: TOOLS,
+      tools,
       messages,
     });
     usage.inputTokens += res.usage.input_tokens + (res.usage.cache_creation_input_tokens ?? 0) + (res.usage.cache_read_input_tokens ?? 0);

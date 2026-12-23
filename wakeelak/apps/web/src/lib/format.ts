@@ -13,3 +13,7 @@ export function time(d: Date, timeZone: string) {
 export function date(d: Date, timeZone: string) {
   return new Intl.DateTimeFormat(LOCALE, { timeZone, weekday: "long", day: "numeric", month: "long" }).format(d);
 }
+
+export function longDate(d: Date, timeZone: string) {
+  return new Intl.DateTimeFormat(LOCALE, { timeZone, day: "numeric", month: "long", year: "numeric" }).format(d);
+}

@@ -10,6 +10,7 @@ import { createServer } from "node:http";
 const PORT = Number(process.env.PORT ?? 4020);
 const sent = [];
 let n = 0;
+const BOOT = Date.now().toString(36);
 
 const json = (res, code, body) => { res.writeHead(code, { "content-type": "application/json" }); res.end(JSON.stringify(body)); };
 
@@ -28,7 +29,7 @@ createServer((req, res) => {
     req.on("data", (c) => (raw += c));
     req.on("end", () => {
       const body = JSON.parse(raw);
-      const id = `wamid.fake.${++n}`;
+      const id = `wamid.fake.${BOOT}.${++n}`;
       sent.push({ id, phoneId, to: body.to, type: body.type, text: body.text?.body, template: body.template?.name, params: body.template?.components?.[0]?.parameters?.map((p) => p.text) });
       json(res, 200, { messaging_product: "whatsapp", contacts: [{ input: body.to, wa_id: body.to }], messages: [{ id }] });
     });

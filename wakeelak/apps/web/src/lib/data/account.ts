@@ -1,0 +1,43 @@
+import { eq, inArray } from "drizzle-orm";
+import { cancelSubscriptionNow } from "@wakeelak/channels";
+import {
+  appointments, businesses, businessHours, channels, conversations, customers, db, handoffs, invoices,
+  knowledgeChunks, messages, reminders, services, usage, users,
+} from "@wakeelak/db";
+
+/** كل بيانات المحل بصيغة JSON (حق المحل في نقل بياناته). لا أسرار: لا كلمات مرور ولا رموز. */
+export async function exportBusiness(businessId: string) {
+  const by = <T extends { businessId: unknown }>(t: T) => eq(t.businessId as never, businessId);
+  const [b] = await db.select().from(businesses).where(eq(businesses.id, businessId));
+  const { calendarToken: _c, stripeCustomerId: _s, stripeSubscriptionId: _ss, ...business } = b;
+  const [team, chans, cust, convs, svc, hours, appts, invs, know, rems, use, hand] = await Promise.all([
+    db.select({ id: users.id, name: users.name, email: users.email, role: users.role, createdAt: users.createdAt }).from(users).where(by(users)),
+    db.select({ id: channels.id, kind: channels.kind, displayName: channels.displayName, active: channels.active, createdAt: channels.createdAt }).from(channels).where(by(channels)),
+    db.select().from(customers).where(by(customers)),
+    db.select().from(conversations).where(by(conversations)),
+    db.select().from(services).where(by(services)),
+    db.select().from(businessHours).where(by(businessHours)),
+    db.select().from(appointments).where(by(appointments)),
+    db.select().from(invoices).where(by(invoices)),
+    db.select({ id: knowledgeChunks.id, title: knowledgeChunks.title, text: knowledgeChunks.text, createdAt: knowledgeChunks.createdAt }).from(knowledgeChunks).where(by(knowledgeChunks)),
+    db.select().from(reminders).where(by(reminders)),
+    db.select().from(usage).where(by(usage)),
+    db.select().from(handoffs).where(by(handoffs)),
+  ]);
+  const msgs = convs.length
+    ? await db.select({ id: messages.id, conversationId: messages.conversationId, role: messages.role, body: messages.body, createdAt: messages.createdAt })
+        .from(messages).where(inArray(messages.conversationId, convs.map((c) => c.id)))
+    : [];
+  return {
+    exportedAt: new Date().toISOString(), format: "wakeelak-export-v1",
+    business, team, channels: chans, services: svc, hours, knowledge: know, customers: cust,
+    conversations: convs, messages: msgs, handoffs: hand, appointments: appts, invoices: invs, reminders: rems, usage: use,
+  };
+}
+
+/** يحذف المحل وكل بياناته نهائياً (الجداول مرتبطة بـ ON DELETE CASCADE)، ويلغي اشتراك Stripe إن وُجد. */
+export async function deleteBusiness(businessId: string) {
+  const [b] = await db.select({ sub: businesses.stripeSubscriptionId, status: businesses.subscriptionStatus }).from(businesses).where(eq(businesses.id, businessId));
+  if (b?.sub && b.status !== "canceled" && process.env.STRIPE_SECRET_KEY) await cancelSubscriptionNow(b.sub);
+  await db.delete(businesses).where(eq(businesses.id, businessId));
+}

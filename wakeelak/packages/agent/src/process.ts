@@ -1,9 +1,10 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { and, asc, desc, eq, sql } from "drizzle-orm";
-import { conversations, customers, db, handoffs, messages, pool, usage } from "@wakeelak/db";
+import { channels, conversations, customers, db, handoffs, messages, pool, usage } from "@wakeelak/db";
+import { canStartConversation, entitlements, usageMonth } from "./plans";
 import { normalizeArabic } from "@wakeelak/db/arabic";
 import { loadBusinessContext } from "./context";
-import { runAgent, type HistoryItem } from "./run-agent";
+import { FALLBACK_REPLY, runAgent, type HistoryItem } from "./run-agent";
 
 export class ConversationBusyError extends Error {
   constructor() { super("conversation is being processed"); }
@@ -12,7 +13,7 @@ export class ConversationBusyError extends Error {
 const HISTORY_LIMIT = 30;
 
 export type ProcessResult =
-  | { status: "skipped"; reason: "not_found" | "not_bot" | "already_answered" }
+  | { status: "skipped"; reason: "not_found" | "not_bot" | "already_answered" | "plan" }
   | { status: "replied"; messageId: string; handoff: boolean };
 
 /** كلمات إيقاف التذكيرات وإعادتها. تُعالَج مباشرة دون نموذج حتى تكون مضمونة. */
@@ -72,11 +73,45 @@ async function processLocked(client: Anthropic, conversationId: string): Promise
   const ctx = await loadBusinessContext(conv.businessId);
   if (!ctx) return { status: "skipped", reason: "not_found" };
 
-  const result = await runAgent({ client, ctx, history, customerId: conv.customerId, conversationId });
+  // حدود الباقة: لا نستدعي النموذج إن كان الاشتراك متوقفاً، أو القناة خارج الباقة،
+  // أو استُنفدت محادثات الشهر (المحادثات التي بدأت قبل ذلك تكمل).
+  const [answered] = await db.select({ id: messages.id }).from(messages)
+    .where(and(eq(messages.conversationId, conversationId), eq(messages.role, "agent"))).limit(1);
+  const ent = entitlements(ctx.business);
+  let blocked: string | null = null;
+  // silent: لا نرسل للعميل شيئاً (لا اشتراك، أو القناة خارج الباقة)؛ الموظفون يرون الرسالة في الصندوق
+  let silent = true;
+  if (!ent.active) blocked = "الاشتراك غير فعّال، فلم يرد الوكيل";
+  else if (conv.channelId) {
+    const [ch] = await db.select({ kind: channels.kind }).from(channels).where(eq(channels.id, conv.channelId)).limit(1);
+    if (ch?.kind === "whatsapp" && !ent.features.has("whatsapp")) blocked = `واتساب غير متاح في باقة «${ent.plan.name}»، فلم يرد الوكيل`;
+  }
+  if (!blocked && !answered) {
+    const can = await canStartConversation(ctx.business);
+    if (!can.ok) silent = false;
+    if (!can.ok) blocked = `استُنفدت محادثات الشهر في باقة «${ent.plan.name}» (${ent.plan.conversations})، فلم يرد الوكيل`;
+  }
+  if (blocked) {
+    const reason = blocked;
+    if (silent) {
+      await db.transaction(async (tx) => {
+        await tx.update(conversations).set({ status: "needs_human" }).where(eq(conversations.id, conversationId));
+        await tx.insert(handoffs).values({ businessId: conv.businessId, conversationId, reason: "plan_limit", summary: reason });
+      });
+      return { status: "skipped", reason: "plan" };
+    }
+    return db.transaction(async (tx) => {
+      const [msg] = await tx.insert(messages).values({ businessId: conv.businessId, conversationId, role: "agent", body: FALLBACK_REPLY }).returning({ id: messages.id });
+      await tx.update(conversations).set({ lastMessageAt: new Date(), status: "needs_human" }).where(eq(conversations.id, conversationId));
+      await tx.insert(handoffs).values({ businessId: conv.businessId, conversationId, reason: "plan_limit", summary: reason });
+      return { status: "replied" as const, messageId: msg.id, handoff: true };
+    });
+  }
+
+  const result = await runAgent({ client, ctx, history, customerId: conv.customerId, conversationId, features: ent.features });
 
   return db.transaction(async (tx) => {
-    const [firstReply] = await tx.select({ id: messages.id }).from(messages)
-      .where(and(eq(messages.conversationId, conversationId), eq(messages.role, "agent"))).limit(1);
+    const firstReply = answered;
     const [msg] = await tx.insert(messages).values({
       businessId: conv.businessId, conversationId, role: "agent", body: result.text,
       toolCalls: result.toolCalls.length ? result.toolCalls : null,
@@ -91,7 +126,7 @@ async function processLocked(client: Anthropic, conversationId: string): Promise
       await tx.insert(handoffs).values({ businessId: conv.businessId, conversationId, reason: result.handoff.reason, summary: result.handoff.summary });
     }
 
-    const month = new Date().toISOString().slice(0, 7);
+    const month = usageMonth();
     await tx.insert(usage).values({
       businessId: conv.businessId, month, conversations: firstReply ? 0 : 1,
       inputTokens: result.usage.inputTokens, outputTokens: result.usage.outputTokens,

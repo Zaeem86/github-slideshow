@@ -3,11 +3,20 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { enqueueInbound, enqueueOutbound } from "@wakeelak/queue";
 import { userWith } from "@/lib/auth";
-import { closeConversation, returnToBot, staffReply, takeOver } from "@/lib/data/inbox";
+import { closeConversation, rateReply, returnToBot, staffReply, takeOver } from "@/lib/data/inbox";
 import type { FormState } from "@/lib/validation";
 
 const id = (f: FormData) => String(f.get("id") ?? "");
 const refresh = (cid: string) => { revalidatePath(`/dashboard/inbox/${cid}`); revalidatePath("/dashboard/inbox"); revalidatePath("/dashboard"); };
+
+export async function rateReplyAction(form: FormData) {
+  const user = await userWith("analytics:view");
+  if (!user) return;
+  const rating = form.get("rating") === "1" ? 1 : -1;
+  const note = String(form.get("note") ?? "").trim().slice(0, 500) || null;
+  const cid = await rateReply(user.business.id, user.id, String(form.get("messageId") ?? ""), rating, note);
+  if (cid) { revalidatePath(`/dashboard/inbox/${cid}`); revalidatePath("/dashboard/analytics"); }
+}
 
 export async function takeOverAction(form: FormData) {
   const user = await userWith("inbox:reply");

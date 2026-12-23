@@ -41,6 +41,8 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("الفواتير", () => {
     now = at("2030-03-01", "08:00");
     const mk = async (n: string) => (await accounts.createBusinessWithOwner({ businessName: n, businessType: "ورشة", timezone: TZ, ownerName: "م", email: `${randomUUID()}@t.local`, password: "12345678" })).businessId;
     A = await mk("ورشة الفواتير"); B = await mk("محل آخر");
+    // الاختبارات تحاكي تواريخ في 2030: اشتراك فعّال حتى ذلك الحين حتى لا تُلغى التذكيرات بانتهاء التجربة
+    for (const id of [A, B]) await agent.setSubscription(id, { plan: "growth", status: "active", currentPeriodEnd: new Date("2031-01-01T00:00:00Z") });
     const cust = async (b: string, phone: string | null, name: string) => (await dbm.db.insert(dbm.customers).values({ businessId: b, phone, name }).returning())[0].id;
     cA = await cust(A, "+966560000001", "خالد"); cA2 = await cust(A, "+966560000002", "منيرة"); cB = await cust(B, "+966560000003", "فيصل");
     await dbm.db.insert(dbm.channels).values({ businessId: A, kind: "whatsapp", externalId: `inv-${randomUUID()}`, tokenEncrypted: ch.encryptSecret("tok") });

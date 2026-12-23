@@ -1,0 +1,36 @@
+name: wakeelak
+on:
+  push:
+    paths: ["wakeelak/**", ".github/workflows/wakeelak.yml"]
+  pull_request:
+    paths: ["wakeelak/**", ".github/workflows/wakeelak.yml"]
+defaults:
+  run:
+    working-directory: wakeelak
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_PASSWORD: postgres, POSTGRES_DB: wakeelak_test }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/wakeelak_test
+      TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/wakeelak_test
+      NEXT_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: wakeelak/package-lock.json }
+      - run: npm ci
+      - run: npm run db:migrate
+      - name: Typecheck
+        run: |
+          (cd apps/web && npx tsc --noEmit -p .)
+          (cd apps/worker && npx tsc --noEmit -p .)
+      - name: Tests
+        run: npm test -w @wakeelak/web
+      - name: Build
+        run: npm run build

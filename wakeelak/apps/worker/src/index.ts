@@ -11,7 +11,7 @@ import { ConversationBusyError, processConversation } from "@wakeelak/agent";
 import { deliverMessage, graphSender, processDueReminders } from "@wakeelak/channels";
 import { conversations, db, handoffs, pool } from "@wakeelak/db";
 import {
-  enqueueOutbound, INBOUND_QUEUE, OUTBOUND_QUEUE, redisConnection, REMINDERS_QUEUE, type InboundJob, type OutboundJob,
+  beatWorker, enqueueOutbound, INBOUND_QUEUE, OUTBOUND_QUEUE, redisConnection, REMINDERS_QUEUE, type InboundJob, type OutboundJob,
 } from "@wakeelak/queue";
 import { and, eq } from "drizzle-orm";
 
@@ -48,7 +48,10 @@ outbound.on("failed", (job, err) => console.error(`[outbound] ${job?.data.messag
 
 const remindersQueue = new Queue(REMINDERS_QUEUE, { connection: redisConnection() });
 await remindersQueue.upsertJobScheduler("tick", { every: Number(process.env.REMINDER_INTERVAL_MS ?? 60_000) }, { name: "tick" });
+const heartbeat = redisConnection();
+await beatWorker(heartbeat);
 const reminderWorker = new Worker(REMINDERS_QUEUE, async () => {
+  await beatWorker(heartbeat);
   const run = await processDueReminders(graphSender);
   if (run.sent || run.failed || run.cancelled) console.log(`[reminders] sent ${run.sent}, failed ${run.failed}, cancelled ${run.cancelled}`);
   return run;
@@ -59,6 +62,7 @@ console.log(`[worker] listening on "${INBOUND_QUEUE}", "${OUTBOUND_QUEUE}", "${R
 
 async function shutdown() {
   await Promise.all([inbound.close(), outbound.close(), reminderWorker.close(), remindersQueue.close()]);
+  heartbeat.disconnect();
   await pool.end();
   process.exit(0);
 }

@@ -47,6 +47,8 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("الحجز وواتساب وا�
     now = at("08:00", "2030-01-06");
     const mk = async (n: string) => (await accounts.createBusinessWithOwner({ businessName: n, businessType: "صالون", timezone: TZ, ownerName: "م", email: `${randomUUID()}@t.local`, password: "12345678" })).businessId;
     A = await mk("محل الحجز أ"); B = await mk("محل الحجز ب");
+    // الاختبارات تحاكي تواريخ في 2030: اشتراك فعّال حتى ذلك الحين حتى لا تُلغى التذكيرات بانتهاء التجربة
+    for (const id of [A, B]) await agent.setSubscription(id, { plan: "growth", status: "active", currentPeriodEnd: new Date("2031-01-01T00:00:00Z") });
     const allWeek = Array.from({ length: 7 }, (_, d) => ({ weekday: d, opens: "09:00", closes: "21:00" }));
     await hours.setHours(A, null, allWeek);
     await hours.setHours(B, null, allWeek);

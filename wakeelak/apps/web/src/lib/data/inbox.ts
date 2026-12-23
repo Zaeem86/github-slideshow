@@ -1,5 +1,5 @@
 import { and, asc, desc, eq, isNull, ne, sql, type SQL } from "drizzle-orm";
-import { channels, conversations, customers, db, handoffs, messages, users } from "@wakeelak/db";
+import { channels, conversations, customers, db, handoffs, messages, users, messageFeedback } from "@wakeelak/db";
 
 export type InboxFilter = "attention" | "all" | "bot" | "human" | "closed";
 
@@ -44,7 +44,24 @@ export async function getConversation(businessId: string, id: string) {
   if (!conv) return null;
   const msgs = await db.select().from(messages).where(eq(messages.conversationId, id)).orderBy(asc(messages.createdAt));
   const open = await db.select().from(handoffs).where(and(eq(handoffs.conversationId, id), isNull(handoffs.resolvedAt))).orderBy(desc(handoffs.createdAt));
-  return { ...conv, messages: msgs, openHandoffs: open };
+  const ratings = await db.select({ messageId: messageFeedback.messageId, rating: messageFeedback.rating }).from(messageFeedback)
+    .innerJoin(messages, eq(messages.id, messageFeedback.messageId)).where(eq(messages.conversationId, id));
+  return { ...conv, messages: msgs, openHandoffs: open, ratings: new Map(ratings.map((r) => [r.messageId, r.rating])) };
+}
+
+/** تقييم رد الوكيل. نفس التقييم مرة ثانية يلغيه. */
+export async function rateReply(businessId: string, userId: string, messageId: string, rating: 1 | -1, note: string | null) {
+  const [m] = await db.select({ id: messages.id, conversationId: messages.conversationId }).from(messages)
+    .where(and(eq(messages.id, messageId), eq(messages.businessId, businessId), eq(messages.role, "agent"))).limit(1);
+  if (!m) return null;
+  const [cur] = await db.select().from(messageFeedback).where(eq(messageFeedback.messageId, messageId)).limit(1);
+  if (cur && cur.rating === rating && !note) {
+    await db.delete(messageFeedback).where(eq(messageFeedback.id, cur.id));
+  } else {
+    await db.insert(messageFeedback).values({ businessId, messageId, userId, rating, note })
+      .onConflictDoUpdate({ target: messageFeedback.messageId, set: { rating, note, userId, createdAt: new Date() } });
+  }
+  return m.conversationId;
 }
 
 async function resolveHandoffs(tx: Pick<typeof db, "update">, conversationId: string) {

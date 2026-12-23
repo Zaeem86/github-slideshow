@@ -6,7 +6,7 @@ import { fakeClaude, text, tool } from "./fake-claude";
 const ctx: BusinessContext = {
   business: {
     id: "00000000-0000-0000-0000-000000000001", name: "صالون لمسة", type: "صالون", timezone: "Asia/Riyadh", currency: "SAR",
-    phone: null, tone: "friendly", agentInstructions: "لا تعطِ خصومات", plan: "trial", remindersEnabled: true, invoiceRemindersEnabled: true, paymentInstructions: null, calendarToken: "x", createdAt: new Date(),
+    phone: null, tone: "friendly", agentInstructions: "لا تعطِ خصومات", plan: "trial", subscriptionStatus: "trialing", trialEndsAt: new Date(Date.now() + 7 * 86400e3), currentPeriodEnd: null, stripeCustomerId: null, stripeSubscriptionId: null, remindersEnabled: true, invoiceRemindersEnabled: true, paymentInstructions: null, calendarToken: "x", createdAt: new Date(),
   },
   services: [{ name: "قص شعر", priceMinor: 6000, durationMin: 30, description: null }],
   hours: [{ weekday: 5, opens: "16:00:00", closes: "23:00:00" }],

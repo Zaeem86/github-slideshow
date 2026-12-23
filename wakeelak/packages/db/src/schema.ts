@@ -21,7 +21,7 @@ export const appointmentStatusEnum = pgEnum("appointment_status", ["pending", "c
 export const invoiceStatusEnum = pgEnum("invoice_status", ["draft", "open", "payment_claimed", "paid", "void"]);
 export const reminderStatusEnum = pgEnum("reminder_status", ["pending", "sent", "cancelled", "failed"]);
 export const reminderTargetEnum = pgEnum("reminder_target", ["appointment", "invoice"]);
-export const handoffReasonEnum = pgEnum("handoff_reason", ["complaint", "refund", "payment_claim", "unknown", "customer_request", "refusal"]);
+export const handoffReasonEnum = pgEnum("handoff_reason", ["complaint", "refund", "payment_claim", "unknown", "customer_request", "refusal", "plan_limit"]);
 
 export const businesses = pgTable("businesses", {
   id: id(),
@@ -32,7 +32,14 @@ export const businesses = pgTable("businesses", {
   phone: text("phone"),
   tone: toneEnum("tone").notNull().default("friendly"),
   agentInstructions: text("agent_instructions"),
+  /** trial | starter | growth | business */
   plan: text("plan").notNull().default("trial"),
+  /** trialing | active | past_due | canceled */
+  subscriptionStatus: text("subscription_status").notNull().default("trialing"),
+  trialEndsAt: timestamp("trial_ends_at", { withTimezone: true }).notNull().default(sql`now() + interval '14 days'`),
+  currentPeriodEnd: timestamp("current_period_end", { withTimezone: true }),
+  stripeCustomerId: text("stripe_customer_id"),
+  stripeSubscriptionId: text("stripe_subscription_id"),
   remindersEnabled: boolean("reminders_enabled").notNull().default(true),
   invoiceRemindersEnabled: boolean("invoice_reminders_enabled").notNull().default(true),
   /** تعليمات الدفع التي تظهر في صفحة الفاتورة (الحساب البنكي، الآيبان…) */
@@ -237,6 +244,31 @@ export const usage = pgTable("usage", {
   inputTokens: integer("input_tokens").notNull().default(0),
   outputTokens: integer("output_tokens").notNull().default(0),
 }, (t) => [uniqueIndex("usage_business_month_uq").on(t.businessId, t.month)]);
+
+/** تقييم صاحب المحل لرد من ردود الوكيل (لتحسين التعليمات). */
+export const messageFeedback = pgTable("message_feedback", {
+  id: id(),
+  businessId: businessId(),
+  messageId: uuid("message_id").notNull().references(() => messages.id, { onDelete: "cascade" }),
+  userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
+  /** 1 = جيد، -1 = سيئ */
+  rating: smallint("rating").notNull(),
+  note: text("note"),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("message_feedback_message_uq").on(t.messageId), index("message_feedback_business_idx").on(t.businessId, t.createdAt)]);
+
+/** ملاحظات أصحاب المحلات لفريق المنصة خلال الإطلاق التجريبي. */
+export const platformFeedback = pgTable("platform_feedback", {
+  id: id(),
+  businessId: businessId(),
+  userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
+  /** idea | bug | praise | other */
+  kind: text("kind").notNull(),
+  body: text("body").notNull(),
+  page: text("page"),
+  resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+  createdAt: createdAt(),
+}, (t) => [index("platform_feedback_created_idx").on(t.createdAt)]);
 
 export type ChannelConfig = {
   /** لغة قوالب واتساب المعتمدة (افتراضياً ar) */
