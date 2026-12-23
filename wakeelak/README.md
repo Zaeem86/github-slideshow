@@ -17,7 +17,7 @@
 | صفحة «إدارة المنصة» لفريقنا: كل المحلات وحالتها ونشاطها وإعدادها، وتمديد التجربة، وتفعيل باقة يدوياً، والإيقاف | ✅ |
 | فحص الصحة `/api/health` (قاعدة البيانات، Redis، ونبضة العامل الخلفي) | ✅ |
 | تحميل كل بيانات المحل (JSON) وحذف المحل نهائياً | ✅ |
-| Dockerfile وتشغيل كامل بـ `docker compose --profile app`، وCI على GitHub Actions | ✅ ملفات فقط، لم تُجرَّب هنا |
+| Dockerfile وتشغيل كامل بـ Docker Compose، وطبقة إنتاج (HTTPS عبر Caddy، منافذ مغلقة، نسخ احتياطي)، وCI على GitHub Actions. خطة النشر: [`DEPLOY.md`](DEPLOY.md) | ✅ جُرّب بـ Docker محلياً |
 | دليل تهيئة المحلات ومتابعتها: [`PILOT.md`](PILOT.md) | ✅ |
 
 ### ماذا يحدث عند حدود الباقة
@@ -246,6 +246,8 @@ wakeelak/
 ├─ scripts/fake-whatsapp-server.mjs  # يقلّد WhatsApp Cloud API
 ├─ scripts/fake-stripe-server.mjs    # يقلّد Stripe (الدفع والبوابة والـ Webhooks)
 ├─ Dockerfile، docker-compose.yml    # التشغيل الكامل
+├─ deploy/                          # طبقة الإنتاج: Caddy والنسخ الاحتياطي
+├─ DEPLOY.md                         # خطة النشر على خادم
 ├─ PILOT.md                          # دليل الإطلاق التجريبي
 └─ docker-compose.yml        # Postgres + Redis
 ```

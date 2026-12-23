@@ -1,0 +1,38 @@
+# طبقة الإنتاج فوق docker-compose.yml. على الخادم:
+#   docker compose -f docker-compose.yml -f deploy/docker-compose.prod.yml --profile app up -d --build
+# تحتاج في .env: DOMAIN و POSTGRES_PASSWORD (انظر DEPLOY.md).
+services:
+  postgres:
+    ports: !reset []            # القاعدة لا تُفتح للإنترنت
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?ضع POSTGRES_PASSWORD في .env}
+    restart: unless-stopped
+  redis:
+    ports: !reset []
+    command: ["redis-server", "--appendonly", "yes"]
+    restart: unless-stopped
+  migrate:
+    environment: &internal
+      NODE_ENV: production
+      DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD:?}@postgres:5432/wakeelak
+      REDIS_URL: redis://redis:6379
+  web:
+    ports: !reset []            # لا يصل إليه إلا Caddy
+    environment: *internal
+  worker:
+    environment: *internal
+  caddy:
+    profiles: ["app"]
+    image: caddy:2
+    ports: ["80:80", "443:443"]
+    environment:
+      DOMAIN: ${DOMAIN:?ضع DOMAIN في .env}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddydata:/data
+      - caddyconfig:/config
+    depends_on: [web]
+    restart: unless-stopped
+volumes:
+  caddydata:
+  caddyconfig:

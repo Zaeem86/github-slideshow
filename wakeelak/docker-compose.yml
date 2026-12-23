@@ -1,5 +1,6 @@
 # للتطوير: `docker compose up -d` يشغّل قاعدة البيانات وRedis فقط.
 # للتشغيل الكامل (التطبيق + العامل + الترحيلات): `docker compose --profile app up -d --build`
+# على خادم حقيقي استخدم طبقة الإنتاج (HTTPS، منافذ مغلقة، كلمة مرور): انظر DEPLOY.md
 services:
   postgres:
     image: postgres:16

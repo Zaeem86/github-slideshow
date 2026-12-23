@@ -1,0 +1,218 @@
+# خطة نشر وكيلك على خادم
+
+هذه الخطة لتشغيل المنصة للإطلاق التجريبي (حتى عشرات المحلات) على خادم واحد. كل ما يلزم في المستودع:
+
+| الملف | دوره |
+|---|---|
+| `Dockerfile` | صورة واحدة للتطبيق والعامل الخلفي والترحيلات |
+| `docker-compose.yml` | الخدمات: PostgreSQL، Redis، الترحيلات، التطبيق، العامل |
+| `deploy/docker-compose.prod.yml` | طبقة الإنتاج: يغلق منافذ القاعدة وRedis، ويفرض كلمة مرور، ويضيف Caddy |
+| `deploy/Caddyfile` | HTTPS تلقائي (شهادة Let's Encrypt وتجديدها) وترويسات الأمان |
+| `deploy/backup.sh` | نسخة احتياطية يومية مضغوطة مع حذف ما مضى عليه 14 يوماً |
+
+```
+الإنترنت ──443──► Caddy ──► web (Next.js) ──► PostgreSQL
+                                 │              ▲
+                                 └──► Redis ◄── worker (الوكيل، واتساب، التذكيرات)
+```
+
+## ما جُرّب قبل كتابة هذه الخطة
+
+على بيئة اختبار بـ Docker:
+
+- ✅ بناء الصورة من الصفر، وتشغيل الخدمات كلها بطبقة الإنتاج.
+- ✅ الترحيلات تعمل تلقائياً قبل التطبيق.
+- ✅ `/api/health` سليم (القاعدة وRedis والعامل).
+- ✅ HTTPS عبر Caddy، والتحويل من HTTP إلى HTTPS، وترويسة HSTS.
+- ✅ إنشاء حساب محل عبر HTTPS، وملف الجلسة `secure` و`httpOnly`.
+- ✅ القاعدة وRedis غير مفتوحين خارج شبكة Docker.
+- ✅ نسخة احتياطية ثم استرجاعها في قاعدة جديدة بنفس البيانات.
+
+ما لم يُجرَّب لأنه يحتاج حسابات وخادماً حقيقياً:
+
+- شهادة HTTPS لنطاق حقيقي.
+- واتساب من Meta، وStripe، ومفتاح Claude الحقيقي.
+
+هذه هي خطوات التحقق في المرحلة 5 أدناه.
+
+---
+
+## المرحلة 0: قرارات قبل البدء (لك)
+
+1. **النطاق:** مثل `app.wakeelak.com`. ستحتاج الوصول لإعدادات DNS الخاصة به.
+2. **مزوّد الخادم ومنطقته:** اختر منطقة قريبة من المحلات (الخليج إن توفرت). بيانات عملاء المحلات شخصية؛ راجع متطلبات نظام حماية البيانات الشخصية في بلدك مع مختص قبل التشغيل الحقيقي. تذكّر أن نصوص المحادثات تُرسل إلى Claude API لمعالجتها.
+3. **من يدخل الخادم:** شخص أو اثنان بمفاتيح SSH فقط.
+4. **Stripe الآن أم لاحقاً:** في التجربة يكفي التفعيل اليدوي من «إدارة المنصة».
+
+## المرحلة 1: تجهيز الخادم (ساعة تقريباً)
+
+**المواصفات المقترحة للتجربة:** 2 معالج، 4 GB ذاكرة، 40 GB SSD، Ubuntu 24.04 LTS. البناء يحتاج نحو 2 GB ذاكرة، والصورة نحو 1.5 GB.
+
+```bash
+# 1) مستخدم بصلاحيات sudo ودخول بمفتاح SSH فقط
+adduser deploy && usermod -aG sudo deploy
+# انسخ مفتاحك العام إلى /home/deploy/.ssh/authorized_keys ثم في /etc/ssh/sshd_config:
+#   PasswordAuthentication no
+#   PermitRootLogin no
+systemctl restart ssh
+```
+
+```bash
+# 2) جدار الحماية: SSH و HTTP و HTTPS فقط
+ufw allow OpenSSH && ufw allow 80/tcp && ufw allow 443/tcp && ufw enable
+```
+
+```bash
+# 3) تحديثات الأمان التلقائية
+apt update && apt install -y unattended-upgrades && dpkg-reconfigure -plow unattended-upgrades
+```
+
+```bash
+# 4) Docker
+curl -fsSL https://get.docker.com | sh && usermod -aG docker deploy
+```
+
+> ملاحظة: Docker يتجاوز قواعد ufw للمنافذ التي تنشرها الحاويات. لهذا تغلق طبقة الإنتاج منافذ القاعدة وRedis تماماً، ولا تنشر إلا 80 و443 عبر Caddy.
+
+## المرحلة 2: النطاق (5 دقائق، والانتشار حتى ساعة)
+
+أضف في DNS سجلاً من نوع `A` لـ `app` يشير إلى عنوان IP الخادم (و`AAAA` إن كان له IPv6). تحقّق:
+
+```bash
+dig +short app.example.com
+```
+
+## المرحلة 3: التشغيل (30 دقيقة)
+
+```bash
+sudo mkdir -p /opt/wakeelak && sudo chown deploy /opt/wakeelak
+git clone https://github.com/Zaeem86/github-slideshow.git /opt/wakeelak/src
+ln -s /opt/wakeelak/src/wakeelak /opt/wakeelak/app && cd /opt/wakeelak/app
+cp .env.example .env && chmod 600 .env
+```
+
+املأ `.env`:
+
+| المتغير | القيمة |
+|---|---|
+| `DOMAIN` | `app.example.com` |
+| `APP_URL` | `https://app.example.com` |
+| `POSTGRES_PASSWORD` | ناتج `openssl rand -hex 24` |
+| `ENCRYPTION_KEY` | ناتج `openssl rand -base64 32`. **احفظه خارج الخادم أيضاً:** فقدانه يعني إعادة ربط واتساب لكل المحلات |
+| `ANTHROPIC_API_KEY` | مفتاح Claude من Console. النموذج الافتراضي يتطلب احتفاظ Anthropic بالبيانات 30 يوماً؛ غيّر `AGENT_MODEL` إن كان ذلك غير مقبول لكم |
+| `PLATFORM_ADMIN_EMAILS` | بريد فريقكم |
+| `WHATSAPP_APP_SECRET`، `WHATSAPP_VERIFY_TOKEN` | من تطبيق Meta (المرحلة 4). الثاني نص عشوائي تختاره أنت |
+| `STRIPE_*` | اتركها فارغة إن لم تفعّل Stripe بعد |
+
+احذف أو علّق أي سطر من أسطر الخوادم التجريبية: `ANTHROPIC_BASE_URL`، `WHATSAPP_API_URL`، `STRIPE_API_URL`. لا يُترك `DATABASE_URL` و`REDIS_URL`؛ طبقة الإنتاج تضبطهما.
+
+ثم:
+
+```bash
+docker compose -f docker-compose.yml -f deploy/docker-compose.prod.yml --profile app up -d --build
+```
+
+تحقّق:
+
+```bash
+docker compose -f docker-compose.yml -f deploy/docker-compose.prod.yml ps
+curl -s https://app.example.com/api/health
+```
+
+يجب أن ترى `"ok":true`، والخدمات `web` و`worker` و`caddy` و`postgres` و`redis` تعمل، و`migrate` منتهية بالرمز 0.
+
+> لا تشغّل `npm run db:seed` على الخادم: يضيف محلاً تجريبياً بكلمات مرور معروفة.
+
+## المرحلة 4: ربط الخدمات الخارجية
+
+### واتساب (Meta)
+
+1. في تطبيق Meta للأعمال: **Webhook URL** = `https://app.example.com/api/webhooks/whatsapp`، و**Verify token** = قيمة `WHATSAPP_VERIFY_TOKEN`.
+2. اشترك في حقل `messages`.
+3. قدّم القوالب الستة للاعتماد. نصوصها الحرفية في «الإعدادات ← واتساب» داخل اللوحة: `appointment_24h`، `appointment_2h`، وأربعة قوالب للفواتير.
+4. كل محل يربط رقمه من «الإعدادات» بمعرّف رقم الهاتف ورمز وصول دائم (System User).
+
+### Stripe (اختياري)
+
+1. أنشئ ثلاثة منتجات بأسعار شهرية، وضع معرّفاتها في `STRIPE_PRICE_STARTER` و`_GROWTH` و`_BUSINESS`.
+2. أضف Webhook على `https://app.example.com/api/webhooks/stripe` بالأحداث:
+   - `checkout.session.completed`
+   - `customer.subscription.created`
+   - `customer.subscription.updated`
+   - `customer.subscription.deleted`
+3. ضع `STRIPE_SECRET_KEY` و`STRIPE_WEBHOOK_SECRET`.
+4. فعّل Customer Portal في إعدادات Stripe، مع السماح بتغيير الباقة والإلغاء.
+
+بعد تعديل `.env`:
+
+```bash
+docker compose -f docker-compose.yml -f deploy/docker-compose.prod.yml --profile app up -d
+```
+
+## المرحلة 5: التحقق الحقيقي قبل أول محل (ساعة)
+
+- [ ] أنشئ محلاً لفريقكم من `/signup`، وتأكد من ظهور «إدارة المنصة».
+- [ ] «جرّب وكيلك»: سؤال من قاعدة المعرفة يُجاب، وسؤال بلا جواب يُحوَّل لموظف.
+- [ ] الودجت: ركّبه في صفحة تجريبية على نطاق آخر، وأرسل رسالة، وانتظر الرد.
+- [ ] واتساب: اربط رقماً، وراسله من جوال، وتأكد من وصول الرد ومن حالة «قُرئت».
+- [ ] احجز موعداً عبر واتساب، وقرّب وقت التذكير، وتأكد من وصول القالب. اكتب «إيقاف» وتأكد أن التذكير التالي لا يُرسل.
+- [ ] فاتورة: أنشئها لرقمك، وافتح رابط الدفع، واضغط «حوّلت المبلغ»، ثم أكّد من اللوحة.
+- [ ] Stripe (إن فُعّل): اشتراك بوضع الاختبار، ثم إلغاء من البوابة.
+- [ ] أوقف العامل (`docker compose ... stop worker`) وتأكد أن `/api/health` يعيد 503 خلال 5 دقائق وأن المراقبة نبّهتكم. ثم أعد تشغيله.
+
+## المرحلة 6: النسخ الاحتياطي والمراقبة (30 دقيقة)
+
+**النسخ اليومي:**
+
+```bash
+crontab -e
+# أضف:
+15 3 * * * /opt/wakeelak/app/deploy/backup.sh >> /var/log/wakeelak-backup.log 2>&1
+```
+
+**نسخة خارج الخادم:** انسخ مجلد `backups/` يومياً إلى تخزين خارجي (مثل `rclone` إلى تخزين متوافق مع S3). نسخة على نفس الخادم لا تحمي من فقدانه.
+
+**تمرين الاسترجاع (مرة قبل الإطلاق، ثم شهرياً):**
+
+```bash
+gunzip -c backups/wakeelak-YYYY-MM-DD-HHMM.sql.gz | \
+  docker compose -f docker-compose.yml -f deploy/docker-compose.prod.yml exec -T postgres psql -U postgres wakeelak
+```
+
+**المراقبة:**
+
+- خدمة مراقبة خارجية تفحص `https://app.example.com/api/health` كل دقيقة وتنبّه عند غير 200.
+- السجلات:
+
+  ```bash
+  docker compose -f docker-compose.yml -f deploy/docker-compose.prod.yml logs -f web worker
+  ```
+
+- راقب مساحة القرص: النسخ والسجلات وصور Docker القديمة تتراكم. نظّفها بـ `docker image prune`.
+
+## المرحلة 7: التحديثات
+
+```bash
+cd /opt/wakeelak/src && git pull
+cd /opt/wakeelak/app && ./deploy/backup.sh
+docker compose -f docker-compose.yml -f deploy/docker-compose.prod.yml --profile app up -d --build
+```
+
+- الترحيلات تعمل تلقائياً قبل أن يبدأ التطبيق الجديد.
+- انقطاع الخدمة أثناء إعادة التشغيل ثوانٍ. رسائل واتساب لا تضيع: Meta يعيد المحاولة، والطوابير في Redis محفوظة.
+- **للتراجع:** `git checkout <النسخة السابقة>` ثم نفس أمر التشغيل. إن كان التحديث قد غيّر القاعدة بطريقة لا تتوافق مع النسخة السابقة، استرجع نسخة ما قبل التحديث.
+
+## حدود هذا الإعداد ومتى نتجاوزه
+
+- **خادم واحد يكفي للتجربة.** حد الطلبات (تسجيل الدخول والملاحظات) يُحفظ في ذاكرة التطبيق، فيفترض نسخة واحدة من `web`. عند تشغيل أكثر من نسخة ننقله إلى Redis.
+- **القاعدة على نفس الخادم.** عند تجاوز التجربة، الأفضل قاعدة مُدارة بنسخ تلقائي واسترجاع لأي لحظة.
+- **الصورة كبيرة (~1.5 GB)** لأنها تحمل أدوات البناء. تصغيرها ممكن لاحقاً (وضع `standalone` في Next.js) ولا يؤثر على التجربة.
+
+## الجدول الزمني المقترح
+
+| اليوم | العمل |
+|---|---|
+| 1 | المراحل 0–3: الخادم والنطاق والتشغيل |
+| 1–3 | المرحلة 4: Meta يراجع القوالب (قد يستغرق أياماً، فقدّمها مبكراً)، وStripe |
+| 3 | المرحلتان 5 و6: التحقق الكامل والنسخ والمراقبة |
+| 4 | أول محل حسب [`PILOT.md`](PILOT.md) |
