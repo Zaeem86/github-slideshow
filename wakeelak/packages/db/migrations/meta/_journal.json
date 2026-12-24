@@ -43,6 +43,13 @@
       "when": 1798129841780,
       "tag": "0005_i18n",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798135890017,
+      "tag": "0006_legal",
+      "breakpoints": true
     }
   ]
 }

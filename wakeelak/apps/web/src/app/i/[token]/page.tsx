@@ -5,6 +5,7 @@ import { dirOf, MESSAGES, toLocale, translator } from "@wakeelak/i18n";
 import { publicClaimAction } from "@/app/actions/invoices";
 import { ActionForm } from "@/components/ActionForm";
 import { I18nProvider } from "@/components/I18n";
+import { LegalLinks } from "@/components/LegalLinks";
 import { publicInvoice } from "@/lib/data/invoices";
 import { formatter } from "@/lib/format";
 
@@ -75,6 +76,7 @@ export default async function PublicInvoicePage({ params }: { params: Promise<{ 
           {inv.businessPhone && <p className="small mute" style={{ marginBottom: 0 }}>{t("pub.questions")} <span dir="ltr">{inv.businessPhone}</span></p>}
         </article>
         <p className="small mute" style={{ textAlign: "center" }}>{t("pub.poweredBy")}</p>
+        <LegalLinks t={t} lang={locale} target="_blank" />
       </main>
     </I18nProvider>
   );

@@ -13,6 +13,9 @@ export async function generateMetadata() {
   return { title: t("auth.signupMeta") };
 }
 
+/** "I accept the {terms} and have read the {privacy}." → text and the two placeholders, to put links in their place. */
+const acceptParts = (s: string) => s.split(/(\{terms\}|\{privacy\})/).filter(Boolean);
+
 export default async function SignupPage() {
   if (await getCurrentUser()) redirect("/dashboard");
   const { t, locale } = await getT();
@@ -39,6 +42,13 @@ export default async function SignupPage() {
           </label>
         </div>
         <p className="small mute" style={{ marginTop: -8 }}>{t("auth.customerLanguageHint")}</p>
+        <label className="agree">
+          <input id="acceptTerms" name="acceptTerms" type="checkbox" value="yes" required />
+          <span>{acceptParts(t("legal.accept")).map((part, i) =>
+            part === "{terms}" ? <Link key={i} href="/terms" target="_blank">{t("legal.acceptTerms")}</Link>
+            : part === "{privacy}" ? <Link key={i} href="/privacy" target="_blank">{t("legal.acceptPrivacy")}</Link>
+            : part)}</span>
+        </label>
       </ActionForm>
       <p className="small mute" style={{ marginTop: 16 }}>{t("auth.haveAccount")} <Link href="/login">{t("auth.goLogin")}</Link></p>
     </AuthShell>

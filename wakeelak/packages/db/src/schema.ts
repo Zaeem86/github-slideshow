@@ -49,6 +49,9 @@ export const businesses = pgTable("businesses", {
   /** رمز سري لرابط الاشتراك في التقويم (ICS). 64 حرفاً عشوائياً. */
   calendarToken: text("calendar_token").notNull()
     .default(sql`replace(gen_random_uuid()::text, '-', '') || replace(gen_random_uuid()::text, '-', '')`),
+  /** Version (date) of the terms and privacy policy the owner accepted at sign-up, and when. Null for accounts made before. */
+  termsVersion: text("terms_version"),
+  termsAcceptedAt: timestamp("terms_accepted_at", { withTimezone: true }),
   createdAt: createdAt(),
 }, (t) => [uniqueIndex("businesses_calendar_token_uq").on(t.calendarToken)]);
 

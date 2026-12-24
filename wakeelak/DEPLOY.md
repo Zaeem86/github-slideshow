@@ -103,6 +103,7 @@ cp .env.example .env && chmod 600 .env
 | `PLATFORM_ADMIN_EMAILS` | بريد فريقكم |
 | `WHATSAPP_APP_SECRET`، `WHATSAPP_VERIFY_TOKEN` | من تطبيق Meta (المرحلة 4). الثاني نص عشوائي تختاره أنت |
 | `STRIPE_*` | اتركها فارغة إن لم تفعّل Stripe بعد |
+| `LEGAL_OPERATOR`، `LEGAL_BUSINESS_ID`، `LEGAL_ADDRESS`، `LEGAL_EMAIL`، `LEGAL_HOST` | بيانات شركتك ومزوّد الخادم، تظهر في صفحات الخصوصية والشروط والكوكيز. ما يبقى فارغاً يظهر بين قوسين مع تنبيه أعلى الصفحة |
 
 احذف أو علّق أي سطر من أسطر الخوادم التجريبية: `ANTHROPIC_BASE_URL`، `WHATSAPP_API_URL`، `STRIPE_API_URL`. لا يُترك `DATABASE_URL` و`REDIS_URL`؛ طبقة الإنتاج تضبطهما.
 
@@ -120,6 +121,8 @@ curl -s https://app.example.com/api/health
 ```
 
 يجب أن ترى `"ok":true`، والخدمات `web` و`worker` و`caddy` و`postgres` و`redis` تعمل، و`migrate` منتهية بالرمز 0.
+
+> **الصفحات القانونية:** `/privacy` و`/terms` (وفيها اتفاقية معالجة البيانات) و`/cookies` باللغات الأربع، تصف ما تفعله المنصة فعلاً. لكنها نموذج كتبه مساعد برمجي، لا محامٍ: راجعها مع محامٍ مختص بحماية البيانات في فنلندا قبل استقبال المحلات. إن غيّرت نصوصها تغييراً جوهرياً فحدّث `LEGAL_VERSION` في `apps/web/src/lib/legal.ts`؛ كل محل يُسجَّل معه رقم النسخة التي وافق عليها مالكه وتاريخ الموافقة.
 
 > لا تشغّل `npm run db:seed` على الخادم: يضيف محلاً تجريبياً بكلمات مرور معروفة.
 

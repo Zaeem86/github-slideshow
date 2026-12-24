@@ -5,6 +5,7 @@ import { endSession, startSession } from "@/lib/auth";
 import { checkCredentials, createBusinessWithOwner, EmailTakenError } from "@/lib/data/accounts";
 import { getT } from "@/lib/i18n";
 import { clearAttempts, tooManyAttempts } from "@/lib/rate-limit";
+import { LEGAL_VERSION } from "@/lib/legal";
 import { loginSchema, parseForm, signupSchema, type FormState } from "@/lib/validation";
 
 export async function signup(_: FormState, form: FormData): Promise<FormState> {
@@ -12,7 +13,7 @@ export async function signup(_: FormState, form: FormData): Promise<FormState> {
   const parsed = parseForm(signupSchema, form, t);
   if ("error" in parsed) return { error: parsed.error };
   try {
-    const { userId } = await createBusinessWithOwner(parsed.data);
+    const { userId } = await createBusinessWithOwner({ ...parsed.data, termsVersion: LEGAL_VERSION });
     await startSession(userId);
   } catch (e) {
     if (e instanceof EmailTakenError) return { error: t("auth.emailTaken") };

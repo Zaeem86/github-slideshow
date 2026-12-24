@@ -6,8 +6,15 @@ const fd = (o: Record<string, string>) => { const f = new FormData(); for (const
 
 describe("التحقق من النماذج", () => {
   it("يوحّد البريد إلى أحرف صغيرة", () => {
-    const r = parseForm(signupSchema, fd({ businessName: "صالون لمسة", businessType: "صالون", ownerName: "منى", email: "  Mona@Example.COM ", password: "12345678", timezone: "Asia/Riyadh" }));
+    const r = parseForm(signupSchema, fd({ businessName: "صالون لمسة", businessType: "صالون", ownerName: "منى", email: "  Mona@Example.COM ", password: "12345678", timezone: "Asia/Riyadh", acceptTerms: "yes" }));
     expect("data" in r && r.data.email).toBe("mona@example.com");
+  });
+
+  it("requires accepting the terms at sign-up", () => {
+    const base = { businessName: "Kampaamo", businessType: "Kampaamo", ownerName: "Mona", email: "a@b.co", password: "12345678", timezone: "Europe/Helsinki" };
+    expect(parseForm(signupSchema, fd(base), translator("fi"))).toEqual({ error: "Hyväksy käyttöehdot luodaksesi tilin" });
+    expect(parseForm(signupSchema, fd({ ...base, acceptTerms: "no" }))).toEqual({ error: "legal.mustAccept" });
+    expect("data" in parseForm(signupSchema, fd({ ...base, acceptTerms: "yes" }))).toBe(true);
   });
 
   it("يعيد رسالة كلمة مرور قصيرة بلغة المستخدم", () => {

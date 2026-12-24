@@ -6,19 +6,20 @@ type Msg = { id: string; role: "customer" | "agent" | "staff" | "system"; body: 
 
 const KEY = "wakeelak_visitor";
 
-function visitorId(): string {
-  try {
-    let v = localStorage.getItem(KEY);
-    if (!v) { v = crypto.randomUUID(); localStorage.setItem(KEY, v); }
-    return v;
-  } catch {
-    // browser blocks storage: an id for this session only
-    return (window as unknown as { __wkv?: string }).__wkv ??= crypto.randomUUID();
-  }
+/** The stored visitor id, if this browser has chatted with the business before. Nothing is stored just by opening the chat. */
+function storedVisitorId(): string {
+  try { return localStorage.getItem(KEY) ?? ""; } catch { return ""; }
+}
+
+/** Created on the first message only (see the cookie policy). */
+function newVisitorId(): string {
+  const v = crypto.randomUUID();
+  try { localStorage.setItem(KEY, v); } catch { /* browser blocks storage: the id lasts for this page only */ }
+  return v;
 }
 
 export function WidgetChat({ businessId, businessName }: { businessId: string; businessName: string }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [status, setStatus] = useState<string | null>(null);
   const [text, setText] = useState("");
@@ -36,6 +37,7 @@ export function WidgetChat({ businessId, businessName }: { businessId: string; b
   }, []);
 
   const poll = useCallback(async () => {
+    if (!vid.current) return;
     try {
       const res = await fetch(`${api}?visitorId=${encodeURIComponent(vid.current)}`, { cache: "no-store" });
       if (!res.ok) return;
@@ -46,7 +48,7 @@ export function WidgetChat({ businessId, businessName }: { businessId: string; b
   }, [api, merge]);
 
   useEffect(() => {
-    vid.current = visitorId();
+    vid.current = storedVisitorId();
     poll();
     const t = setInterval(poll, 2500);
     return () => clearInterval(t);
@@ -61,6 +63,7 @@ export function WidgetChat({ businessId, businessName }: { businessId: string; b
     setText(""); setError(null);
     const temp: Msg = { id: `tmp-${Date.now()}`, role: "customer", body, createdAt: new Date().toISOString(), pending: true };
     setMsgs((m) => [...m, temp]);
+    if (!vid.current) vid.current = newVisitorId();
     const res = await fetch(api, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ visitorId: vid.current, text: body }) }).catch(() => null);
     if (!res?.ok) {
       setMsgs((m) => m.filter((x) => x.id !== temp.id));
@@ -79,7 +82,7 @@ export function WidgetChat({ businessId, businessName }: { businessId: string; b
     <div className="wchat">
       <header>
         <b>{businessName}</b>
-        <small>{human ? t("widget.human") : t("widget.fast")}</small>
+        <small>{human ? t("widget.human") : `${t("legal.aiNotice")} · ${t("widget.fast")}`}</small>
       </header>
       <div className="wlist" ref={list} aria-live="polite">
         <div className="wm a">{t("widget.greeting")}</div>
@@ -97,7 +100,9 @@ export function WidgetChat({ businessId, businessName }: { businessId: string; b
         <input id="w-text" value={text} onChange={(e) => setText(e.target.value)} placeholder={t("widget.placeholder")} maxLength={1000} autoComplete="off" />
         <button type="submit" disabled={!text.trim()}>{t("widget.send")}</button>
       </form>
-      <footer>{t("pub.poweredBy")}</footer>
+      <footer>
+        <a href={`/privacy?lang=${locale}`} target="_blank" rel="noopener">{t("legal.widgetPrivacy")}</a> · {t("pub.poweredBy")}
+      </footer>
     </div>
   );
 }

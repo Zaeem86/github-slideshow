@@ -291,3 +291,18 @@ h2 .count{background:var(--bad);color:#fff;border-radius:99px;font-size:13px;pad
 .nav-lang select{background:transparent;color:#fff;border-color:rgba(255,255,255,.35)}
 .nav-lang option{color:#0b0d14}
 @media(max-width:860px){.nav-lang{margin:0}}
+
+/* Legal pages and links */
+.legal{max-width:760px;margin:auto;padding:28px max(5vw,16px) 48px;line-height:1.65}
+.legal h1{margin-bottom:4px}
+.legal h2{font-size:19px;margin:28px 0 8px}
+.legal ul{padding-inline-start:22px}
+.legal li{margin-bottom:6px}
+.legal .card{margin-top:28px}
+.legal .card h2{margin-top:0}
+.legal-links{display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:center;margin-top:20px}
+.legal-links a{color:var(--mute)}
+.site-foot{border-top:1px solid var(--line);padding:8px 16px 24px}
+label.agree{display:flex;gap:10px;align-items:flex-start;font-weight:400;font-size:14.5px}
+label.agree input{width:20px;height:20px;min-height:0;flex:none;margin-top:2px;padding:0}
+.wchat footer a{color:inherit}

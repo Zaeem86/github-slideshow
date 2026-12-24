@@ -9,12 +9,15 @@ export class EmailTakenError extends Error {}
 /** ينشئ محلاً جديداً ومالكه في معاملة واحدة. */
 export async function createBusinessWithOwner(input: {
   businessName: string; businessType: string; timezone: string; locale?: string; ownerName: string; email: string; password: string;
+  /** Version of the terms the owner accepted (LEGAL_VERSION) */
+  termsVersion?: string;
 }) {
   const passwordHash = await hashPassword(input.password);
   try {
     return await db.transaction(async (tx) => {
       const [biz] = await tx.insert(businesses)
-        .values({ name: input.businessName, type: input.businessType, timezone: input.timezone, locale: input.locale ?? "fi", currency: currencyFor(input.timezone) })
+        .values({ name: input.businessName, type: input.businessType, timezone: input.timezone, locale: input.locale ?? "fi", currency: currencyFor(input.timezone),
+          ...(input.termsVersion ? { termsVersion: input.termsVersion, termsAcceptedAt: new Date() } : {}) })
         .returning({ id: businesses.id });
       const [owner] = await tx.insert(users)
         .values({ businessId: biz.id, name: input.ownerName, email: input.email, passwordHash, role: "owner" })

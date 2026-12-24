@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getT } from "@/lib/i18n";
 import { LanguageSwitcher } from "./LanguageSwitcher";
+import { LegalLinks } from "./LegalLinks";
 
 export async function AuthShell({ title, children }: { title: string; children: React.ReactNode }) {
   const { t } = await getT();
@@ -23,6 +24,7 @@ export async function AuthShell({ title, children }: { title: string; children: 
           <LanguageSwitcher className="auth-lang" />
           <h1>{title}</h1>
           {children}
+          <LegalLinks t={t} className="small" />
         </div>
       </main>
     </div>

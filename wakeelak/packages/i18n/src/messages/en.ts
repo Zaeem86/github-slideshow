@@ -8,9 +8,10 @@ import { home } from "./en/home";
 import { inbox } from "./en/inbox";
 import { invoices } from "./en/invoices";
 import { labels } from "./en/labels";
+import { legal } from "./en/legal";
 import { platform } from "./en/platform";
 import { settings } from "./en/settings";
 import { validation } from "./en/validation";
 import { widget } from "./en/widget";
 
-export const en = { ...agent, ...analytics, ...billing, ...business, ...calendar, ...common, ...home, ...inbox, ...invoices, ...labels, ...platform, ...settings, ...validation, ...widget } as const;
+export const en = { ...agent, ...analytics, ...billing, ...business, ...calendar, ...common, ...home, ...inbox, ...invoices, ...labels, ...legal, ...platform, ...settings, ...validation, ...widget } as const;

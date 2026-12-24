@@ -37,6 +37,7 @@ export const signupSchema = z.object({
   password,
   timezone: z.enum(TIMEZONES).default(DEFAULT_TIMEZONE),
   locale: localeField.default("fi"),
+  acceptTerms: z.literal("yes", msg("legal.mustAccept")),
 });
 
 export const loginSchema = z.object({ email, password: z.string().min(1, msg("v.passwordRequired")) });

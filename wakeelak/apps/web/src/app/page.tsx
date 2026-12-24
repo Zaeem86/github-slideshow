@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import { LegalLinks } from "@/components/LegalLinks";
 import { getCurrentUser } from "@/lib/auth";
 import { getT } from "@/lib/i18n";
 
@@ -45,6 +46,9 @@ export default async function Home() {
           <div className="card"><h3>{t("landing.f3Title")}</h3><p className="mute">{t("landing.f3Body")}</p></div>
         </section>
       </main>
+      <footer className="site-foot">
+        <LegalLinks t={t} />
+      </footer>
     </>
   );
 }

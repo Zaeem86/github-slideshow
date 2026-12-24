@@ -9,9 +9,10 @@ import { home } from "./ar/home";
 import { inbox } from "./ar/inbox";
 import { invoices } from "./ar/invoices";
 import { labels } from "./ar/labels";
+import { legal } from "./ar/legal";
 import { platform } from "./ar/platform";
 import { settings } from "./ar/settings";
 import { validation } from "./ar/validation";
 import { widget } from "./ar/widget";
 
-export const ar: Record<keyof typeof base, string> = { ...agent, ...analytics, ...billing, ...business, ...calendar, ...common, ...home, ...inbox, ...invoices, ...labels, ...platform, ...settings, ...validation, ...widget };
+export const ar: Record<keyof typeof base, string> = { ...agent, ...analytics, ...billing, ...business, ...calendar, ...common, ...home, ...inbox, ...invoices, ...labels, ...legal, ...platform, ...settings, ...validation, ...widget };
