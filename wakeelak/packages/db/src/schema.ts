@@ -75,6 +75,39 @@ export const sessions = pgTable("sessions", {
   createdAt: createdAt(),
 }, (t) => [uniqueIndex("sessions_token_uq").on(t.tokenHash)]);
 
+/**
+ * Invitations to join a business's team, sent by email. Only a hash of the link's token is stored.
+ * Pending invitations count against the plan's member limit.
+ */
+export const invitations = pgTable("invitations", {
+  id: id(),
+  businessId: businessId(),
+  email: text("email").notNull(),
+  name: text("name").notNull(),
+  role: roleEnum("role").notNull().default("staff"),
+  /** Language of the email and of the new member's dashboard */
+  locale: text("locale").notNull().default("fi"),
+  tokenHash: text("token_hash").notNull(),
+  invitedBy: uuid("invited_by").references(() => users.id, { onDelete: "set null" }),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  acceptedAt: timestamp("accepted_at", { withTimezone: true }),
+  createdAt: createdAt(),
+}, (t) => [
+  uniqueIndex("invitations_token_uq").on(t.tokenHash),
+  // one open invitation per email per business (re-inviting replaces it)
+  uniqueIndex("invitations_business_email_open_uq").on(t.businessId, sql`lower(${t.email})`).where(sql`${t.acceptedAt} is null`),
+]);
+
+/** One-time links to choose a new password ("forgot password"). Only a hash of the token is stored. */
+export const passwordResets = pgTable("password_resets", {
+  id: id(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  tokenHash: text("token_hash").notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  usedAt: timestamp("used_at", { withTimezone: true }),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("password_resets_token_uq").on(t.tokenHash)]);
+
 export const channels = pgTable("channels", {
   id: id(),
   businessId: businessId(),

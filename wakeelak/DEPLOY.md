@@ -103,7 +103,8 @@ cp .env.example .env && chmod 600 .env
 | `PLATFORM_ADMIN_EMAILS` | بريد فريقكم |
 | `WHATSAPP_APP_SECRET`، `WHATSAPP_VERIFY_TOKEN` | من تطبيق Meta (المرحلة 4). الثاني نص عشوائي تختاره أنت |
 | `STRIPE_*` | اتركها فارغة إن لم تفعّل Stripe بعد |
-| `LEGAL_OPERATOR`، `LEGAL_BUSINESS_ID`، `LEGAL_ADDRESS`، `LEGAL_EMAIL`، `LEGAL_HOST` | بيانات شركتك ومزوّد الخادم، تظهر في صفحات الخصوصية والشروط والكوكيز. ما يبقى فارغاً يظهر بين قوسين مع تنبيه أعلى الصفحة |
+| `SMTP_URL`، `MAIL_FROM` | خدمة إرسال البريد (المرحلة 4). بدونها تعمل الدعوات بروابط ينسخها المالك، ولا تعمل «نسيت كلمة المرور» |
+| `LEGAL_OPERATOR`، `LEGAL_BUSINESS_ID`، `LEGAL_ADDRESS`، `LEGAL_EMAIL`، `LEGAL_HOST`، `LEGAL_MAILER` | بيانات شركتك ومزوّد الخادم، تظهر في صفحات الخصوصية والشروط والكوكيز. ما يبقى فارغاً يظهر بين قوسين مع تنبيه أعلى الصفحة |
 
 احذف أو علّق أي سطر من أسطر الخوادم التجريبية: `ANTHROPIC_BASE_URL`، `WHATSAPP_API_URL`، `STRIPE_API_URL`. لا يُترك `DATABASE_URL` و`REDIS_URL`؛ طبقة الإنتاج تضبطهما.
 
@@ -134,6 +135,13 @@ curl -s https://app.example.com/api/health
 2. اشترك في حقل `messages`.
 3. قدّم القوالب الستة للاعتماد. نصوصها الحرفية في «الإعدادات ← واتساب» داخل اللوحة: `appointment_24h`، `appointment_2h`، وأربعة قوالب للفواتير.
 4. كل محل يربط رقمه من «الإعدادات» بمعرّف رقم الهاتف ورمز وصول دائم (System User).
+
+### البريد الإلكتروني (دعوات الفريق و«نسيت كلمة المرور»)
+
+1. اختر خدمة SMTP. **Brevo** خوادمها في أوروبا وفيها خطة مجانية (300 رسالة يومياً)، وتصلح Postmark أو Resend أو بريد شركتك.
+2. وثّق نطاقك في الخدمة بإضافة سجلات DNS التي تعطيك إياها: **SPF** و**DKIM**، وأضف سجل **DMARC** (مثل `v=DMARC1; p=none; rua=mailto:you@example.com`). بدونها تذهب الرسائل إلى البريد المزعج.
+3. ضع في `.env`: `SMTP_URL=smtps://USER:PASSWORD@HOST:465` (أو `smtp://…:587`)، و`MAIL_FROM="Wakeelak <no-reply@example.com>"` من النطاق الموثّق، و`LEGAL_MAILER` باسم الخدمة لصفحة الخصوصية.
+4. جرّب: ادعُ نفسك ببريد آخر من صفحة «الفريق»، ثم جرّب «نسيت كلمة المرور» من صفحة الدخول.
 
 ### Stripe (اختياري)
 

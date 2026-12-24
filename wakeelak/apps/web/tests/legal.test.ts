@@ -10,11 +10,11 @@ describe("legal pages", () => {
     const { vars, missing } = legalVars({ LEGAL_OPERATOR: "Wakeelak Oy", LEGAL_EMAIL: "  " });
     expect(vars.operator).toBe("Wakeelak Oy");
     expect(vars.email).toBe("[LEGAL_EMAIL]");
-    expect(missing).toEqual(["LEGAL_BUSINESS_ID", "LEGAL_ADDRESS", "LEGAL_EMAIL", "LEGAL_HOST"]);
+    expect(missing).toEqual(["LEGAL_BUSINESS_ID", "LEGAL_ADDRESS", "LEGAL_EMAIL", "LEGAL_HOST", "LEGAL_MAILER"]);
   });
 
   it("fills every placeholder in every language", () => {
-    const { vars } = legalVars({ LEGAL_OPERATOR: "O", LEGAL_BUSINESS_ID: "1234567-8", LEGAL_ADDRESS: "A", LEGAL_EMAIL: "e@x.fi", LEGAL_HOST: "H" });
+    const { vars } = legalVars({ LEGAL_OPERATOR: "O", LEGAL_BUSINESS_ID: "1234567-8", LEGAL_ADDRESS: "A", LEGAL_EMAIL: "e@x.fi", LEGAL_HOST: "H", LEGAL_MAILER: "M" });
     for (const locale of LOCALES) {
       const t = translator(locale);
       for (const doc of ["privacy", "terms", "cookies"] as const) {

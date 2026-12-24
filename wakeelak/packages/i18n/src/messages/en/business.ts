@@ -50,8 +50,4 @@ export const business = {
   "team.you": "(you)",
   "team.roleOf": "Role of {name}",
   "team.remove": "Remove",
-  "team.add": "Add a member",
-  "team.addSubmit": "Add member",
-  "team.tempPassword": "Temporary password",
-  "team.tempPasswordHint": "Share it with the member so they can sign in. (Email invitations are coming later.)",
 } as const;

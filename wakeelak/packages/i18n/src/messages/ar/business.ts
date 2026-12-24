@@ -52,8 +52,4 @@ export const business: Record<keyof typeof en, string> = {
   "team.you": "(أنت)",
   "team.roleOf": "دور {name}",
   "team.remove": "إزالة",
-  "team.add": "إضافة عضو",
-  "team.addSubmit": "إضافة العضو",
-  "team.tempPassword": "كلمة مرور مؤقتة",
-  "team.tempPasswordHint": "شاركها مع العضو ليدخل بها. (الدعوة بالبريد تأتي لاحقاً)",
 };

@@ -21,6 +21,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       <ActionForm action={login} submit={t("auth.login")} pendingLabel={t("auth.loggingIn")}>
         <label>{t("auth.email")}<input id="email" name="email" type="email" required dir="ltr" autoComplete="email" /></label>
         <label>{t("auth.password")}<input id="password" name="password" type="password" required dir="ltr" autoComplete="current-password" /></label>
+        <p className="small" style={{ marginTop: -4 }}><Link href="/forgot">{t("pw.forgotLink")}</Link></p>
       </ActionForm>
       <p className="small mute" style={{ marginTop: 16 }}>{t("auth.newBusiness")} <Link href="/signup">{t("auth.createAccount")}</Link></p>
     </AuthShell>

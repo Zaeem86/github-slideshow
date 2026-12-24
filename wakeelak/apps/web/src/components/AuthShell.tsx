@@ -1,12 +1,15 @@
 import Link from "next/link";
+import { dirOf, MESSAGES, translator, type Locale } from "@wakeelak/i18n";
+import { I18nProvider } from "./I18n";
 import { getT } from "@/lib/i18n";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { LegalLinks } from "./LegalLinks";
 
-export async function AuthShell({ title, children }: { title: string; children: React.ReactNode }) {
-  const { t } = await getT();
-  return (
-    <div className="auth">
+/** `locale` fixes the language (an invitation opens in the language it was sent in); otherwise the visitor's own. */
+export async function AuthShell({ title, children, locale }: { title: string; children: React.ReactNode; locale?: Locale }) {
+  const t = locale ? translator(locale) : (await getT()).t;
+  const shell = (
+    <div className="auth" {...(locale ? { lang: locale, dir: dirOf(locale) } : {})}>
       <aside className="side">
         <Link href="/" className="logo">{t("app.name")}</Link>
         <div>
@@ -21,7 +24,7 @@ export async function AuthShell({ title, children }: { title: string; children: 
       </aside>
       <main className="form">
         <div>
-          <LanguageSwitcher className="auth-lang" />
+          {!locale && <LanguageSwitcher className="auth-lang" />}
           <h1>{title}</h1>
           {children}
           <LegalLinks t={t} className="small" />
@@ -29,4 +32,5 @@ export async function AuthShell({ title, children }: { title: string; children: 
       </main>
     </div>
   );
+  return locale ? <I18nProvider locale={locale} messages={MESSAGES[locale]}>{shell}</I18nProvider> : shell;
 }

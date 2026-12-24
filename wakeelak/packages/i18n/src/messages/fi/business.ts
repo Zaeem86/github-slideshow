@@ -52,8 +52,4 @@ export const business: Record<keyof typeof en, string> = {
   "team.you": "(sinä)",
   "team.roleOf": "Rooli: {name}",
   "team.remove": "Poista",
-  "team.add": "Lisää jäsen",
-  "team.addSubmit": "Lisää jäsen",
-  "team.tempPassword": "Väliaikainen salasana",
-  "team.tempPasswordHint": "Anna se jäsenelle, jotta hän voi kirjautua. (Sähköpostikutsut tulevat myöhemmin.)",
 };

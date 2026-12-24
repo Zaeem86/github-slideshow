@@ -52,8 +52,4 @@ export const business: Record<keyof typeof en, string> = {
   "team.you": "(du)",
   "team.roleOf": "Roll för {name}",
   "team.remove": "Ta bort",
-  "team.add": "Lägg till en medlem",
-  "team.addSubmit": "Lägg till medlem",
-  "team.tempPassword": "Tillfälligt lösenord",
-  "team.tempPasswordHint": "Dela det med medlemmen så att hen kan logga in. (E-postinbjudningar kommer senare.)",
 };

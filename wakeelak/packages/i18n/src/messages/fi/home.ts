@@ -25,5 +25,4 @@ export const home: Record<keyof typeof en, string> = {
   "services.added": "Palvelu ”{name}” lisätty.",
   "team.cantAssign": "Et voi antaa tätä roolia.",
   "team.emailTaken": "Tämä sähköposti on jo toisen tilin käytössä.",
-  "team.added": "{name} lisättiin. Lähetä hänelle sähköposti ja väliaikainen salasana, jotta hän voi kirjautua.",
 };

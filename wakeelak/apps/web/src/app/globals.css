@@ -306,3 +306,6 @@ h2 .count{background:var(--bad);color:#fff;border-radius:99px;font-size:13px;pad
 label.agree{display:flex;gap:10px;align-items:flex-start;font-weight:400;font-size:14.5px}
 label.agree input{width:20px;height:20px;min-height:0;flex:none;margin-top:2px;padding:0}
 .wchat footer a{color:inherit}
+.copy-link{display:flex;gap:8px;align-items:center;margin:8px 0}
+.copy-link input{margin:0;flex:1;min-width:0;font-size:14px}
+.copy-link .btn{flex:none}

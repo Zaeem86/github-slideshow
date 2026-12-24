@@ -4,3 +4,4 @@ export * from "./inbound";
 export * from "./reminders";
 export * from "./whatsapp";
 export * from "./stripe";
+export * from "./mail";

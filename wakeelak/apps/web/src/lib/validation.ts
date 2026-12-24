@@ -53,12 +53,16 @@ export const settingsSchema = z.object({
   agentInstructions: z.string().trim().max(2000, msg("v.instructionsLong", { max: 2000 })).optional().transform((v) => v || null),
 });
 
-export const memberSchema = z.object({
+export const inviteSchema = z.object({
   name: name("f.name"),
   email,
-  password,
   role: z.enum(["admin", "staff"]),
+  locale: localeField,
 });
+
+export const acceptInviteSchema = z.object({ token: z.string().min(1), password });
+export const forgotSchema = z.object({ email });
+export const resetSchema = z.object({ token: z.string().min(1), password });
 
 export const serviceSchema = z.object({
   name: name("f.serviceName"),
@@ -153,4 +157,5 @@ export function parseForm<S extends z.ZodType>(schema: S, form: FormData, t?: T)
   return { error: t ? translateMsg(t, encoded) : encoded };
 }
 
-export type FormState = { ok?: string; error?: string } | null;
+/** `link`: a link for the user to copy (for example an invitation, when email sending is off). */
+export type FormState = { ok?: string; error?: string; link?: string } | null;

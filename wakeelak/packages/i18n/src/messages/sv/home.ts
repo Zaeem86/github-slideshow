@@ -25,5 +25,4 @@ export const home: Record<keyof typeof en, string> = {
   "services.added": "Tjänsten ”{name}” lades till.",
   "team.cantAssign": "Du kan inte ge den här rollen.",
   "team.emailTaken": "Den här e-postadressen används redan av ett annat konto.",
-  "team.added": "{name} lades till. Skicka e-postadressen och det tillfälliga lösenordet så att hen kan logga in.",
 };

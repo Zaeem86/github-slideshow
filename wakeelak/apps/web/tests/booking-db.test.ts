@@ -1,5 +1,6 @@
 import { fmtWeekday } from "@wakeelak/i18n";
 /** الحجز وواتساب والتذكيرات مع قاعدة البيانات (يحتاج TEST_DATABASE_URL). */
+import { addMember } from "./members";
 import { beforeAll, describe, expect, it } from "vitest";
 import { createHmac, randomUUID } from "node:crypto";
 
@@ -44,7 +45,6 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("الحجز وواتساب وا�
     ch = await import("@wakeelak/channels");
     hours = await import("@/lib/data/hours");
     const accounts = await import("@/lib/data/accounts");
-    const team = await import("@/lib/data/team");
     now = at("08:00", "2030-01-06");
     const mk = async (n: string) => (await accounts.createBusinessWithOwner({ businessName: n, businessType: "صالون", timezone: TZ, ownerName: "م", email: `${randomUUID()}@t.local`, password: "12345678", locale: "ar" })).businessId;
     A = await mk("محل الحجز أ"); B = await mk("محل الحجز ب");
@@ -55,7 +55,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("الحجز وواتساب وا�
     await hours.setHours(B, null, allWeek);
     // المحل ب فيه موظفتان تستقبلان مواعيد
     for (const name of ["سارة", "نورة"]) {
-      await team.addMember(B, { name, email: `${randomUUID()}@t.local`, password: "12345678", role: "staff" });
+      await addMember(B, { name, email: `${randomUUID()}@t.local`, password: "12345678", role: "staff" });
     }
     const staffB = await dbm.db.select().from(dbm.users).where(orm.and(orm.eq(dbm.users.businessId, B), orm.eq(dbm.users.role, "staff")));
     for (const s of staffB) await hours.setHours(B, s.id, allWeek);

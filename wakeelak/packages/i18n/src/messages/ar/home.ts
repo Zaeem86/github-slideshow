@@ -25,5 +25,4 @@ export const home: Record<keyof typeof en, string> = {
   "services.added": "أُضيفت خدمة «{name}».",
   "team.cantAssign": "لا يمكنك منح هذا الدور.",
   "team.emailTaken": "هذا البريد مستخدم في حساب آخر.",
-  "team.added": "أُضيف {name}. أرسل له البريد وكلمة المرور المؤقتة ليدخل.",
 };

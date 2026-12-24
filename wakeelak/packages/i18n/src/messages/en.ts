@@ -1,3 +1,4 @@
+import { access } from "./en/access";
 import { agent } from "./en/agent";
 import { analytics } from "./en/analytics";
 import { billing } from "./en/billing";
@@ -14,4 +15,4 @@ import { settings } from "./en/settings";
 import { validation } from "./en/validation";
 import { widget } from "./en/widget";
 
-export const en = { ...agent, ...analytics, ...billing, ...business, ...calendar, ...common, ...home, ...inbox, ...invoices, ...labels, ...legal, ...platform, ...settings, ...validation, ...widget } as const;
+export const en = { ...access, ...agent, ...analytics, ...billing, ...business, ...calendar, ...common, ...home, ...inbox, ...invoices, ...labels, ...legal, ...platform, ...settings, ...validation, ...widget } as const;

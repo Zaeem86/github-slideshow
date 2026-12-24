@@ -23,5 +23,4 @@ export const home = {
   "services.added": "Service “{name}” added.",
   "team.cantAssign": "You can't give this role.",
   "team.emailTaken": "This email is already used by another account.",
-  "team.added": "{name} was added. Send them the email and temporary password so they can sign in.",
 } as const;

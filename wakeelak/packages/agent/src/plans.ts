@@ -1,5 +1,5 @@
-import { and, count, eq } from "drizzle-orm";
-import { businesses, db, usage, users, type Business } from "@wakeelak/db";
+import { and, count, eq, gt, isNull } from "drizzle-orm";
+import { businesses, db, invitations, usage, users, type Business } from "@wakeelak/db";
 import { msg, type MessageKey } from "@wakeelak/i18n";
 
 export type PlanId = "trial" | "starter" | "growth" | "business";
@@ -9,7 +9,7 @@ export type Plan = {
   id: PlanId;
   /** Message key for the plan name */
   name: MessageKey;
-  /** السعر الشهري بالدولار (للعرض فقط؛ السعر الفعلي في Stripe). */
+  /** Monthly price in the billing currency, for display (Stripe holds the real price). */
   /** Monthly price in the billing currency (BILLING_CURRENCY, default EUR) */
   price: number;
   conversations: number;
@@ -104,9 +104,16 @@ export async function monthUsage(businessId: string, now = new Date()) {
   return row ?? { conversations: 0, inputTokens: 0, outputTokens: 0 };
 }
 
-export async function memberCount(businessId: string) {
+/** Team members plus open (unaccepted, unexpired) invitations: an invitation holds a place until it is accepted. */
+export async function memberCount(businessId: string, opts: { includeInvites?: boolean } = {}) {
   const [row] = await db.select({ n: count() }).from(users).where(eq(users.businessId, businessId));
-  return row?.n ?? 0;
+  let n = row?.n ?? 0;
+  if (opts.includeInvites !== false) {
+    const [inv] = await db.select({ n: count() }).from(invitations)
+      .where(and(eq(invitations.businessId, businessId), isNull(invitations.acceptedAt), gt(invitations.expiresAt, new Date())));
+    n += inv?.n ?? 0;
+  }
+  return n;
 }
 
 export class PlanLimitError extends Error {

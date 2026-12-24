@@ -2,6 +2,7 @@
  * اختبار تكامل على قاعدة بيانات حقيقية: محل لا يستطيع قراءة أو تعديل بيانات محل آخر.
  * يعمل فقط مع TEST_DATABASE_URL (قاعدة فارغة؛ تُطبَّق الترحيلات تلقائياً).
  */
+import { addMember } from "./members";
 import { beforeAll, describe, expect, it } from "vitest";
 import { randomUUID } from "node:crypto";
 
@@ -50,14 +51,14 @@ describe.skipIf(!enabled)("عزل بيانات المحلات", () => {
 
   it("البريد فريد على مستوى المنصة بغض النظر عن حالة الأحرف", async () => {
     const email = `${randomUUID()}@test.local`;
-    await team.addMember(A.businessId, { name: "سارة", email, password: "12345678", role: "staff" });
-    await expect(team.addMember(B.businessId, { name: "سارة", email: email.toUpperCase(), password: "12345678", role: "staff" }))
+    await addMember(A.businessId, { name: "سارة", email, password: "12345678", role: "staff" });
+    await expect(addMember(B.businessId, { name: "سارة", email: email.toUpperCase(), password: "12345678", role: "staff" }))
       .rejects.toBeInstanceOf(accounts.EmailTakenError);
   });
 
   it("الدخول: كلمة مرور خاطئة أو بريد غير موجود يعيدان null", async () => {
     const email = `${randomUUID()}@test.local`;
-    await team.addMember(A.businessId, { name: "ريم", email, password: "correct-pass", role: "staff" });
+    await addMember(A.businessId, { name: "ريم", email, password: "correct-pass", role: "staff" });
     expect(await accounts.checkCredentials(email, "correct-pass")).toBeTruthy();
     expect(await accounts.checkCredentials(email, "wrong-pass")).toBeNull();
     expect(await accounts.checkCredentials("nobody@test.local", "x")).toBeNull();

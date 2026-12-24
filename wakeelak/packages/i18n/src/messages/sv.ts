@@ -1,4 +1,5 @@
 import type { en as base } from "./en";
+import { access } from "./sv/access";
 import { agent } from "./sv/agent";
 import { analytics } from "./sv/analytics";
 import { billing } from "./sv/billing";
@@ -15,4 +16,4 @@ import { settings } from "./sv/settings";
 import { validation } from "./sv/validation";
 import { widget } from "./sv/widget";
 
-export const sv: Record<keyof typeof base, string> = { ...agent, ...analytics, ...billing, ...business, ...calendar, ...common, ...home, ...inbox, ...invoices, ...labels, ...legal, ...platform, ...settings, ...validation, ...widget };
+export const sv: Record<keyof typeof base, string> = { ...access, ...agent, ...analytics, ...billing, ...business, ...calendar, ...common, ...home, ...inbox, ...invoices, ...labels, ...legal, ...platform, ...settings, ...validation, ...widget };
