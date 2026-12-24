@@ -4,7 +4,7 @@ export const widget: Record<keyof typeof en, string> = {
   "widget.title": "Chat",
   "widget.tooFast": "Liian monta viestiä lyhyessä ajassa, odota hetki.",
   "widget.failed": "Lähetys epäonnistui, yritä uudelleen.",
-  "widget.human": "Työntekijä vastaa sinulle",
+  "widget.human": "Työntekijä vastaa sinulle pian",
   "widget.fast": "Vastaa yleensä sekunneissa",
   "widget.greeting": "Hei! Miten voin auttaa?",
   "widget.staff": "Henkilökunta",

@@ -11,7 +11,7 @@ export const agent: Record<keyof typeof en, string> = {
   "agent.moreUntil": "{times} … och fler fram till {last}",
   "agent.blockedInactive": "Abonnemanget är inte aktivt, så assistenten svarade inte",
   "agent.blockedWhatsapp": "WhatsApp ingår inte i paketet {plan}, så assistenten svarade inte",
-  "agent.blockedQuota": "one:Månadens {count} konversation i paketet {plan} är förbrukad, så assistenten svarade inte|other:Månadens {count} konversationer i paketet {plan} är förbrukade, så assistenten svarade inte",
+  "agent.blockedQuota": "one:Månadskvoten i paketet {plan} ({count} konversation) är förbrukad, så assistenten svarade inte|other:Månadskvoten i paketet {plan} ({count} konversationer) är förbrukad, så assistenten svarade inte",
   "opt.outReply": "Påminnelserna är avstängda. Du får inga fler påminnelser från oss. Skriv STARTA om du vill ha dem igen.",
   "opt.inReply": "Påminnelserna är på igen.",
   "note.apptCancelled": "Tiden avbokad",
@@ -41,5 +41,5 @@ export const agent: Record<keyof typeof en, string> = {
   "tpl.invoice_before_7d": "Hej {name}, en vänlig påminnelse från {business}: din faktura {number} på {amount} förfaller {due}. Detaljer och betalning: {link}",
   "tpl.invoice_before_3d": "Hej {name}, en påminnelse om faktura {number} från {business} på {amount}, som förfaller {due}. Betala här: {link}",
   "tpl.invoice_due": "God morgon {name}, faktura {number} från {business} på {amount} förfaller i dag. Betala här: {link}",
-  "tpl.invoice_overdue_3d": "Hej {name}, faktura {number} från {business} på {amount} är ännu obetald (den förföll {due}). Om något hindrar betalningen, svara så hjälper vi dig; om du redan har betalat, meddela oss. Betala här: {link}",
+  "tpl.invoice_overdue_3d": "Hej {name}, faktura {number} från {business} på {amount} är ännu obetald (den förföll {due}). Om något hindrar betalningen kan du svara på det här meddelandet, så hjälper vi dig. Om du redan har betalat, meddela oss. Betala här: {link}",
 };

@@ -49,9 +49,12 @@ export function templateBodies(locale: Locale): Record<TemplateName, string> {
   })) as Record<TemplateName, string>;
 }
 
+/** "19:00" → "19.00" in Finnish and Finland-Swedish, as written in Finland. */
+const clock = (locale: Locale, hhmm: string) => (locale === "fi" || locale === "sv" ? hhmm.replace(":", ".") : hhmm);
+
 /** Appointment reminder text. date is YYYY-MM-DD, time HH:MM, both in the business's time zone. */
 export function reminderText(template: string, v: { name: string; service: string; business: string; date: string; time: string }, locale: Locale = "fi"): ReminderText {
-  return templateText(locale, template === "appointment_2h" ? template : "appointment_24h", { name: v.name, service: v.service, business: v.business, day: fmtWeekday(locale, v.date), time: v.time })!;
+  return templateText(locale, template === "appointment_2h" ? template : "appointment_24h", { name: v.name, service: v.service, business: v.business, day: fmtWeekday(locale, v.date), time: clock(locale, v.time) })!;
 }
 
 /** Invoice reminder text, or null for an unknown template. */

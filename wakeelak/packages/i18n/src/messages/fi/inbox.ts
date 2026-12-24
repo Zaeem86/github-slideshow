@@ -18,7 +18,7 @@ export const inbox: Record<keyof typeof en, string> = {
   "inbox.rate": "Arvioi avustajan vastaus",
   "inbox.rateGood": "Hyvä vastaus",
   "inbox.rateBad": "Vastausta pitää parantaa",
-  "inbox.usedTools": "one:Käytti {count} työkalua|other:Käytti {count} työkalua",
+  "inbox.usedTools": "one:Käytti {count} työkalun|other:Käytti {count} työkalua",
   "inbox.send": "Lähetä vastaus",
   "inbox.sending": "Lähetetään…",
   "inbox.replyLabel": "Vastauksesi asiakkaalle",

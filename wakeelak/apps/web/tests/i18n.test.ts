@@ -39,8 +39,8 @@ describe("الترجمات", () => {
 describe("قوالب التذكير بكل لغة", () => {
   it("فنلندي: المتغيرات بترتيب ظهورها في النص الفنلندي", () => {
     const r = reminderText("appointment_24h", { name: "Noora", service: "Hiustenleikkaus", business: "Kampaamo Kosketus", date: "2030-01-09", time: "19:00" }, "fi");
-    expect(r.params).toEqual(["Noora", "Hiustenleikkaus", "Kampaamo Kosketus", "keskiviikko 9. tammikuuta", "19:00"]);
-    expect(r.text).toBe("Hei Noora, muistutus ajastasi: Hiustenleikkaus, Kampaamo Kosketus, keskiviikko 9. tammikuuta klo 19:00. Jos haluat perua tai siirtää ajan, vastaa tähän viestiin.");
+    expect(r.params).toEqual(["Noora", "Hiustenleikkaus", "Kampaamo Kosketus", "keskiviikko 9. tammikuuta", "19.00"]);
+    expect(r.text).toBe("Hei Noora, muistutus varatusta ajastasi: Hiustenleikkaus, Kampaamo Kosketus, keskiviikko 9. tammikuuta klo 19.00. Jos haluat perua tai siirtää ajan, vastaa tähän viestiin.");
     const inv = invoiceReminderText("invoice_due", { name: "Noora", number: "1042", amount: "340,00 €", due: "x", business: "Kosketus", link: "https://a.test/i/x" }, "fi")!;
     expect(inv.params).toEqual(["Noora", "Kosketus", "1042", "340,00 €", "https://a.test/i/x"]);
   });

@@ -8,7 +8,7 @@ export const analytics: Record<keyof typeof en, string> = {
   "an.newConvs": "Nya konversationer",
   "an.customerMsgs": "Kundmeddelanden",
   "an.lastDays": "Senaste {count} dagarna",
-  "an.agentOnly": "Hanterade av assistenten ensam",
+  "an.agentOnly": "Hanterade helt av assistenten",
   "an.ofTotal": "{n} av {total}",
   "an.agentAppts": "Tider bokade av assistenten",
   "an.ofAppts": "one:av {count} bokning|other:av {count} bokningar",

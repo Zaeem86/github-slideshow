@@ -35,7 +35,7 @@ export const labels: Record<keyof typeof en, string> = {
   "remStatus.pending": "Schemalagd",
   "remStatus.sent": "Skickad",
   "remStatus.failed": "Misslyckades",
-  "remStatus.cancelled": "Avbruten",
+  "remStatus.cancelled": "Inställd",
   "appt.pending": "Väntar på bekräftelse",
   "appt.confirmed": "Bekräftad",
   "appt.cancelled": "Avbokad",

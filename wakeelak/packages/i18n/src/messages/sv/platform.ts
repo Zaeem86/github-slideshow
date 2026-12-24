@@ -6,7 +6,7 @@ export const platform: Record<keyof typeof en, string> = {
   "adm.myDashboard": "← Mitt företags översikt",
   "adm.businesses": "Företag",
   "adm.active": "Aktiva",
-  "adm.paying": "Prenumererar",
+  "adm.paying": "Betalande",
   "adm.quiet": "Ingen aktivitet på 7 dagar",
   "adm.business": "Företag",
   "adm.monthConvs": "Konversationer denna månad",

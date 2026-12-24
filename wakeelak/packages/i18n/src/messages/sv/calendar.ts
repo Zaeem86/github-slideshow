@@ -48,7 +48,7 @@ export const calendar: Record<keyof typeof en, string> = {
   "cal.moveFailed": "Det gick inte att flytta tiden.",
   "cal.moved": "Tiden flyttades och dess påminnelser schemalades om.",
   "hours.title": "Öppettider",
-  "hours.intro": "Assistenten bokar bara inom dessa tider och minst en timme efter förfrågan. Tidszon: {tz}.",
+  "hours.intro": "Assistenten bokar bara inom dessa tider och tidigast en timme framåt. Tidszon: {tz}.",
   "hours.business": "Företagets öppettider",
   "hours.saveBusiness": "Spara företagets öppettider",
   "hours.staff": "Personalens arbetstider",

@@ -14,7 +14,7 @@ export const validation: Record<keyof typeof en, string> = {
   "day.5": "fredag",
   "day.6": "lördag",
   "v.email": "E-postadressen är inte giltig",
-  "v.passwordShort": "Lösenordet måste vara minst 8 tecken",
+  "v.passwordShort": "Lösenordet måste ha minst 8 tecken",
   "v.passwordRequired": "Ange ditt lösenord",
   "v.tooShort": "{field} är för kort",
   "v.tooLong": "{field} är för långt",

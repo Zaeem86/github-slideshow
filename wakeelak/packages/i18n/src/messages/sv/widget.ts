@@ -4,7 +4,7 @@ export const widget: Record<keyof typeof en, string> = {
   "widget.title": "Chatt",
   "widget.tooFast": "För många meddelanden på kort tid, vänta en stund.",
   "widget.failed": "Det gick inte att skicka, försök igen.",
-  "widget.human": "En medarbetare svarar dig",
+  "widget.human": "En medarbetare svarar dig snart",
   "widget.fast": "Svarar oftast inom några sekunder",
   "widget.greeting": "Hej! Hur kan jag hjälpa dig?",
   "widget.staff": "Personal",
