@@ -1,19 +1,20 @@
 import { eq, sql } from "drizzle-orm";
 import { businesses, db, users } from "@wakeelak/db";
 import { hashPassword, verifyPassword } from "@wakeelak/db/password";
+import { currencyFor } from "../validation";
 import { isUniqueViolation } from "./errors";
 
 export class EmailTakenError extends Error {}
 
 /** ينشئ محلاً جديداً ومالكه في معاملة واحدة. */
 export async function createBusinessWithOwner(input: {
-  businessName: string; businessType: string; timezone: string; ownerName: string; email: string; password: string;
+  businessName: string; businessType: string; timezone: string; locale?: string; ownerName: string; email: string; password: string;
 }) {
   const passwordHash = await hashPassword(input.password);
   try {
     return await db.transaction(async (tx) => {
       const [biz] = await tx.insert(businesses)
-        .values({ name: input.businessName, type: input.businessType, timezone: input.timezone })
+        .values({ name: input.businessName, type: input.businessType, timezone: input.timezone, locale: input.locale ?? "fi", currency: currencyFor(input.timezone) })
         .returning({ id: businesses.id });
       const [owner] = await tx.insert(users)
         .values({ businessId: biz.id, name: input.ownerName, email: input.email, passwordHash, role: "owner" })

@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { buildSystemPrompt, FALLBACK_REPLY, runAgent, searchTokens, splitPasted, toApiMessages, TOOLS, type BusinessContext } from "@wakeelak/agent";
+import { buildSystemPrompt, fallbackReply, runAgent, searchTokens, splitPasted, toApiMessages, TOOLS, type BusinessContext } from "@wakeelak/agent";
 import { normalizeArabic } from "@wakeelak/db/arabic";
 import { fakeClaude, text, tool } from "./fake-claude";
 
 const ctx: BusinessContext = {
   business: {
-    id: "00000000-0000-0000-0000-000000000001", name: "صالون لمسة", type: "صالون", timezone: "Asia/Riyadh", currency: "SAR",
+    id: "00000000-0000-0000-0000-000000000001", name: "صالون لمسة", type: "صالون", timezone: "Asia/Riyadh", currency: "SAR", locale: "ar",
     phone: null, tone: "friendly", agentInstructions: "لا تعطِ خصومات", plan: "trial", subscriptionStatus: "trialing", trialEndsAt: new Date(Date.now() + 7 * 86400e3), currentPeriodEnd: null, stripeCustomerId: null, stripeSubscriptionId: null, remindersEnabled: true, invoiceRemindersEnabled: true, paymentInstructions: null, calendarToken: "x", createdAt: new Date(),
   },
   services: [{ name: "قص شعر", priceMinor: 6000, durationMin: 30, description: null }],
@@ -19,6 +19,12 @@ describe("توحيد النص العربي والبحث", () => {
   it("يحذف الكلمات الشائعة و«ال» التعريف", () => {
     expect(searchTokens("كم سعر الصبغة عندكم؟")).toEqual(["سعر", "صبغه"]);
   });
+  it("يطوي الحروف المشكّلة اللاتينية ويحذف الكلمات الشائعة بالفنلندية والسويدية والإنجليزية", () => {
+    expect(normalizeArabic("Missä te sijaitsette? PÄIVÄÄ")).toBe("missa te sijaitsette paivaa");
+    expect(searchTokens("Missä te sijaitsette, voinko maksaa kortilla?")).toEqual(["sijaits", "maksaa", "kort"]);
+    expect(searchTokens("Var ligger ni? Kan jag betala med kort?")).toEqual(["ligger", "betala", "med", "kort"]);
+    expect(searchTokens("Where are you located?")).toEqual(["loca"]);
+  });
   it("يقسم النص الملصوق عند الأسطر الفارغة", () => {
     expect(splitPasted("فقرة أولى\n\n\nفقرة ثانية\nسطرها الثاني")).toEqual(["فقرة أولى", "فقرة ثانية\nسطرها الثاني"]);
   });
@@ -27,16 +33,23 @@ describe("توحيد النص العربي والبحث", () => {
 describe("تعليمات النظام والسجل", () => {
   it("تحتوي الخدمات والساعات وتعليمات المالك، ولا تحتوي وقتاً متغيراً", () => {
     const p = buildSystemPrompt(ctx);
-    expect(p).toContain("قص شعر: 60 SAR");
-    expect(p).toContain("الجمعة: 16:00–23:00");
-    expect(p).toContain("السبت: مغلق");
+    expect(p).toContain("قص شعر: 60 SAR, 30 min");
+    expect(p).toContain("Friday: 16:00–23:00");
+    expect(p).toContain("Saturday: closed");
+    expect(p).toContain("reply in Arabic");
     expect(p).toContain("لا تعطِ خصومات");
     expect(buildSystemPrompt(ctx)).toBe(p); // ثابتة لكل طلب (ذاكرة التخزين المؤقت)
   });
   it("الموظف يظهر كـ assistant مع وسم، وتبدأ المحادثة دائماً بالمستخدم", () => {
     const m = toApiMessages([{ role: "staff", body: "تذكير بموعدك" }, { role: "customer", body: "شكراً" }]);
     expect(m.map((x) => x.role)).toEqual(["user", "assistant", "user"]);
-    expect(m[1].content).toBe("[موظف] تذكير بموعدك");
+    expect(m[1].content).toBe("[Staff] تذكير بموعدك");
+  });
+  it("محل فنلندي: يرد الوكيل بلغة العميل، والفنلندية إن لم تتضح", () => {
+    const fi = { ...ctx, business: { ...ctx.business, locale: "fi", currency: "EUR", timezone: "Europe/Helsinki" } };
+    expect(buildSystemPrompt(fi)).toContain("Always reply in the language the customer writes in");
+    expect(buildSystemPrompt(fi)).toContain("reply in Finnish");
+    expect(fallbackReply("fi")).not.toBe(fallbackReply("en"));
   });
   it("كل الأدوات strict ومخططاتها مغلقة", () => {
     for (const t of TOOLS) {
@@ -81,7 +94,7 @@ describe("حلقة الوكيل", () => {
   it("الرفض يتحول إلى رد مهذب وتحويل لموظف", async () => {
     const { client } = fakeClaude([{ stop: "refusal", content: [] }]);
     const r = await runAgent({ client, ctx, history });
-    expect(r.text).toBe(FALLBACK_REPLY);
+    expect(r.text).toBe(fallbackReply("ar"));
     expect(r.handoff?.reason).toBe("refusal");
   });
 

@@ -1,6 +1,8 @@
 # تجربة وكيلك على جهازك بأمر واحد، بلا أي حسابات أو مفاتيح:
 #   docker compose -f docker-compose.demo.yml up --build
 # ثم افتح http://localhost:3000 وادخل بـ demo@wakeelak.test / demo12345
+# لغة المحل التجريبي فنلندية افتراضياً؛ للسويدية أو الإنجليزية أو العربية:
+#   SEED_LOCALE=sv docker compose -f docker-compose.demo.yml up --build   (بعد down -v إن سبق تشغيلها)
 #
 # ردود الوكيل هنا من نموذج بديل محلي بقواعد ثابتة (scripts/fake-claude-server.mjs)،
 # لا من Claude. للإيقاف: Ctrl+C، ولحذف بيانات التجربة: docker compose -f docker-compose.demo.yml down -v
@@ -19,6 +21,7 @@ x-app: &app
     ENCRYPTION_KEY: ZGVtby1vbmx5LWRlbW8tb25seS1kZW1vLW9ubHkteHg=
     PLATFORM_ADMIN_EMAILS: demo@wakeelak.test
     REMINDER_INTERVAL_MS: "10000"
+    SEED_LOCALE: ${SEED_LOCALE:-fi}
 
 services:
   postgres:

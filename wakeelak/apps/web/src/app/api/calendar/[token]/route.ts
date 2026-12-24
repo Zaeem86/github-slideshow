@@ -1,14 +1,15 @@
 /**
- * رابط اشتراك في التقويم (ICS) يضيفه صاحب المحل في Google Calendar أو Apple أو Outlook.
- * يُقرأ فقط، والرمز السري في الرابط هو الحماية (يمكن تغييره من الإعدادات).
+ * Calendar subscription link (ICS) for Google Calendar, Apple or Outlook. Read-only; the secret token in the link
+ * is the protection (it can be changed in Settings). Text is in the business's language.
  */
 import { and, eq, gte, inArray, lt } from "drizzle-orm";
 import { appointments, businesses, customers, db, services, users } from "@wakeelak/db";
+import { toLocale, translator } from "@wakeelak/i18n";
 
 const esc = (s: string) => s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
 const stamp = (d: Date) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
 
-/** أسطر ICS لا تتجاوز 75 بايت؛ الطويل يُطوى دون قطع حرف عربي في منتصفه. */
+/** ICS lines are at most 75 bytes; long ones are folded without splitting a multi-byte character. */
 function fold(line: string): string {
   const out: string[] = [];
   let cur = "", bytes = 0;
@@ -24,8 +25,9 @@ function fold(line: string): string {
 export async function GET(_: Request, { params }: { params: Promise<{ token: string }> }) {
   const token = (await params).token.replace(/\.ics$/, "");
   if (!/^[0-9a-f]{64}$/.test(token)) return new Response("not found", { status: 404 });
-  const [b] = await db.select({ id: businesses.id, name: businesses.name }).from(businesses).where(eq(businesses.calendarToken, token)).limit(1);
+  const [b] = await db.select({ id: businesses.id, name: businesses.name, locale: businesses.locale }).from(businesses).where(eq(businesses.calendarToken, token)).limit(1);
   if (!b) return new Response("not found", { status: 404 });
+  const t = translator(toLocale(b.locale));
 
   const now = Date.now();
   const rows = await db.select({
@@ -39,16 +41,16 @@ export async function GET(_: Request, { params }: { params: Promise<{ token: str
       gte(appointments.startsAt, new Date(now - 30 * 86400000)), lt(appointments.startsAt, new Date(now + 180 * 86400000))));
 
   const lines = [
-    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Wakeelak//Appointments//AR", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
-    `X-WR-CALNAME:${esc(`مواعيد ${b.name}`)}`, "X-PUBLISHED-TTL:PT15M",
+    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Wakeelak//Appointments//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
+    `X-WR-CALNAME:${esc(t("ics.name", { name: b.name }))}`, "X-PUBLISHED-TTL:PT15M",
     ...rows.flatMap((a) => [
       "BEGIN:VEVENT",
       `UID:${a.id}@wakeelak`,
       `DTSTAMP:${stamp(new Date())}`,
       `DTSTART:${stamp(a.startsAt)}`,
       `DTEND:${stamp(a.endsAt)}`,
-      `SUMMARY:${esc(`${a.service ?? "موعد"} — ${a.customer ?? "عميل"}`)}`,
-      `DESCRIPTION:${esc([a.staff && `مع: ${a.staff}`, a.phone && `جوال: ${a.phone}`, a.notes].filter(Boolean).join("\n"))}`,
+      `SUMMARY:${esc(`${a.service ?? t("ics.appointment")} — ${a.customer ?? t("home.customer")}`)}`,
+      `DESCRIPTION:${esc([a.staff && t("ics.with", { name: a.staff }), a.phone && t("ics.phone", { phone: a.phone }), a.notes].filter(Boolean).join("\n"))}`,
       `STATUS:${a.status === "pending" ? "TENTATIVE" : "CONFIRMED"}`,
       "END:VEVENT",
     ]),

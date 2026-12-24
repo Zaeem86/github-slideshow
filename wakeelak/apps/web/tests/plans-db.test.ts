@@ -1,3 +1,4 @@
+import { translateMsg, translator } from "@wakeelak/i18n";
 /** حدود الباقات والاشتراكات مع قاعدة البيانات (يحتاج TEST_DATABASE_URL). */
 import { randomUUID } from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -131,7 +132,8 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("الباقات والاشترا
     await ch.processDueReminders(sender);
     const [r] = await dbm.db.select().from(dbm.reminders).where(orm.and(orm.eq(dbm.reminders.targetId, inv.id), orm.eq(dbm.reminders.template, "invoice_due")));
     expect(r.status).toBe("cancelled");
-    expect(r.note).toContain("البداية");
+    expect(r.note).toContain("plan.featureMissing");
+    expect(translateMsg(translator("ar"), r.note!)).toContain("البداية");
   });
 
   it("تصدير البيانات بلا أسرار، والحذف يزيل كل شيء", async () => {

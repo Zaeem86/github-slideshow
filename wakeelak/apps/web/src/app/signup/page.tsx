@@ -1,32 +1,46 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { LOCALES, LOCALE_NAMES } from "@wakeelak/i18n";
 import { signup } from "@/app/actions/auth";
 import { ActionForm } from "@/components/ActionForm";
 import { AuthShell } from "@/components/AuthShell";
 import { getCurrentUser } from "@/lib/auth";
-import { TIMEZONES } from "@/lib/validation";
+import { getT } from "@/lib/i18n";
+import { DEFAULT_TIMEZONE, TIMEZONES } from "@/lib/validation";
 
-export const metadata = { title: "إنشاء حساب — وكيلك" };
+export async function generateMetadata() {
+  const { t } = await getT();
+  return { title: t("auth.signupMeta") };
+}
 
 export default async function SignupPage() {
   if (await getCurrentUser()) redirect("/dashboard");
+  const { t, locale } = await getT();
   return (
-    <AuthShell title="أنشئ حساب محلك">
-      <ActionForm action={signup} submit="إنشاء الحساب" pendingLabel="جارٍ الإنشاء…">
+    <AuthShell title={t("auth.signupTitle")}>
+      <ActionForm action={signup} submit={t("auth.signup")} pendingLabel={t("auth.signingUp")}>
         <div className="grid2">
-          <label>اسم المحل<input id="businessName" name="businessName" required minLength={2} maxLength={80} autoComplete="organization" /></label>
-          <label>نوع النشاط<input id="businessType" name="businessType" required minLength={2} maxLength={80} placeholder="صالون، عيادة، ورشة…" /></label>
+          <label>{t("auth.businessName")}<input id="businessName" name="businessName" required minLength={2} maxLength={80} autoComplete="organization" /></label>
+          <label>{t("auth.businessType")}<input id="businessType" name="businessType" required minLength={2} maxLength={80} placeholder={t("auth.businessTypePh")} /></label>
         </div>
-        <label>اسمك<input id="ownerName" name="ownerName" required minLength={2} maxLength={80} autoComplete="name" /></label>
-        <label>البريد الإلكتروني<input id="email" name="email" type="email" required dir="ltr" autoComplete="email" /></label>
-        <label>كلمة المرور<span className="hint">8 أحرف على الأقل</span><input id="password" name="password" type="password" required minLength={8} autoComplete="new-password" dir="ltr" /></label>
-        <label>المنطقة الزمنية للمحل
-          <select id="timezone" name="timezone" defaultValue="Asia/Riyadh" dir="ltr">
-            {TIMEZONES.map((tz) => <option key={tz} value={tz}>{tz}</option>)}
-          </select>
-        </label>
+        <label>{t("auth.ownerName")}<input id="ownerName" name="ownerName" required minLength={2} maxLength={80} autoComplete="name" /></label>
+        <label>{t("auth.email")}<input id="email" name="email" type="email" required dir="ltr" autoComplete="email" /></label>
+        <label>{t("auth.password")}<span className="hint">{t("auth.passwordHint")}</span><input id="password" name="password" type="password" required minLength={8} autoComplete="new-password" dir="ltr" /></label>
+        <div className="grid2">
+          <label>{t("auth.timezone")}
+            <select id="timezone" name="timezone" defaultValue={DEFAULT_TIMEZONE} dir="ltr">
+              {TIMEZONES.map((tz) => <option key={tz} value={tz}>{tz}</option>)}
+            </select>
+          </label>
+          <label>{t("auth.customerLanguage")}
+            <select id="locale" name="locale" defaultValue={locale}>
+              {LOCALES.map((l) => <option key={l} value={l}>{LOCALE_NAMES[l]}</option>)}
+            </select>
+          </label>
+        </div>
+        <p className="small mute" style={{ marginTop: -8 }}>{t("auth.customerLanguageHint")}</p>
       </ActionForm>
-      <p className="small mute" style={{ marginTop: 16 }}>لديك حساب؟ <Link href="/login">سجّل الدخول</Link></p>
+      <p className="small mute" style={{ marginTop: 16 }}>{t("auth.haveAccount")} <Link href="/login">{t("auth.goLogin")}</Link></p>
     </AuthShell>
   );
 }

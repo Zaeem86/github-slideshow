@@ -1,51 +1,54 @@
 import Link from "next/link";
+import { translateMsg, type MessageKey } from "@wakeelak/i18n";
 import { requireUser } from "@/lib/auth";
 import { getDashboard } from "@/lib/data/dashboard";
-import { date, money, time } from "@/lib/format";
+import { formatter } from "@/lib/format";
+import { getT, pageTitle } from "@/lib/i18n";
+import { HANDOFF_REASON } from "@/lib/labels";
 import { can } from "@/lib/permissions";
 
-export const metadata = { title: "الرئيسية — وكيلك" };
+export const generateMetadata = pageTitle("nav.home");
 
-const APPT: Record<string, [string, string]> = {
-  confirmed: ["مؤكد", "ok"], pending: ["بانتظار التأكيد", "warn"], completed: ["تم", "co"], no_show: ["لم يحضر", "bad"],
-};
-const REASON: Record<string, string> = {
-  complaint: "شكوى", refund: "استرداد", payment_claim: "ادعاء دفع", unknown: "سؤال بلا جواب", customer_request: "طلب موظف", refusal: "رفض النموذج",
+const APPT: Record<string, [MessageKey, string]> = {
+  confirmed: ["appt.confirmed", "ok"], pending: ["appt.pending", "warn"], completed: ["appt.completed", "co"], no_show: ["appt.no_show", "bad"],
 };
 
 export default async function DashboardHome() {
   const user = await requireUser();
+  const { t, locale } = await getT();
+  const f = formatter(locale);
   const { timezone: tz, currency } = user.business;
   const { counts: c, appts, invs, handoffs } = await getDashboard(user.business.id, tz);
   const now = new Date();
 
   const steps = [
-    { done: c.services > 0, text: "أضف خدماتك وأسعارها", href: "/dashboard/services" },
-    { done: c.knowledge > 0, text: "علّم الوكيل عن محلك (قاعدة المعرفة)", href: "/dashboard/knowledge" },
-    { done: c.widget > 0, text: "ركّب ودجت المحادثة في موقعك", href: "/dashboard/settings" },
-    { done: c.members > 1, text: "أضف موظفيك", href: "/dashboard/team" },
-    { done: c.hours > 0, text: "حدد ساعات العمل ليحجز الوكيل المواعيد", href: "/dashboard/hours" },
-    { done: c.channels > 0, text: "اربط واتساب للأعمال", href: "/dashboard/settings#whatsapp" },
+    { done: c.services > 0, text: t("home.stepServices"), href: "/dashboard/services" },
+    { done: c.knowledge > 0, text: t("home.stepKnowledge"), href: "/dashboard/knowledge" },
+    { done: c.widget > 0, text: t("home.stepWidget"), href: "/dashboard/settings" },
+    { done: c.members > 1, text: t("home.stepTeam"), href: "/dashboard/team" },
+    { done: c.hours > 0, text: t("home.stepHours"), href: "/dashboard/hours" },
+    { done: c.channels > 0, text: t("home.stepWhatsapp"), href: "/dashboard/settings#whatsapp" },
   ];
   const left = steps.filter((s) => !s.done).length;
+  const customer = (name: string | null) => name ?? t("home.customer");
 
   return (
     <>
       <div className="inline" style={{ justifyContent: "space-between" }}>
-        <h1 style={{ margin: 0 }}>أهلاً {user.name}</h1>
-        <span className="mute">{date(now, tz)}</span>
+        <h1 style={{ margin: 0 }}>{t("home.hello", { name: user.name })}</h1>
+        <span className="mute">{f.date(now, tz)}</span>
       </div>
 
       <div className="kpis">
-        <div className="kpi"><span>ردود الوكيل اليوم</span><b>{c.agentRepliesToday}</b></div>
-        <div className="kpi"><span>مواعيد اليوم</span><b>{c.apptsToday}</b></div>
-        <div className="kpi"><span>فواتير تستحق خلال 7 أيام</span><b>{c.dueThisWeek}</b></div>
-        <div className={c.openHandoffs ? "kpi alert" : "kpi"}><span>تحتاج تدخلك</span><b>{c.openHandoffs}</b></div>
+        <div className="kpi"><span>{t("home.kpiReplies")}</span><b>{c.agentRepliesToday}</b></div>
+        <div className="kpi"><span>{t("home.kpiAppts")}</span><b>{c.apptsToday}</b></div>
+        <div className="kpi"><span>{t("home.kpiDue")}</span><b>{c.dueThisWeek}</b></div>
+        <div className={c.openHandoffs ? "kpi alert" : "kpi"}><span>{t("home.kpiHandoffs")}</span><b>{c.openHandoffs}</b></div>
       </div>
 
       {left > 0 && can(user.role, "settings:edit") && (
         <section className="card">
-          <h2>جهّز محلك ({steps.length - left} من {steps.length})</h2>
+          <h2>{t("home.setup", { done: steps.length - left, total: steps.length })}</h2>
           <ul className="check">
             {steps.map((s) => (
               <li key={s.text} className={s.done ? "done" : undefined}>
@@ -59,37 +62,38 @@ export default async function DashboardHome() {
 
       <div className="cols">
         <section className="card">
-          <h2><Link href="/dashboard/calendar">مواعيد اليوم</Link></h2>
-          {appts.length === 0 && <p className="empty">لا مواعيد اليوم.</p>}
+          <h2><Link href="/dashboard/calendar">{t("home.todayAppts")}</Link></h2>
+          {appts.length === 0 && <p className="empty">{t("home.noAppts")}</p>}
           {appts.map((a) => (
             <div className="row" key={a.id}>
-              <div><b>{time(new Date(a.startsAt), tz)}</b><small>{a.customer ?? "عميل"}{a.service ? ` — ${a.service}` : ""}</small></div>
-              <span className={`st ${APPT[a.status]?.[1] ?? "co"}`}>{APPT[a.status]?.[0] ?? a.status}</span>
+              <div><b>{f.time(new Date(a.startsAt), tz)}</b><small>{customer(a.customer)}{a.service ? ` — ${a.service}` : ""}</small></div>
+              <span className={`st ${APPT[a.status]?.[1] ?? "co"}`}>{APPT[a.status] ? t(APPT[a.status][0]) : a.status}</span>
             </div>
           ))}
         </section>
         <section className="card">
-          <h2>{can(user.role, "invoices:manage") ? <Link href="/dashboard/invoices">فواتير مفتوحة</Link> : "فواتير مفتوحة"}</h2>
-          {invs.length === 0 && <p className="empty">لا فواتير مفتوحة.</p>}
+          <h2>{can(user.role, "invoices:manage") ? <Link href="/dashboard/invoices">{t("home.openInvoices")}</Link> : t("home.openInvoices")}</h2>
+          {invs.length === 0 && <p className="empty">{t("home.noInvoices")}</p>}
           {invs.map((i) => {
             const due = new Date(i.dueDate);
-            const [label, cls] = i.status === "payment_claimed" ? ["ادعاء دفع", "warn"] : due < now ? ["متأخرة", "bad"] : ["مستحقة", "co"];
+            const [label, cls]: [MessageKey, string] = i.status === "payment_claimed" ? ["invState.claimed", "warn"] : due < now ? ["invState.overdue", "bad"] : ["invState.open", "co"];
+            const title = <b>#{i.number} — {customer(i.customer)}</b>;
             return (
               <div className="row" key={i.id}>
-                <div>{can(user.role, "invoices:manage") ? <Link href={`/dashboard/invoices/${i.id}`}><b>#{i.number} — {i.customer ?? "عميل"}</b></Link> : <b>#{i.number} — {i.customer ?? "عميل"}</b>}<small>{money(i.amountMinor, currency)} · {date(due, tz)}</small></div>
-                <span className={`st ${cls}`}>{label}</span>
+                <div>{can(user.role, "invoices:manage") ? <Link href={`/dashboard/invoices/${i.id}`}>{title}</Link> : title}<small>{f.money(i.amountMinor, currency)} · {f.date(due, tz)}</small></div>
+                <span className={`st ${cls}`}>{t(label)}</span>
               </div>
             );
           })}
-          {c.overdue > 0 && <p className="small" style={{ color: "var(--bad)", margin: "8px 0 0" }}>{c.overdue} فاتورة متأخرة عن موعدها</p>}
+          {c.overdue > 0 && <p className="small" style={{ color: "var(--bad)", margin: "8px 0 0" }}>{t("home.overdueCount", { count: c.overdue })}</p>}
         </section>
         <section className="card">
-          <h2>محادثات حُوّلت إليك</h2>
-          {handoffs.length === 0 && <p className="empty">لا شيء ينتظرك. الوكيل يتولى الأمر.</p>}
+          <h2>{t("home.handoffs")}</h2>
+          {handoffs.length === 0 && <p className="empty">{t("home.noHandoffs")}</p>}
           {handoffs.map((h) => (
             <div className="row" key={h.id}>
-              <div><Link href={`/dashboard/inbox/${h.conversationId}`}><b>{h.summary}</b></Link><small>{date(new Date(h.createdAt), tz)} · {time(new Date(h.createdAt), tz)}</small></div>
-              <span className="st warn">{REASON[h.reason] ?? h.reason}</span>
+              <div><Link href={`/dashboard/inbox/${h.conversationId}`}><b>{translateMsg(t, h.summary)}</b></Link><small>{f.date(new Date(h.createdAt), tz)} · {f.time(new Date(h.createdAt), tz)}</small></div>
+              <span className="st warn">{HANDOFF_REASON[h.reason] ? t(HANDOFF_REASON[h.reason]) : h.reason}</span>
             </div>
           ))}
         </section>

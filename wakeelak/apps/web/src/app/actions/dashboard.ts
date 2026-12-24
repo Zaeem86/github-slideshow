@@ -9,32 +9,36 @@ import { PlanLimitError } from "@wakeelak/agent";
 import { checkMemberLimit } from "@/lib/data/billing";
 import { addMember, getMember, removeMember, setMemberRole } from "@/lib/data/team";
 import { assignableRoles, canManageMember } from "@/lib/permissions";
+import { getT } from "@/lib/i18n";
 import { memberSchema, parseForm, serviceSchema, settingsSchema, type FormState } from "@/lib/validation";
+import { translateMsg } from "@wakeelak/i18n";
 
-const DENIED: FormState = { error: "لا تملك صلاحية هذا الإجراء." };
+const denied = async (): Promise<FormState> => ({ error: (await getT()).t("common.denied") });
 const str = (f: FormData, k: string) => String(f.get(k) ?? "");
 
-/* الإعدادات */
+/* Settings */
 export async function saveSettings(_: FormState, form: FormData): Promise<FormState> {
   const user = await userWith("settings:edit");
-  if (!user) return DENIED;
-  const parsed = parseForm(settingsSchema, form);
+  if (!user) return denied();
+  const { t } = await getT();
+  const parsed = parseForm(settingsSchema, form, t);
   if ("error" in parsed) return { error: parsed.error };
   await updateBusiness(user.business.id, parsed.data);
   revalidatePath("/dashboard", "layout");
-  return { ok: "تم حفظ الإعدادات." };
+  return { ok: t("settings.saved") };
 }
 
-/* الخدمات */
+/* Services */
 export async function addService(_: FormState, form: FormData): Promise<FormState> {
   const user = await userWith("services:manage");
-  if (!user) return DENIED;
-  const parsed = parseForm(serviceSchema, form);
+  if (!user) return denied();
+  const { t } = await getT();
+  const parsed = parseForm(serviceSchema, form, t);
   if ("error" in parsed) return { error: parsed.error };
   const { name, price, durationMin } = parsed.data;
   await createService(user.business.id, { name, durationMin, priceMinor: Math.round(price * 100) });
   revalidatePath("/dashboard/services");
-  return { ok: `أُضيفت خدمة «${name}».` };
+  return { ok: t("services.added", { name }) };
 }
 
 export async function toggleServiceAction(form: FormData) {
@@ -51,23 +55,24 @@ export async function deleteServiceAction(form: FormData) {
   revalidatePath("/dashboard/services");
 }
 
-/* الفريق */
+/* Team */
 export async function addMemberAction(_: FormState, form: FormData): Promise<FormState> {
   const user = await userWith("team:manage");
-  if (!user) return DENIED;
-  const parsed = parseForm(memberSchema, form);
+  if (!user) return denied();
+  const { t } = await getT();
+  const parsed = parseForm(memberSchema, form, t);
   if ("error" in parsed) return { error: parsed.error };
-  if (!assignableRoles(user.role).includes(parsed.data.role)) return { error: "لا يمكنك منح هذا الدور." };
+  if (!assignableRoles(user.role).includes(parsed.data.role)) return { error: t("team.cantAssign") };
   try {
     await checkMemberLimit(user.business.id);
     await addMember(user.business.id, parsed.data);
   } catch (e) {
-    if (e instanceof PlanLimitError) return { error: e.message };
-    if (e instanceof EmailTakenError) return { error: "هذا البريد مستخدم في حساب آخر." };
+    if (e instanceof PlanLimitError) return { error: translateMsg(t, e.message) };
+    if (e instanceof EmailTakenError) return { error: t("team.emailTaken") };
     throw e;
   }
   revalidatePath("/dashboard/team");
-  return { ok: `أُضيف ${parsed.data.name}. أرسل له البريد وكلمة المرور المؤقتة ليدخل.` };
+  return { ok: t("team.added", { name: parsed.data.name }) };
 }
 
 export async function changeRoleAction(form: FormData) {

@@ -50,7 +50,7 @@ describe("الوكيل حسب الباقة", () => {
     const none = buildSystemPrompt(ctx, new Set());
     expect(none).not.toContain("check_availability");
     expect(none).not.toContain("report_payment");
-    expect(none).toContain("لا تحجز مواعيد");
+    expect(none).toContain("Don't book appointments");
     expect(buildSystemPrompt(ctx)).toContain("check_availability");
   });
 });

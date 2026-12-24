@@ -1,9 +1,13 @@
-/** نموذج ملف الاستيراد. */
-export function GET() {
-  const csv = [
-    "رقم الفاتورة,اسم العميل,الجوال,المبلغ,تاريخ الاستحقاق,الوصف,رابط الدفع",
-    "1050,خالد للمقاولات,966501234567,850,2026-12-31,صيانة شهرية,",
-    ",سارة أحمد,+966 55 111 2222,320.50,15/01/2027,باقة العناية,https://pay.example.com/abc",
-  ].join("\r\n");
-  return new Response("\uFEFF" + csv + "\r\n", { headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": 'attachment; filename="wakeelak-invoices-template.csv"' } });
+import { getT } from "@/lib/i18n";
+import { csvResponse, csvStyle } from "@/lib/csv";
+
+/** The import template, with headers and example rows in the user's language. */
+export async function GET() {
+  const { t, locale } = await getT();
+  const { sep, dec } = csvStyle(locale);
+  return csvResponse([
+    [t("csv.number"), t("csv.name"), t("csv.phone"), t("csv.amount"), t("csv.due"), t("csv.description"), t("csv.payUrl")],
+    ["1050", t("csv.example1Name"), "358401234567", "850", "2026-12-31", t("csv.example1Desc"), ""],
+    ["", t("csv.example2Name"), "+358 50 111 2222", `320${dec}50`, "15.01.2027", t("csv.example2Desc"), "https://pay.example.com/abc"],
+  ], sep, "wakeelak-invoices-template.csv");
 }

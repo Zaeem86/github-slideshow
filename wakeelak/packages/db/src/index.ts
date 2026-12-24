@@ -7,7 +7,7 @@ export { schema };
 
 const globalForDb = globalThis as unknown as { __wakeelakPool?: Pool };
 
-const MISSING_URL = "DATABASE_URL غير معرّف. انسخ .env.example إلى .env";
+const MISSING_URL = "DATABASE_URL is not set. Copy .env.example to .env";
 
 function makePool() {
   const url = process.env.DATABASE_URL;

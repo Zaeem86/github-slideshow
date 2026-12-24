@@ -1,3 +1,4 @@
+import { fmtWeekday, type Locale } from "@wakeelak/i18n";
 /**
  * أدوات الوقت بتوقيت المحل. التواريخ المحلية نصوص YYYY-MM-DD والأوقات HH:MM،
  * والتحويل إلى لحظة UTC يتم بـ Intl دون مكتبات خارجية (ويعمل مع التوقيت الصيفي).
@@ -66,10 +67,7 @@ export function isValidTime(s: string): boolean {
   return /^([01]\d|2[0-3]):[0-5]\d$/.test(s);
 }
 
-export const DAY_NAMES = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
-
-/** «الأربعاء 23 ديسمبر» */
-export function humanDate(date: string): string {
-  const d = new Date(`${date}T12:00:00Z`);
-  return new Intl.DateTimeFormat("ar-u-ca-gregory-nu-latn", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" }).format(d);
+/** "Wednesday 23 December" (English by default, for tool results), or in the given language. */
+export function humanDate(date: string, locale: Locale = "en"): string {
+  return fmtWeekday(locale, date);
 }

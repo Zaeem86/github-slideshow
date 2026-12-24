@@ -3,39 +3,41 @@ import { addEntryAction, deleteEntryAction, pasteAction } from "@/app/actions/kn
 import { ActionForm } from "@/components/ActionForm";
 import { TryAgent } from "@/components/TryAgent";
 import { requireUser } from "@/lib/auth";
+import { getT, pageTitle } from "@/lib/i18n";
 import { can } from "@/lib/permissions";
 
-export const metadata = { title: "قاعدة المعرفة — وكيلك" };
+export const generateMetadata = pageTitle("nav.knowledge");
 
 export default async function KnowledgePage() {
   const user = await requireUser();
+  const { t } = await getT();
   const entries = await listKnowledge(user.business.id);
   const manage = can(user.role, "knowledge:manage");
   return (
     <>
       <div>
-        <h1>قاعدة المعرفة</h1>
-        <p className="mute">كل ما يحتاج الوكيل معرفته غير الخدمات والأسعار وساعات العمل: الموقع، طرق الدفع، سياسة الإلغاء، العروض، الأسئلة الشائعة. الوكيل لا يجيب إلا مما تكتبه هنا.</p>
+        <h1>{t("nav.knowledge")}</h1>
+        <p className="mute">{t("kb.intro")}</p>
       </div>
 
       <section className="card">
-        <h2>جرّب وكيلك</h2>
+        <h2>{t("kb.try")}</h2>
         <TryAgent />
       </section>
 
       {manage && (
         <div className="cols" style={{ gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,340px),1fr))" }}>
           <section className="card">
-            <h2>إضافة معلومة</h2>
-            <ActionForm action={addEntryAction} submit="إضافة">
-              <label>السؤال أو العنوان (اختياري)<input id="k-title" name="title" maxLength={200} placeholder="وين موقعكم؟" /></label>
-              <label>المعلومة<textarea id="k-text" name="text" required maxLength={3000} placeholder="نحن في حي النرجس، شارع الأمير…، بجانب…" /></label>
+            <h2>{t("kb.add")}</h2>
+            <ActionForm action={addEntryAction} submit={t("common.add")}>
+              <label>{t("kb.titleLabel")}<input id="k-title" name="title" maxLength={200} placeholder={t("kb.titlePh")} /></label>
+              <label>{t("kb.text")}<textarea id="k-text" name="text" required maxLength={3000} placeholder={t("kb.textPh")} /></label>
             </ActionForm>
           </section>
           <section className="card">
-            <h2>لصق نص طويل</h2>
-            <ActionForm action={pasteAction} submit="تقسيم وإضافة">
-              <label>الصق محتوى صفحة «من نحن» أو الأسئلة الشائعة<span className="hint">نقسمه إلى فقرات عند كل سطر فارغ.</span>
+            <h2>{t("kb.paste")}</h2>
+            <ActionForm action={pasteAction} submit={t("kb.pasteSubmit")}>
+              <label>{t("kb.pasteLabel")}<span className="hint">{t("kb.pasteHint")}</span>
                 <textarea id="k-bulk" name="bulk" required style={{ minHeight: 150 }} />
               </label>
             </ActionForm>
@@ -44,12 +46,12 @@ export default async function KnowledgePage() {
       )}
 
       <section className="card">
-        <h2>المعلومات المحفوظة ({entries.length})</h2>
-        {entries.length === 0 && <p className="empty">لا معلومات بعد. بدونها سيحوّل الوكيل أي سؤال خارج الأسعار والساعات إلى موظف.</p>}
+        <h2>{t("kb.saved", { count: entries.length })}</h2>
+        {entries.length === 0 && <p className="empty">{t("kb.empty")}</p>}
         {entries.map((e) => (
           <div className="row" key={e.id} style={{ alignItems: "flex-start" }}>
             <div>{e.title && <b>{e.title}</b>}<small style={{ whiteSpace: "pre-wrap", color: "var(--ink)" }}>{e.text}</small></div>
-            {manage && <form action={deleteEntryAction}><input type="hidden" name="id" value={e.id} /><button className="btn danger sm">حذف</button></form>}
+            {manage && <form action={deleteEntryAction}><input type="hidden" name="id" value={e.id} /><button className="btn danger sm">{t("common.delete")}</button></form>}
           </div>
         ))}
       </section>

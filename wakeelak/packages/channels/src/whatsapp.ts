@@ -22,15 +22,15 @@ export type InboundMessage = { phoneNumberId: string; from: string; name: string
 export type StatusUpdate = { wamid: string; status: string; error: string | null };
 
 const NON_TEXT: Record<string, string> = {
-  image: "[أرسل العميل صورة]", audio: "[أرسل العميل رسالة صوتية]", video: "[أرسل العميل فيديو]",
-  document: "[أرسل العميل ملفاً]", sticker: "[أرسل العميل ملصقاً]", location: "[أرسل العميل موقعاً]", contacts: "[أرسل العميل جهة اتصال]",
+  image: "[Customer sent a photo]", audio: "[Customer sent a voice message]", video: "[Customer sent a video]",
+  document: "[Customer sent a file]", sticker: "[Customer sent a sticker]", location: "[Customer sent a location]", contacts: "[Customer sent a contact]",
 };
 
 type Obj = Record<string, unknown>;
 const arr = (v: unknown): Obj[] => (Array.isArray(v) ? (v as Obj[]) : []);
 const obj = (v: unknown): Obj => (v && typeof v === "object" ? (v as Obj) : {});
 
-/** يستخرج الرسائل وتحديثات التسليم من جسم Webhook. يتجاهل ما لا يعرفه. */
+/** Extracts messages and delivery updates from a webhook body. Ignores anything unknown. */
 export function parseWebhook(body: unknown): { messages: InboundMessage[]; statuses: StatusUpdate[] } {
   const messages: InboundMessage[] = [];
   const statuses: StatusUpdate[] = [];
@@ -45,7 +45,7 @@ export function parseWebhook(body: unknown): { messages: InboundMessage[]; statu
         const text = type === "text" ? String(obj(m.text).body ?? "")
           : type === "button" ? String(obj(m.button).text ?? "")
           : type === "interactive" ? String(obj(obj(m.interactive).button_reply).title ?? obj(obj(m.interactive).list_reply).title ?? "")
-          : NON_TEXT[type] ?? `[رسالة من نوع ${type}]`;
+          : NON_TEXT[type] ?? `[Message of type ${type}]`;
         const from = String(m.from ?? "");
         if (!from || !m.id || !text.trim()) continue;
         messages.push({ phoneNumberId, from, name: names.get(from) ?? null, wamid: String(m.id), text: text.slice(0, 4000), timestamp: new Date(Number(m.timestamp ?? 0) * 1000 || Date.now()) });
@@ -86,7 +86,7 @@ const digits = (phone: string) => phone.replace(/[^0-9]/g, "");
 async function send(ch: WaChannel, payload: Obj): Promise<string> {
   const data = await graph(ch, `${encodeURIComponent(ch.phoneNumberId)}/messages`, { method: "POST", body: JSON.stringify({ messaging_product: "whatsapp", ...payload }) });
   const id = arr(data.messages)[0]?.id;
-  if (!id) throw new WhatsAppError("لم يُرجع واتساب معرف الرسالة");
+  if (!id) throw new WhatsAppError("WhatsApp returned no message id");
   return String(id);
 }
 

@@ -1,5 +1,6 @@
-/** إرسال رسالة صادرة (رد الوكيل أو الموظف) إلى قناة العميل. */
+/** Sends an outgoing message (agent or staff reply) to the customer's channel. */
 import { and, desc, eq } from "drizzle-orm";
+import { msg as encode } from "@wakeelak/i18n";
 import { channels, conversations, customers, db, messages, type Channel } from "@wakeelak/db";
 import { decryptSecret } from "./crypto";
 import { WhatsAppError, type WaChannel, type WhatsAppSender } from "./whatsapp";
@@ -7,7 +8,7 @@ import { WhatsAppError, type WaChannel, type WhatsAppSender } from "./whatsapp";
 export const WINDOW_MS = 24 * 60 * 60 * 1000;
 
 export function waChannel(ch: Channel): WaChannel {
-  if (!ch.tokenEncrypted) throw new WhatsAppError("لا يوجد رمز وصول لهذا الرقم");
+  if (!ch.tokenEncrypted) throw new WhatsAppError(encode("note.noToken"));
   return { phoneNumberId: ch.externalId, token: decryptSecret(ch.tokenEncrypted) };
 }
 
@@ -23,21 +24,21 @@ export async function deliverMessage(messageId: string, sender: WhatsAppSender, 
   if (!row) return "noop";
   const { msg, channel, phone } = row;
   if (msg.role !== "agent" && msg.role !== "staff") return "noop";
-  if (!channel || channel.kind !== "whatsapp") return "noop"; // الودجت يجلب الرسائل بنفسه
+  if (!channel || channel.kind !== "whatsapp") return "noop"; // the widget fetches messages itself
   if (msg.externalId) return "already";
 
   const fail = async (error: string) => {
     await db.update(messages).set({ deliveryStatus: "failed", deliveryError: error }).where(eq(messages.id, msg.id));
     return "failed" as const;
   };
-  if (!channel.active) return fail("رقم واتساب غير مفعّل");
-  if (!phone) return fail("لا يوجد رقم للعميل");
+  if (!channel.active) return fail(encode("note.waInactive"));
+  if (!phone) return fail(encode("note.noPhone"));
 
-  // واتساب يسمح بالرسائل الحرة فقط خلال 24 ساعة من آخر رسالة للعميل
+  // WhatsApp allows free-form messages only within 24 hours of the customer's last message
   const [lastIn] = await db.select({ at: messages.createdAt }).from(messages)
     .where(and(eq(messages.conversationId, msg.conversationId), eq(messages.role, "customer")))
     .orderBy(desc(messages.createdAt)).limit(1);
-  if (!lastIn || now.getTime() - lastIn.at.getTime() > WINDOW_MS) return fail("مرّت أكثر من 24 ساعة على آخر رسالة من العميل؛ واتساب لا يسمح إلا بالقوالب المعتمدة");
+  if (!lastIn || now.getTime() - lastIn.at.getTime() > WINDOW_MS) return fail(encode("note.window24h"));
 
   try {
     const wamid = await sender.sendText(waChannel(channel), phone, msg.body);
@@ -45,6 +46,6 @@ export async function deliverMessage(messageId: string, sender: WhatsAppSender, 
     return "sent";
   } catch (e) {
     if (e instanceof WhatsAppError && (e.status === undefined || e.status < 500)) return fail(e.message);
-    throw e; // خطأ مؤقت: يعيد الطابور المحاولة
+    throw e; // temporary error: the queue retries
   }
 }

@@ -1,30 +1,36 @@
 import { and, count, eq } from "drizzle-orm";
 import { businesses, db, usage, users, type Business } from "@wakeelak/db";
+import { msg, type MessageKey } from "@wakeelak/i18n";
 
 export type PlanId = "trial" | "starter" | "growth" | "business";
 export type Feature = "whatsapp" | "booking" | "invoices";
 
 export type Plan = {
   id: PlanId;
-  name: string;
+  /** Message key for the plan name */
+  name: MessageKey;
   /** السعر الشهري بالدولار (للعرض فقط؛ السعر الفعلي في Stripe). */
-  priceUsd: number;
+  /** Monthly price in the billing currency (BILLING_CURRENCY, default EUR) */
+  price: number;
   conversations: number;
   members: number;
   features: readonly Feature[];
-  blurb: string;
+  blurb: MessageKey;
 };
 
 /** الباقات كما في المخطط. التجربة تفتح كل شيء بحد محادثات أقل حتى يجرّب المحل المنتج كاملاً. */
 export const PLANS: Record<PlanId, Plan> = {
-  trial: { id: "trial", name: "تجربة مجانية", priceUsd: 0, conversations: 200, members: 5, features: ["whatsapp", "booking", "invoices"], blurb: "14 يوماً بكل المزايا" },
-  starter: { id: "starter", name: "البداية", priceUsd: 29, conversations: 500, members: 2, features: [], blurb: "ودجت الموقع ووكيل الردود" },
-  growth: { id: "growth", name: "النمو", priceUsd: 79, conversations: 2000, members: 5, features: ["whatsapp", "booking", "invoices"], blurb: "واتساب، المواعيد، والفواتير" },
-  business: { id: "business", name: "الأعمال", priceUsd: 149, conversations: 6000, members: 15, features: ["whatsapp", "booking", "invoices"], blurb: "للفروع والفرق الأكبر" },
+  trial: { id: "trial", name: "plan.trial", price: 0, conversations: 200, members: 5, features: ["whatsapp", "booking", "invoices"], blurb: "plan.trialBlurb" },
+  starter: { id: "starter", name: "plan.starter", price: 29, conversations: 500, members: 2, features: [], blurb: "plan.starterBlurb" },
+  growth: { id: "growth", name: "plan.growth", price: 79, conversations: 2000, members: 5, features: ["whatsapp", "booking", "invoices"], blurb: "plan.growthBlurb" },
+  business: { id: "business", name: "plan.business", price: 149, conversations: 6000, members: 15, features: ["whatsapp", "booking", "invoices"], blurb: "plan.businessBlurb" },
 };
 export const PAID_PLANS: PlanId[] = ["starter", "growth", "business"];
 
-export const FEATURE_LABELS: Record<Feature, string> = { whatsapp: "واتساب", booking: "وكيل المواعيد والتذكيرات", invoices: "الفواتير وتذكيرات الدفع" };
+export const FEATURE_LABELS: Record<Feature, MessageKey> = { whatsapp: "feature.whatsapp", booking: "feature.booking", invoices: "feature.invoices" };
+
+/** Currency the plan prices are charged in (must match the Stripe prices). */
+export const billingCurrency = () => process.env.BILLING_CURRENCY ?? "EUR";
 
 /** مهلة بعد فشل التجديد قبل إيقاف الوكيل، حتى يحدّث المحل بطاقته دون انقطاع. */
 export const PAST_DUE_GRACE_DAYS = 7;
@@ -107,18 +113,19 @@ export class PlanLimitError extends Error {
   constructor(message: string) { super(message); }
 }
 
-/** يُرمى عند إضافة عضو يتجاوز حد الباقة. */
+/** Thrown when adding a member beyond the plan limit. The message is a message key (msg()). */
 export async function assertCanAddMember(b: BillingFields & { id: string }) {
   const ent = entitlements(b);
   if ((await memberCount(b.id)) >= ent.plan.members) {
-    throw new PlanLimitError(`باقة «${ent.plan.name}» تسمح بـ ${ent.plan.members} أعضاء. رقِّ الباقة لإضافة المزيد.`);
+    throw new PlanLimitError(msg("plan.memberLimit", { plan: `@${ent.plan.name}`, count: ent.plan.members }));
   }
 }
 
+/** Message key (msg()) explaining why a feature is unavailable. */
 export function featureError(f: Feature, b: BillingFields) {
   const ent = entitlements(b);
-  if (!ent.active) return "اشتراكك غير فعّال. فعّله من صفحة الاشتراك لاستخدام هذه الميزة.";
-  return `${FEATURE_LABELS[f]} غير متاحة في باقة «${ent.plan.name}». رقِّ الباقة من صفحة الاشتراك.`;
+  if (!ent.active) return msg("plan.inactive");
+  return msg("plan.featureMissing", { feature: `@${FEATURE_LABELS[f]}`, plan: `@${ent.plan.name}` });
 }
 
 /** هل بقي للمحل محادثات جديدة هذا الشهر؟ */

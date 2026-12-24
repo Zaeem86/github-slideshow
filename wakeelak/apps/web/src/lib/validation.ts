@@ -1,44 +1,68 @@
 import { z } from "zod";
+import { LOCALES, msg, translateMsg, type MessageKey, type T } from "@wakeelak/i18n";
 
-export const TIMEZONES = ["Asia/Riyadh", "Asia/Dubai", "Asia/Kuwait", "Asia/Qatar", "Asia/Bahrain", "Asia/Muscat", "Africa/Cairo", "Asia/Amman", "Asia/Baghdad", "Africa/Casablanca", "Europe/Istanbul"] as const;
-export const CURRENCIES = ["SAR", "AED", "KWD", "QAR", "BHD", "OMR", "EGP", "JOD", "IQD", "MAD", "USD"] as const;
+/*
+ * Error messages here are message keys (see @wakeelak/i18n msg()); parseForm translates them
+ * into the language of whoever submitted the form.
+ */
 
-const email = z.string().trim().toLowerCase().email("البريد الإلكتروني غير صحيح").max(200);
-const password = z.string().min(8, "كلمة المرور 8 أحرف على الأقل").max(200);
-const name = (label: string) => z.string().trim().min(2, `${label} قصير جداً`).max(80, `${label} طويل جداً`);
+export const TIMEZONES = [
+  "Europe/Helsinki", "Europe/Stockholm", "Europe/Tallinn", "Europe/Oslo", "Europe/Copenhagen", "Europe/Berlin", "Europe/London",
+  "Asia/Riyadh", "Asia/Dubai", "Asia/Kuwait", "Asia/Qatar", "Asia/Bahrain", "Asia/Muscat", "Africa/Cairo", "Asia/Amman", "Asia/Baghdad", "Africa/Casablanca", "Europe/Istanbul",
+] as const;
+export const CURRENCIES = ["EUR", "SEK", "NOK", "DKK", "GBP", "USD", "SAR", "AED", "KWD", "QAR", "BHD", "OMR", "EGP", "JOD", "IQD", "MAD"] as const;
+export const DEFAULT_TIMEZONE = "Europe/Helsinki";
+
+/** The usual currency for a new business in this time zone. */
+export function currencyFor(timezone: string): (typeof CURRENCIES)[number] {
+  const map: Record<string, (typeof CURRENCIES)[number]> = {
+    "Europe/Stockholm": "SEK", "Europe/Oslo": "NOK", "Europe/Copenhagen": "DKK", "Europe/London": "GBP",
+    "Asia/Riyadh": "SAR", "Asia/Dubai": "AED", "Asia/Kuwait": "KWD", "Asia/Qatar": "QAR", "Asia/Bahrain": "BHD", "Asia/Muscat": "OMR",
+    "Africa/Cairo": "EGP", "Asia/Amman": "JOD", "Asia/Baghdad": "IQD", "Africa/Casablanca": "MAD", "Europe/Istanbul": "USD",
+  };
+  return map[timezone] ?? "EUR";
+}
+
+const localeField = z.enum(LOCALES);
+
+const email = z.string().trim().toLowerCase().email(msg("v.email")).max(200);
+const password = z.string().min(8, msg("v.passwordShort")).max(200);
+const name = (field: MessageKey) => z.string().trim().min(2, msg("v.tooShort", { field: `@${field}` })).max(80, msg("v.tooLong", { field: `@${field}` }));
 
 export const signupSchema = z.object({
-  businessName: name("اسم المحل"),
-  businessType: name("نوع النشاط"),
-  ownerName: name("الاسم"),
+  businessName: name("f.businessName"),
+  businessType: name("f.businessType"),
+  ownerName: name("f.name"),
   email,
   password,
-  timezone: z.enum(TIMEZONES).default("Asia/Riyadh"),
+  timezone: z.enum(TIMEZONES).default(DEFAULT_TIMEZONE),
+  locale: localeField.default("fi"),
 });
 
-export const loginSchema = z.object({ email, password: z.string().min(1, "أدخل كلمة المرور") });
+export const loginSchema = z.object({ email, password: z.string().min(1, msg("v.passwordRequired")) });
 
 export const settingsSchema = z.object({
-  name: name("اسم المحل"),
-  type: name("نوع النشاط"),
-  phone: z.string().trim().max(30).regex(/^\+?[0-9 ]*$/, "رقم الهاتف أرقام فقط").optional().transform((v) => v || null),
+  name: name("f.businessName"),
+  type: name("f.businessType"),
+  phone: z.string().trim().max(30).regex(/^\+?[0-9 ]*$/, msg("v.phoneDigits")).optional().transform((v) => v || null),
   timezone: z.enum(TIMEZONES),
   currency: z.enum(CURRENCIES),
+  locale: localeField,
   tone: z.enum(["friendly", "formal"]),
-  agentInstructions: z.string().trim().max(2000, "التعليمات أطول من 2000 حرف").optional().transform((v) => v || null),
+  agentInstructions: z.string().trim().max(2000, msg("v.instructionsLong", { max: 2000 })).optional().transform((v) => v || null),
 });
 
 export const memberSchema = z.object({
-  name: name("الاسم"),
+  name: name("f.name"),
   email,
   password,
   role: z.enum(["admin", "staff"]),
 });
 
 export const serviceSchema = z.object({
-  name: name("اسم الخدمة"),
-  price: z.coerce.number({ message: "السعر رقم" }).min(0, "السعر لا يكون سالباً").max(1_000_000),
-  durationMin: z.coerce.number({ message: "المدة رقم" }).int("المدة بالدقائق").min(5, "أقل مدة 5 دقائق").max(600, "أطول مدة 600 دقيقة"),
+  name: name("f.serviceName"),
+  price: z.coerce.number({ message: msg("v.priceNumber") }).min(0, msg("v.priceNegative")).max(1_000_000),
+  durationMin: z.coerce.number({ message: msg("v.durationNumber") }).int(msg("v.durationMinutes")).min(5, msg("v.durationMin", { min: 5 })).max(600, msg("v.durationMax", { max: 600 })),
 });
 
 const hhmm = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -48,76 +72,84 @@ const hhmm = /^([01]\d|2[0-3]):[0-5]\d$/;
  * الإغلاق قبل الفتح أو عنده (مثل 18:00–00:00) يعني بعد منتصف الليل.
  */
 export function parseHoursForm(form: FormData): { rows: { weekday: number; opens: string; closes: string }[] } | { error: string } {
-  const DAYS = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
   const rows: { weekday: number; opens: string; closes: string }[] = [];
   for (let d = 0; d < 7; d++) {
     if (!form.get(`d${d}_open`)) continue;
     for (const p of [1, 2]) {
       const o = String(form.get(`d${d}_o${p}`) ?? "").slice(0, 5), c = String(form.get(`d${d}_c${p}`) ?? "").slice(0, 5);
       if (!o && !c && p === 2) continue;
-      if (!hhmm.test(o) || !hhmm.test(c)) return { error: `أدخل وقتي الفتح والإغلاق ليوم ${DAYS[d]}` };
-      if (o === c) return { error: `وقت الفتح والإغلاق متساويان يوم ${DAYS[d]}` };
+      if (!hhmm.test(o) || !hhmm.test(c)) return { error: msg("v.hoursMissing", { day: `@day.${d}` }) };
+      if (o === c) return { error: msg("v.hoursEqual", { day: `@day.${d}` }) };
       rows.push({ weekday: d, opens: o, closes: c });
     }
     const day = rows.filter((r) => r.weekday === d);
-    if (day.length === 2 && day[1].opens < day[0].closes && day[0].closes > day[0].opens) return { error: `الفترتان متداخلتان يوم ${DAYS[d]}` };
+    if (day.length === 2 && day[1].opens < day[0].closes && day[0].closes > day[0].opens) return { error: msg("v.hoursOverlap", { day: `@day.${d}` }) };
   }
   return { rows };
 }
 
-/** رقم دولي اختياري: «+966 50…» أو «00966…». الرقم المحلي (05…) يُرفض لأن واتساب يحتاج رمز الدولة. */
-const phoneOpt = z.string().trim().max(30).regex(/^\+?[0-9 ]*$/, "رقم الهاتف أرقام فقط").optional()
-  .refine((v) => !v || /^(\+|00)[1-9]/.test(v.replace(/ /g, "")), "اكتب الجوال بالصيغة الدولية مع رمز الدولة، مثل +9665…")
+/** Optional international number: "+358 40…" or "00358…". Local numbers (040…) are rejected: WhatsApp needs the country code. */
+const phoneOpt = z.string().trim().max(30).regex(/^\+?[0-9 ]*$/, msg("v.phoneDigits")).optional()
+  .refine((v) => !v || /^(\+|00)[1-9]/.test(v.replace(/ /g, "")), msg("v.phoneIntl"))
   .transform((v) => (v ? `+${v.replace(/[^0-9]/g, "").replace(/^00/, "")}` : null));
 
 export const manualBookingSchema = z.object({
-  customerName: name("اسم العميل"),
+  customerName: name("f.customerName"),
   phone: phoneOpt,
-  serviceId: z.string().uuid("اختر الخدمة"),
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "اختر التاريخ"),
-  time: z.string().regex(hhmm, "اختر الوقت"),
+  serviceId: z.string().uuid(msg("v.pickService")),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, msg("v.pickDate")),
+  time: z.string().regex(hhmm, msg("v.pickTime")),
   staffId: z.string().optional().transform((v) => (v && v !== "any" ? v : null)),
   notes: z.string().trim().max(500).optional().transform((v) => v || null),
 });
 
 export const whatsappSchema = z.object({
-  phoneNumberId: z.string().trim().regex(/^[0-9]{5,30}$/, "معرف رقم الهاتف (Phone number ID) أرقام فقط"),
-  token: z.string().trim().min(20, "رمز الوصول قصير جداً").max(1000),
-  templateLanguage: z.string().trim().regex(/^[a-z]{2}(_[A-Z]{2})?$/, "رمز اللغة مثل ar أو en_US").default("ar"),
+  phoneNumberId: z.string().trim().regex(/^[0-9]{5,30}$/, msg("v.waPhoneId")),
+  token: z.string().trim().min(20, msg("v.waToken")).max(1000),
+  templateLanguage: z.string().trim().regex(/^[a-z]{2}(_[A-Z]{2})?$/, msg("v.waLang")),
 });
 
 export const invoiceSchema = z.object({
-  customerName: name("اسم العميل"),
+  customerName: name("f.customerName"),
   phone: phoneOpt,
-  amount: z.string().trim().min(1, "أدخل المبلغ").transform((v, ctx) => {
+  amount: z.string().trim().min(1, msg("v.amountRequired")).transform((v, ctx) => {
     const n = parseAmountInput(v);
-    if (n === null) { ctx.addIssue({ code: "custom", message: "المبلغ غير صحيح" }); return z.NEVER; }
+    if (n === null) { ctx.addIssue({ code: "custom", message: msg("v.amountInvalid") }); return z.NEVER; }
     return n;
   }),
-  dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "اختر تاريخ الاستحقاق"),
-  number: z.string().trim().max(40, "رقم الفاتورة طويل جداً").regex(/^[^\s/\\]*$/, "رقم الفاتورة بلا مسافات").optional().transform((v) => v?.replace(/^#/, "") || null),
+  dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, msg("v.pickDueDate")),
+  number: z.string().trim().max(40, msg("v.invoiceNumberLong")).regex(/^[^\s/\\]*$/, msg("v.invoiceNumberSpaces")).optional().transform((v) => v?.replace(/^#/, "") || null),
   description: z.string().trim().max(500).optional().transform((v) => v || null),
   payUrl: z.string().trim().max(500).optional().transform((v) => v || null)
-    .refine((v) => !v || /^https:\/\/[^\s]+$/.test(v), "رابط الدفع يجب أن يبدأ بـ https://"),
+    .refine((v) => !v || /^https:\/\/[^\s]+$/.test(v), msg("v.payUrl")),
 });
 
-/** «1,200.50» أو «١٢٠٠» ← بالمئات */
+/** "1,200.50", "1200,50" (Finnish decimal comma), "1 200" or Arabic digits → minor units */
 function parseAmountInput(raw: string): number | null {
-  const s = raw.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[,٬\s]/g, "").replace("٫", ".");
+  let s = raw.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[\s\u00a0\u202f٬]/g, "").replace("٫", ".");
+  // "120,50" / "1.200,50": a comma followed by 1–2 final digits is the decimal separator
+  if (/,\d{1,2}$/.test(s)) s = s.replace(/\./g, "").replace(",", ".");
+  else s = s.replace(/,/g, "");
   if (!/^\d+(\.\d{1,3})?$/.test(s)) return null;
   const v = Math.round(Number(s) * 100);
   return v > 0 && v < 1e12 ? v : null;
 }
 
 export const invoiceSettingsSchema = z.object({
-  paymentInstructions: z.string().trim().max(1000, "التعليمات أطول من 1000 حرف").optional().transform((v) => v || null),
+  paymentInstructions: z.string().trim().max(1000, msg("v.instructionsLong", { max: 1000 })).optional().transform((v) => v || null),
 });
 
-/** يحوّل FormData إلى كائن ويتحقق منه؛ يعيد أول رسالة خطأ بالعربية. */
-export function parseForm<T extends z.ZodType>(schema: T, form: FormData): { data: z.infer<T> } | { error: string } {
+/**
+ * Turns FormData into an object and validates it. Returns the first error, translated with `t`
+ * (without `t`, the raw message key — handy in tests).
+ */
+export function parseForm<S extends z.ZodType>(schema: S, form: FormData, t?: T): { data: z.infer<S> } | { error: string } {
   const res = schema.safeParse(Object.fromEntries(form));
   if (res.success) return { data: res.data };
-  return { error: res.error.issues[0]?.message ?? "البيانات غير صحيحة" };
+  const raw = res.error.issues[0]?.message ?? "common.invalid";
+  // zod's own messages (e.g. an unknown enum value) are not keys: show the generic one
+  const encoded = raw.split("?{")[0].includes(".") && !raw.includes(" ") ? raw : "common.invalid";
+  return { error: t ? translateMsg(t, encoded) : encoded };
 }
 
 export type FormState = { ok?: string; error?: string } | null;

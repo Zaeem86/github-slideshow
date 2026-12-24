@@ -1,3 +1,4 @@
+import { fmtWeekday, money, msg, translateMsg, translator } from "@wakeelak/i18n";
 /** الفواتير مع قاعدة البيانات (يحتاج TEST_DATABASE_URL). */
 import { beforeAll, describe, expect, it } from "vitest";
 import { randomUUID } from "node:crypto";
@@ -39,7 +40,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("الفواتير", () => {
     data = await import("@/lib/data/invoices");
     const accounts = await import("@/lib/data/accounts");
     now = at("2030-03-01", "08:00");
-    const mk = async (n: string) => (await accounts.createBusinessWithOwner({ businessName: n, businessType: "ورشة", timezone: TZ, ownerName: "م", email: `${randomUUID()}@t.local`, password: "12345678" })).businessId;
+    const mk = async (n: string) => (await accounts.createBusinessWithOwner({ businessName: n, businessType: "ورشة", timezone: TZ, ownerName: "م", email: `${randomUUID()}@t.local`, password: "12345678", locale: "ar" })).businessId;
     A = await mk("ورشة الفواتير"); B = await mk("محل آخر");
     // الاختبارات تحاكي تواريخ في 2030: اشتراك فعّال حتى ذلك الحين حتى لا تُلغى التذكيرات بانتهاء التجربة
     for (const id of [A, B]) await agent.setSubscription(id, { plan: "growth", status: "active", currentPeriodEnd: new Date("2031-01-01T00:00:00Z") });
@@ -93,7 +94,8 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("الفواتير", () => {
       { line: 4, number: null, name: "شركة النور", phone: "+966570000001", amountMinor: 30000, dueDate: "2030-04-15", description: null, payUrl: "https://pay.test/1" },
     ], now);
     expect(res.imported.map((x) => x.line)).toEqual([2, 4]);
-    expect(res.skipped).toEqual([{ line: 3, reason: "رقم الفاتورة 1001 موجود من قبل" }]);
+    expect(res.skipped).toEqual([{ line: 3, reason: msg("inv.numberTaken", { number: "1001" }) }]);
+    expect(translateMsg(translator("ar"), res.skipped[0].reason)).toBe("رقم الفاتورة 1001 مستخدم من قبل.");
     const nour = await dbm.db.select().from(dbm.customers).where(orm.and(orm.eq(dbm.customers.businessId, A), orm.eq(dbm.customers.phone, "+966570000001")));
     expect(nour).toHaveLength(1);
   });
@@ -121,10 +123,10 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("الفواتير", () => {
     expect((await agent.executeTool(other, "report_payment", { invoice_number: "M-77", note: "" })).isError).toBe(true);
 
     const r = await agent.executeTool(ctx, "report_payment", { invoice_number: "#M-77", note: "حولت أمس" });
-    expect(r.content).toContain("سُجّل");
+    expect(r.content).toContain("Recorded that the customer paid");
     const [row] = await dbm.db.select().from(dbm.invoices).where(orm.eq(dbm.invoices.id, inv.id));
     expect(row).toMatchObject({ status: "payment_claimed", claimNote: "حولت أمس" });
-    expect((await agent.executeTool(ctx, "report_payment", { invoice_number: "M-77", note: "" })).content).toContain("سبق");
+    expect((await agent.executeTool(ctx, "report_payment", { invoice_number: "M-77", note: "" })).content).toContain("already recorded");
   });
 
   it("إرسال التذكيرات بالقالب، والتصعيد للمالك بعد 7 أيام دون رسالة للعميل", async () => {
@@ -134,7 +136,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("الفواتير", () => {
     const mine = f.sent.filter((s) => s.params.includes("R-1"));
     expect(mine).toHaveLength(1);
     expect(mine[0].name).toBe("invoice_before_7d");
-    expect(mine[0].params).toEqual(["خالد", "ورشة الفواتير", "R-1", "850 SAR", "الجمعة، 10 مايو", `https://app.test/i/${inv.publicToken}`]);
+    expect(mine[0].params).toEqual(["خالد", "ورشة الفواتير", "R-1", money("ar", 85000, "SAR"), fmtWeekday("ar", "2030-05-10"), `https://app.test/i/${inv.publicToken}`]);
 
     const f2 = fakeSender();
     await ch.processDueReminders(f2.sender, at("2030-05-17", "10:05"));
@@ -143,7 +145,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("الفواتير", () => {
     expect(row.escalatedAt).not.toBeNull();
     expect((await data.listInvoices(A, "escalated")).some((i) => i.number === "R-1")).toBe(true);
     const r = await rems(inv.id);
-    expect(r.find((x) => x.template === "invoice_escalate")).toMatchObject({ status: "sent", note: "نُبّه صاحب المحل" });
+    expect(r.find((x) => x.template === "invoice_escalate")).toMatchObject({ status: "sent", note: msg("note.ownerAlerted") });
   });
 
   it("لا تذكير لفاتورة دُفعت أو لعميل أوقف التذكيرات", async () => {

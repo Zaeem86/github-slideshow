@@ -27,8 +27,10 @@ export const businesses = pgTable("businesses", {
   id: id(),
   name: text("name").notNull(),
   type: text("type").notNull(),
-  timezone: text("timezone").notNull().default("Asia/Riyadh"),
-  currency: text("currency").notNull().default("SAR"),
+  timezone: text("timezone").notNull().default("Europe/Helsinki"),
+  currency: text("currency").notNull().default("EUR"),
+  /** Language customers are served in (widget, invoice page, reminders): fi | sv | en | ar */
+  locale: text("locale").notNull().default("fi"),
   phone: text("phone"),
   tone: toneEnum("tone").notNull().default("friendly"),
   agentInstructions: text("agent_instructions"),
@@ -57,6 +59,8 @@ export const users = pgTable("users", {
   email: text("email").notNull(),
   passwordHash: text("password_hash").notNull(),
   role: roleEnum("role").notNull().default("staff"),
+  /** Dashboard language chosen by this user; null = the business's language */
+  locale: text("locale"),
   createdAt: createdAt(),
 }, (t) => [uniqueIndex("users_email_uq").on(sql`lower(${t.email})`)]);
 

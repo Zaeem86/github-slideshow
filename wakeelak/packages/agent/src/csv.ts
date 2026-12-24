@@ -1,8 +1,13 @@
 /**
- * قراءة ملف CSV للفواتير (من Excel: «حفظ باسم ← CSV UTF-8»).
- * يفهم العناوين بالعربية أو الإنجليزية، الفاصلة أو الفاصلة المنقوطة، الأرقام العربية، وعدة صيغ للتاريخ.
+ * Reads an invoice CSV (from Excel: "Save as → CSV UTF-8").
+ * Understands Finnish, Swedish, English or Arabic headers, comma or semicolon separators (Finnish Excel uses ";"),
+ * decimal commas, Arabic digits and several date formats.
+ * Row errors are message keys (see @wakeelak/i18n msg()), several joined by ERR_SEP.
  */
+import { msg } from "@wakeelak/i18n";
 import type { ImportRow } from "./invoices";
+
+export const ERR_SEP = "||";
 import { isValidDate } from "./time";
 
 export function parseCsv(text: string): string[][] {
@@ -29,26 +34,34 @@ export function parseCsv(text: string): string[][] {
 }
 
 const HEADERS: Record<keyof Omit<ImportRow, "line" | "amountMinor" | "dueDate"> | "amount" | "due", string[]> = {
-  number: ["رقم الفاتورة", "رقم", "الرقم", "number", "invoice", "invoice number", "invoice_number", "no"],
-  name: ["اسم العميل", "العميل", "الاسم", "name", "customer", "customer name"],
-  phone: ["الجوال", "الهاتف", "رقم الجوال", "جوال", "phone", "mobile", "whatsapp"],
-  amount: ["المبلغ", "القيمة", "الإجمالي", "amount", "total"],
-  due: ["تاريخ الاستحقاق", "الاستحقاق", "التاريخ", "due", "due date", "due_date", "date"],
-  description: ["الوصف", "البيان", "ملاحظات", "description", "notes"],
-  payUrl: ["رابط الدفع", "الرابط", "pay url", "pay_url", "payment link", "link"],
+  number: ["رقم الفاتورة", "رقم", "الرقم", "number", "invoice", "invoice number", "invoice_number", "no",
+    "laskun numero", "laskunumero", "lasku", "numero", "fakturanummer", "faktura", "nummer"],
+  name: ["اسم العميل", "العميل", "الاسم", "name", "customer", "customer name",
+    "asiakkaan nimi", "asiakas", "nimi", "kundens namn", "kund", "namn"],
+  phone: ["الجوال", "الهاتف", "رقم الجوال", "جوال", "phone", "mobile", "whatsapp",
+    "puhelin", "puhelinnumero", "matkapuhelin", "telefon", "telefonnummer", "mobil", "mobilnummer"],
+  amount: ["المبلغ", "القيمة", "الإجمالي", "amount", "total",
+    "summa", "määrä", "yhteensä", "belopp", "summa totalt", "totalt"],
+  due: ["تاريخ الاستحقاق", "الاستحقاق", "التاريخ", "due", "due date", "due_date", "date",
+    "eräpäivä", "erapaiva", "päivämäärä", "förfallodag", "förfallodatum", "datum"],
+  description: ["الوصف", "البيان", "ملاحظات", "description", "notes",
+    "kuvaus", "selite", "lisätiedot", "beskrivning", "anteckningar"],
+  payUrl: ["رابط الدفع", "الرابط", "pay url", "pay_url", "payment link", "link",
+    "maksulinkki", "linkki", "betalningslänk", "länk"],
 };
 
 const AR_DIGITS: Record<string, string> = { "٠": "0", "١": "1", "٢": "2", "٣": "3", "٤": "4", "٥": "5", "٦": "6", "٧": "7", "٨": "8", "٩": "9", "۰": "0", "۱": "1", "۲": "2", "۳": "3", "۴": "4", "۵": "5", "۶": "6", "۷": "7", "۸": "8", "۹": "9" };
 const latin = (s: string) => s.replace(/[٠-٩۰-۹]/g, (d) => AR_DIGITS[d]);
 
-/** «1,200.50» أو «١٬٢٠٠٫٥» أو «1200 ر.س» ← 120050 (بالمئات) */
+/** "1,200.50", "1 200,50 €", "١٬٢٠٠٫٥" or "1200 ر.س" → 120050 (minor units) */
 export function parseAmount(raw: string): number | null {
-  const t = latin(raw).replace(/٬/g, ",").replace(/٫/g, ".");
-  // أول رقم في النص فقط، حتى لا تُقرأ نقطة «ر.س» كفاصلة عشرية
+  // spaces (incl. no-break) group thousands in Finnish/Swedish: "1 200,50"
+  const t = latin(raw).replace(/٬/g, ",").replace(/٫/g, ".").replace(/(\d)[\s\u00a0\u202f](?=\d{3}\b)/g, "$1");
+  // first number only, so the dot in "ر.س" is not read as a decimal point
   const m = t.match(/(-?)(\d[\d.,]*\d|\d)/);
   if (!m || m[1] === "-") return null;
   let s = m[2];
-  // «1.200,50» (أوروبي) ← «1200.50»
+  // "1.200,50" (European) → "1200.50"
   if (/,\d{1,2}$/.test(s) && s.includes(".")) s = s.replace(/\./g, "").replace(",", ".");
   else if (/^\d+,\d{1,2}$/.test(s)) s = s.replace(",", ".");
   s = s.replace(/,/g, "");
@@ -57,14 +70,14 @@ export function parseAmount(raw: string): number | null {
   return v > 0 && v < 1e12 ? v : null;
 }
 
-/** YYYY-MM-DD أو YYYY/MM/DD أو DD/MM/YYYY أو رقم تاريخ Excel ← YYYY-MM-DD */
+/** YYYY-MM-DD, YYYY/MM/DD, DD/MM/YYYY, DD.MM.YYYY (Finnish) or an Excel serial date → YYYY-MM-DD */
 export function parseDate(raw: string): string | null {
   const s = latin(raw).trim();
   let m = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);
   if (m) return norm(m[1], m[2], m[3]);
   m = s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/);
   if (m) return norm(m[3], m[2], m[1]);
-  if (/^\d{5}$/.test(s)) { // رقم تسلسلي من Excel (الأيام منذ 1899-12-30)
+  if (/^\d{5}$/.test(s)) { // Excel serial number (days since 1899-12-30)
     const d = new Date(Date.UTC(1899, 11, 30) + Number(s) * 86400000);
     return d.toISOString().slice(0, 10);
   }
@@ -75,25 +88,26 @@ function norm(y: string, mo: string, d: string) {
   return isValidDate(v) ? v : null;
 }
 
-/** «+966 50…» أو «00966…» أو «9665…» (Excel يحذف +) ← «+9665…». الرقم المحلي (05…) خطأ. */
+/** "+358 40…", "00358…" or "35840…" (Excel drops the +) → "+35840…". A local number (040…) is an error. */
 export function parsePhone(raw: string): { phone: string | null } | { error: string } {
   const s = latin(raw).replace(/[\s()-]/g, "");
   if (!s) return { phone: null };
-  if (!/^\+?\d+$/.test(s)) return { error: "رقم الجوال غير صحيح" };
+  if (!/^\+?\d+$/.test(s)) return { error: msg("csv.badPhone") };
   const d = s.replace(/^\+/, "").replace(/^00/, "");
-  if (s.startsWith("0") && !s.startsWith("00")) return { error: "الجوال يحتاج رمز الدولة (مثل 9665…)" };
-  if (d.length < 8 || d.length > 15) return { error: "رقم الجوال غير صحيح" };
+  if (s.startsWith("0") && !s.startsWith("00")) return { error: msg("csv.needCountryCode") };
+  if (d.length < 8 || d.length > 15) return { error: msg("csv.badPhone") };
   return { phone: `+${d}` };
 }
 
+/** missingColumns holds column ids: "name" | "amount" | "due", or "empty" for an empty file. */
 export type ParsedImport = { rows: ImportRow[]; errors: { line: number; reason: string }[]; missingColumns: string[] };
 
 export function mapInvoiceRows(table: string[][]): ParsedImport {
-  if (!table.length) return { rows: [], errors: [], missingColumns: ["الملف فارغ"] };
+  if (!table.length) return { rows: [], errors: [], missingColumns: ["empty"] };
   const header = table[0].map((h) => h.trim().toLowerCase());
   const col = (k: keyof typeof HEADERS) => header.findIndex((h) => HEADERS[k].includes(h));
   const idx = { number: col("number"), name: col("name"), phone: col("phone"), amount: col("amount"), due: col("due"), description: col("description"), payUrl: col("payUrl") };
-  const missingColumns = [idx.name < 0 && "اسم العميل", idx.amount < 0 && "المبلغ", idx.due < 0 && "تاريخ الاستحقاق"].filter(Boolean) as string[];
+  const missingColumns = [idx.name < 0 && "name", idx.amount < 0 && "amount", idx.due < 0 && "due"].filter(Boolean) as string[];
   if (missingColumns.length) return { rows: [], errors: [], missingColumns };
 
   const rows: ImportRow[] = [];
@@ -109,16 +123,16 @@ export function mapInvoiceRows(table: string[][]): ParsedImport {
     const number = get(idx.number).replace(/^#/, "") || null;
     const payUrl = get(idx.payUrl) || null;
     const problems = [
-      name.length < 2 && "اسم العميل ناقص",
-      amountMinor === null && "المبلغ غير صحيح",
-      dueDate === null && "التاريخ غير مفهوم (استخدم 2026-12-31 أو 31/12/2026)",
+      name.length < 2 && msg("csv.noName"),
+      amountMinor === null && msg("v.amountInvalid"),
+      dueDate === null && msg("csv.badDate"),
       "error" in phone && phone.error,
-      payUrl && !/^https:\/\//.test(payUrl) && "رابط الدفع يجب أن يبدأ بـ https://",
-      number && seen.has(number) && `الرقم ${number} مكرر في الملف`,
-      number && number.length > 40 && "رقم الفاتورة طويل جداً",
+      payUrl && !/^https:\/\//.test(payUrl) && msg("v.payUrl"),
+      number && seen.has(number) && msg("csv.duplicate", { number }),
+      number && number.length > 40 && msg("v.invoiceNumberLong"),
     ].filter(Boolean) as string[];
     if (number) seen.add(number);
-    if (problems.length) { errors.push({ line, reason: problems.join("، ") }); return; }
+    if (problems.length) { errors.push({ line, reason: problems.join(ERR_SEP) }); return; }
     rows.push({ line, number, name: name.slice(0, 80), phone: "phone" in phone ? phone.phone : null, amountMinor: amountMinor!, dueDate: dueDate!, description: get(idx.description).slice(0, 500) || null, payUrl });
   });
   return { rows, errors, missingColumns: [] };

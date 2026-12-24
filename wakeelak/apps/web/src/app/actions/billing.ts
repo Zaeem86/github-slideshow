@@ -5,36 +5,39 @@ import { createCheckout, createPortal, StripeError, stripeConfigured } from "@wa
 import { appUrl } from "@/lib/app-url";
 import { userWith } from "@/lib/auth";
 import { billingRow } from "@/lib/data/billing";
+import { getT } from "@/lib/i18n";
 import type { FormState } from "@/lib/validation";
 
 export async function checkoutAction(_: FormState, form: FormData): Promise<FormState> {
+  const { t } = await getT();
   const user = await userWith("billing:manage");
-  if (!user) return { error: "الاشتراك يديره مالك المحل فقط." };
+  if (!user) return { error: t("bill.ownerOnly") };
   const plan = String(form.get("plan")) as PlanId;
-  if (!PAID_PLANS.includes(plan)) return { error: "باقة غير معروفة." };
-  if (!stripeConfigured()) return { error: "الدفع الإلكتروني غير مفعّل بعد. تواصل معنا لتفعيل الباقة." };
+  if (!PAID_PLANS.includes(plan)) return { error: t("bill.unknownPlan") };
+  if (!stripeConfigured()) return { error: t("bill.offlineShort") };
   const b = await billingRow(user.business.id);
-  if (b.stripeSubscriptionId && b.subscriptionStatus !== "canceled") return { error: "لديك اشتراك قائم. غيّر الباقة من «إدارة الاشتراك»." };
+  if (b.stripeSubscriptionId && b.subscriptionStatus !== "canceled") return { error: t("bill.hasSub") };
   let url: string;
   try {
-    url = await createCheckout({ business: b, email: user.email, plan, appUrl: await appUrl() });
+    url = await createCheckout({ business: b, email: user.email, plan, appUrl: await appUrl(), locale: (await getT()).locale });
   } catch (e) {
-    if (e instanceof StripeError) return { error: `تعذّر بدء الدفع: ${e.message}` };
+    if (e instanceof StripeError) return { error: t("bill.checkoutFailed", { reason: e.message }) };
     throw e;
   }
   redirect(url);
 }
 
 export async function portalAction(_: FormState): Promise<FormState> {
+  const { t } = await getT();
   const user = await userWith("billing:manage");
-  if (!user) return { error: "الاشتراك يديره مالك المحل فقط." };
+  if (!user) return { error: t("bill.ownerOnly") };
   const b = await billingRow(user.business.id);
-  if (!b.stripeCustomerId || !process.env.STRIPE_SECRET_KEY) return { error: "لا يوجد اشتراك إلكتروني لإدارته." };
+  if (!b.stripeCustomerId || !process.env.STRIPE_SECRET_KEY) return { error: t("bill.noSub") };
   let url: string;
   try {
-    url = await createPortal(b.stripeCustomerId, await appUrl());
+    url = await createPortal(b.stripeCustomerId, await appUrl(), (await getT()).locale);
   } catch (e) {
-    if (e instanceof StripeError) return { error: `تعذّر فتح بوابة الاشتراك: ${e.message}` };
+    if (e instanceof StripeError) return { error: t("bill.portalFailed", { reason: e.message }) };
     throw e;
   }
   redirect(url);

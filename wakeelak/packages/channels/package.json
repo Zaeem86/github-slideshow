@@ -9,6 +9,7 @@
   "dependencies": {
     "@wakeelak/agent": "*",
     "@wakeelak/db": "*",
+    "@wakeelak/i18n": "*",
     "drizzle-orm": "0.45.4"
   }
 }

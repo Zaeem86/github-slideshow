@@ -1,3 +1,4 @@
+import { msg, translateMsg, translator } from "@wakeelak/i18n";
 import { describe, expect, it } from "vitest";
 import { parseForm, serviceSchema, signupSchema } from "@/lib/validation";
 
@@ -9,9 +10,11 @@ describe("التحقق من النماذج", () => {
     expect("data" in r && r.data.email).toBe("mona@example.com");
   });
 
-  it("يعيد رسالة عربية لكلمة مرور قصيرة", () => {
-    const r = parseForm(signupSchema, fd({ businessName: "صالون", businessType: "صالون", ownerName: "منى", email: "a@b.co", password: "123", timezone: "Asia/Riyadh" }));
-    expect(r).toEqual({ error: "كلمة المرور 8 أحرف على الأقل" });
+  it("يعيد رسالة كلمة مرور قصيرة بلغة المستخدم", () => {
+    const f = fd({ businessName: "Kampaamo", businessType: "Kampaamo", ownerName: "Mona", email: "a@b.co", password: "123", timezone: "Europe/Helsinki" });
+    expect(parseForm(signupSchema, f)).toEqual({ error: "v.passwordShort" });
+    expect(parseForm(signupSchema, f, translator("ar"))).toEqual({ error: "كلمة المرور 8 أحرف على الأقل" });
+    expect(parseForm(signupSchema, f, translator("en"))).toEqual({ error: translator("en")("v.passwordShort") });
   });
 
   it("يرفض منطقة زمنية خارج القائمة", () => {
@@ -42,7 +45,9 @@ describe("الحجز اليدوي وساعات العمل", () => {
     expect(parseHoursForm(form({ d0_open: "on", d0_o1: "09:00", d0_c1: "12:00", d0_o2: "16:00", d0_c2: "22:00", d1_o1: "09:00", d1_c1: "12:00" })))
       .toEqual({ rows: [{ weekday: 0, opens: "09:00", closes: "12:00" }, { weekday: 0, opens: "16:00", closes: "22:00" }] });
     expect(parseHoursForm(form({ d2_open: "on", d2_o1: "18:00", d2_c1: "00:00" }))).toEqual({ rows: [{ weekday: 2, opens: "18:00", closes: "00:00" }] });
-    expect(parseHoursForm(form({ d3_open: "on", d3_o1: "10:00", d3_c1: "10:00" }))).toEqual({ error: "وقت الفتح والإغلاق متساويان يوم الأربعاء" });
-    expect(parseHoursForm(form({ d4_open: "on", d4_o1: "09:00", d4_c1: "14:00", d4_o2: "13:00", d4_c2: "18:00" }))).toEqual({ error: "الفترتان متداخلتان يوم الخميس" });
+    expect(parseHoursForm(form({ d3_open: "on", d3_o1: "10:00", d3_c1: "10:00" }))).toEqual({ error: msg("v.hoursEqual", { day: "@day.3" }) });
+    expect(translateMsg(translator("ar"), msg("v.hoursEqual", { day: "@day.3" }))).toBe("وقت الفتح والإغلاق متساويان يوم الأربعاء");
+    expect(parseHoursForm(form({ d4_open: "on", d4_o1: "09:00", d4_c1: "14:00", d4_o2: "13:00", d4_c2: "18:00" }))).toEqual({ error: msg("v.hoursOverlap", { day: "@day.4" }) });
+    expect(translateMsg(translator("ar"), msg("v.hoursOverlap", { day: "@day.4" }))).toBe("الفترتان متداخلتان يوم الخميس");
   });
 });

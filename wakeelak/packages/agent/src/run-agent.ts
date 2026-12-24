@@ -1,10 +1,11 @@
 import Anthropic from "@anthropic-ai/sdk";
+import { msg, toLocale, translator, type Locale } from "@wakeelak/i18n";
 import type { BusinessContext } from "./context";
 import { buildSystemPrompt } from "./prompt";
 import { entitlements, type Feature } from "./plans";
 import { executeTool, toolsFor, type HandoffReason, type ToolContext } from "./tools";
 
-/** النموذج الافتراضي. claude-opus-5-6 يتطلب احتفاظ Anthropic بالبيانات 30 يوماً؛ غيّره عبر AGENT_MODEL. */
+/** Default model. claude-opus-5-6 requires 30-day data retention at Anthropic; change it with AGENT_MODEL. */
 export const DEFAULT_MODEL = "claude-opus-5-6";
 const MAX_STEPS = 6;
 
@@ -18,29 +19,31 @@ export type AgentResult = {
   stopReason: string;
 };
 
-export const FALLBACK_REPLY = "شكراً لتواصلك. سأحوّل رسالتك إلى أحد الموظفين وسيرد عليك قريباً.";
+/** Sent when the agent can't answer; in the business's customer language. */
+export const fallbackReply = (locale: Locale | string) => translator(toLocale(locale))("agent.fallback");
 
-/** يحوّل سجل المحادثة المخزّن إلى رسائل API: العميل = user، الوكيل والموظف = assistant. */
+/** Turns the stored conversation into API messages: customer = user, assistant and staff = assistant. */
 export function toApiMessages(history: HistoryItem[]): Anthropic.Beta.BetaMessageParam[] {
   const msgs: Anthropic.Beta.BetaMessageParam[] = history
     .filter((h) => h.body.trim())
     .map((h) => h.role === "customer"
       ? { role: "user", content: h.body }
-      : { role: "assistant", content: h.role === "staff" ? `[موظف] ${h.body}` : h.body });
-  // يجب أن تبدأ المحادثة برسالة من المستخدم (مثلاً إن بدأها المحل بتذكير)
-  if (msgs[0]?.role === "assistant") msgs.unshift({ role: "user", content: "(بدأ المحل هذه المحادثة)" });
+      : { role: "assistant", content: h.role === "staff" ? `[Staff] ${h.body}` : h.body });
+  // The conversation must start with a user message (e.g. when the business started it with a reminder)
+  if (msgs[0]?.role === "assistant") msgs.unshift({ role: "user", content: "(The business started this conversation)" });
   return msgs;
 }
 
 function nowLine(tz: string, now: Date) {
-  const f = new Intl.DateTimeFormat("ar-u-ca-gregory-nu-latn", { timeZone: tz, weekday: "long", year: "numeric", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" });
-  return `الوقت الحالي في المحل: ${f.format(now)}.`;
+  const f = new Intl.DateTimeFormat("en-GB", { timeZone: tz, weekday: "long", year: "numeric", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  const iso = new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+  return `Current time at the business: ${f.format(now)} (${tz}); today is ${iso}.`;
 }
 
 /**
- * حلقة وكيل الردود: يرسل المحادثة إلى Claude، ينفّذ الأدوات التي يطلبها، ويكرر حتى يكتب رداً.
- * داخل الحلقة نضيف كل رد كاملاً كما هو (append-only). بين رسائل العميل نعيد بناء السجل نصاً فقط،
- * فلا نعيد إرسال كتل التفكير من دورات سابقة.
+ * The reply-agent loop: sends the conversation to Claude, runs the tools it asks for, and repeats until it writes a reply.
+ * Inside the loop each response is appended whole (append-only). Between customer messages the history is rebuilt
+ * as plain text, so thinking blocks from earlier turns are not resent.
  */
 export async function runAgent(opts: {
   client: Anthropic;
@@ -48,15 +51,17 @@ export async function runAgent(opts: {
   history: HistoryItem[];
   model?: string;
   now?: Date;
-  /** العميل والمحادثة الحاليان (للحجز). بدونهما تعمل أدوات الحجز في وضع التجربة. */
+  /** Current customer and conversation (for bookings). Without them the booking tools run in dry-run mode. */
   customerId?: string | null;
   conversationId?: string | null;
   dryRun?: boolean;
-  /** يتجاوز مزايا الباقة (الاختبارات). الافتراضي: من اشتراك المحل. */
+  /** Overrides plan features (tests). Default: from the business's subscription. */
   features?: ReadonlySet<Feature>;
 }): Promise<AgentResult> {
   const { client, ctx } = opts;
   const features = opts.features ?? entitlements(ctx.business, opts.now).features;
+  const t = translator(toLocale(ctx.business.locale));
+  const FALLBACK_REPLY = t("agent.fallback");
   const tools = toolsFor(features);
   const model = opts.model ?? process.env.AGENT_MODEL ?? DEFAULT_MODEL;
   const messages: Anthropic.Beta.BetaMessageParam[] = [
@@ -94,18 +99,18 @@ export async function runAgent(opts: {
     switch (res.stop_reason) {
       case "end_turn":
       case "stop_sequence":
-        return { text: text || FALLBACK_REPLY, handoff: text ? handoff : handoff ?? { reason: "unknown", summary: "لم يكتب الوكيل رداً" }, toolCalls, usage, stopReason: res.stop_reason };
+        return { text: text || FALLBACK_REPLY, handoff: text ? handoff : handoff ?? { reason: "unknown", summary: msg("agent.noReply") }, toolCalls, usage, stopReason: res.stop_reason };
       case "refusal":
-        return { text: FALLBACK_REPLY, handoff: { reason: "refusal", summary: "رفض النموذج الرد على هذه الرسالة" }, toolCalls, usage, stopReason: res.stop_reason };
+        return { text: FALLBACK_REPLY, handoff: { reason: "refusal", summary: msg("agent.refused") }, toolCalls, usage, stopReason: res.stop_reason };
       case "schema_enforcement_failed":
-        // لا ننفّذ أي أداة من هذا الرد؛ نعيد نفس الطلب مرة واحدة
+        // run none of this response's tools; resend the same request once
         if (schemaRetries++ < 1) continue;
-        return { text: FALLBACK_REPLY, handoff: { reason: "unknown", summary: "تعذّر على الوكيل استدعاء أداة بشكل صحيح" }, toolCalls, usage, stopReason: res.stop_reason };
+        return { text: FALLBACK_REPLY, handoff: { reason: "unknown", summary: msg("agent.toolFailed") }, toolCalls, usage, stopReason: res.stop_reason };
       case "tool_use":
         break;
       default:
-        // max_tokens وغيره: نستخدم النص إن وُجد ونحوّل لموظف
-        return { text: text || FALLBACK_REPLY, handoff: handoff ?? { reason: "unknown", summary: `توقف الوكيل (${res.stop_reason})` }, toolCalls, usage, stopReason: String(res.stop_reason) };
+        // max_tokens and others: use the text if any and hand over to staff
+        return { text: text || FALLBACK_REPLY, handoff: handoff ?? { reason: "unknown", summary: msg("agent.stopped", { reason: String(res.stop_reason) }) }, toolCalls, usage, stopReason: String(res.stop_reason) };
     }
 
     messages.push({ role: "assistant", content: res.content });
@@ -120,5 +125,5 @@ export async function runAgent(opts: {
     messages.push({ role: "user", content: results });
   }
 
-  return { text: FALLBACK_REPLY, handoff: handoff ?? { reason: "unknown", summary: "تجاوز الوكيل عدد الخطوات المسموح" }, toolCalls, usage, stopReason: "max_steps" };
+  return { text: FALLBACK_REPLY, handoff: handoff ?? { reason: "unknown", summary: msg("agent.maxSteps") }, toolCalls, usage, stopReason: "max_steps" };
 }

@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useI18n } from "@/components/I18n";
 
 type Msg = { id: string; role: "customer" | "agent" | "staff" | "system"; body: string; createdAt: string; pending?: boolean };
 
@@ -11,12 +12,13 @@ function visitorId(): string {
     if (!v) { v = crypto.randomUUID(); localStorage.setItem(KEY, v); }
     return v;
   } catch {
-    // متصفح يمنع التخزين: معرف لهذه الجلسة فقط
+    // browser blocks storage: an id for this session only
     return (window as unknown as { __wkv?: string }).__wkv ??= crypto.randomUUID();
   }
 }
 
 export function WidgetChat({ businessId, businessName }: { businessId: string; businessName: string }) {
+  const { t } = useI18n();
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [status, setStatus] = useState<string | null>(null);
   const [text, setText] = useState("");
@@ -40,7 +42,7 @@ export function WidgetChat({ businessId, businessName }: { businessId: string; b
       const data = (await res.json()) as { status: string | null; messages: Msg[] };
       setStatus(data.status);
       merge(data.messages);
-    } catch { /* انقطاع مؤقت: نحاول في الدورة التالية */ }
+    } catch { /* temporary outage: retry on the next poll */ }
   }, [api, merge]);
 
   useEffect(() => {
@@ -63,7 +65,7 @@ export function WidgetChat({ businessId, businessName }: { businessId: string; b
     if (!res?.ok) {
       setMsgs((m) => m.filter((x) => x.id !== temp.id));
       setText(body);
-      setError(res?.status === 429 ? "رسائل كثيرة خلال وقت قصير، انتظر قليلاً." : "تعذّر الإرسال، حاول مرة أخرى.");
+      setError(res?.status === 429 ? t("widget.tooFast") : t("widget.failed"));
       return;
     }
     poll();
@@ -77,25 +79,25 @@ export function WidgetChat({ businessId, businessName }: { businessId: string; b
     <div className="wchat">
       <header>
         <b>{businessName}</b>
-        <small>{human ? "سيرد عليك أحد الموظفين" : "يرد عادةً خلال ثوانٍ"}</small>
+        <small>{human ? t("widget.human") : t("widget.fast")}</small>
       </header>
       <div className="wlist" ref={list} aria-live="polite">
-        <div className="wm a">مرحباً! كيف أقدر أساعدك؟</div>
+        <div className="wm a">{t("widget.greeting")}</div>
         {msgs.filter((m) => m.role !== "system").map((m) => (
           <div key={m.id} className={`wm ${m.role === "customer" ? "c" : m.role === "staff" ? "s" : "a"}`}>
-            {m.role === "staff" && <small>موظف المحل</small>}
+            {m.role === "staff" && <small>{t("widget.staff")}</small>}
             {m.body}
           </div>
         ))}
-        {waiting && <div className="wm a typing" aria-label="يكتب">…</div>}
+        {waiting && <div className="wm a typing" aria-label={t("widget.typing")}>…</div>}
       </div>
       {error && <p className="werr" role="alert">{error}</p>}
       <form onSubmit={send}>
-        <label className="sr" htmlFor="w-text">رسالتك</label>
-        <input id="w-text" value={text} onChange={(e) => setText(e.target.value)} placeholder="اكتب رسالتك…" maxLength={1000} autoComplete="off" />
-        <button type="submit" disabled={!text.trim()}>إرسال</button>
+        <label className="sr" htmlFor="w-text">{t("widget.label")}</label>
+        <input id="w-text" value={text} onChange={(e) => setText(e.target.value)} placeholder={t("widget.placeholder")} maxLength={1000} autoComplete="off" />
+        <button type="submit" disabled={!text.trim()}>{t("widget.send")}</button>
       </form>
-      <footer>مدعوم من وكيلك</footer>
+      <footer>{t("pub.poweredBy")}</footer>
     </div>
   );
 }

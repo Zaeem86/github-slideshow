@@ -1,24 +1,23 @@
 import { localDate } from "@wakeelak/agent";
+import type { MessageKey } from "@wakeelak/i18n";
 import { getCurrentUser } from "@/lib/auth";
+import { csvResponse, csvStyle, csvText } from "@/lib/csv";
 import { exportInvoices } from "@/lib/data/invoices";
+import { getT } from "@/lib/i18n";
 import { can } from "@/lib/permissions";
 
-const STATUS: Record<string, string> = { draft: "مسودة", open: "مستحقة", payment_claimed: "ادعاء دفع", paid: "مدفوعة", void: "ملغاة" };
-/** نص حر (اسم، وصف، رقم): يُحمى من تنفيذه كمعادلة في Excel (=، +، -، @). الحقول التي نولدها نحن لا تحتاج ذلك. */
-const text = (v: string) => (/^[=+\-@\t\r]/.test(v) ? `'${v}` : v);
-const cell = (v: string) => (/[",\n\r]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
+const STATUS: Record<string, MessageKey> = { draft: "inv.draft", open: "invState.open", payment_claimed: "invState.claimed", paid: "invState.paid", void: "invState.void" };
 
-/** تصدير كل الفواتير كملف CSV يفتح في Excel بالعربية (UTF-8 مع BOM). */
+/** Exports every invoice as a CSV that opens in Excel in the user's language. */
 export async function GET() {
   const user = await getCurrentUser();
   if (!user || !can(user.role, "invoices:manage")) return new Response("forbidden", { status: 403 });
+  const { t, locale } = await getT();
+  const { sep, dec } = csvStyle(locale);
   const tz = user.business.timezone;
   const rows = await exportInvoices(user.business.id);
-  const lines = [
-    ["رقم الفاتورة", "اسم العميل", "الجوال", "المبلغ", "تاريخ الاستحقاق", "الحالة", "تاريخ الدفع", "الوصف"],
-    ...rows.map((r) => [text(r.number), text(r.customer ?? ""), r.phone ?? "", (r.amountMinor / 100).toFixed(2), localDate(r.dueDate, tz), STATUS[r.status] ?? r.status, r.paidAt ? localDate(r.paidAt, tz) : "", text(r.description ?? "")]),
-  ].map((r) => r.map(cell).join(","));
-  return new Response("\uFEFF" + lines.join("\r\n") + "\r\n", {
-    headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="invoices-${localDate(new Date(), tz)}.csv"`, "Cache-Control": "no-store" },
-  });
+  return csvResponse([
+    [t("csv.number"), t("csv.name"), t("csv.phone"), t("csv.amount"), t("csv.due"), t("csv.status"), t("csv.paidAt"), t("csv.description")],
+    ...rows.map((r) => [csvText(r.number), csvText(r.customer ?? ""), r.phone ?? "", (r.amountMinor / 100).toFixed(2).replace(".", dec), localDate(r.dueDate, tz), STATUS[r.status] ? t(STATUS[r.status]) : r.status, r.paidAt ? localDate(r.paidAt, tz) : "", csvText(r.description ?? "")]),
+  ], sep, `invoices-${localDate(new Date(), tz)}.csv`);
 }

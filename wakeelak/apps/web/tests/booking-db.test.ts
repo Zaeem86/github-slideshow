@@ -1,3 +1,4 @@
+import { fmtWeekday } from "@wakeelak/i18n";
 /** الحجز وواتساب والتذكيرات مع قاعدة البيانات (يحتاج TEST_DATABASE_URL). */
 import { beforeAll, describe, expect, it } from "vitest";
 import { createHmac, randomUUID } from "node:crypto";
@@ -45,7 +46,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("الحجز وواتساب وا�
     const accounts = await import("@/lib/data/accounts");
     const team = await import("@/lib/data/team");
     now = at("08:00", "2030-01-06");
-    const mk = async (n: string) => (await accounts.createBusinessWithOwner({ businessName: n, businessType: "صالون", timezone: TZ, ownerName: "م", email: `${randomUUID()}@t.local`, password: "12345678" })).businessId;
+    const mk = async (n: string) => (await accounts.createBusinessWithOwner({ businessName: n, businessType: "صالون", timezone: TZ, ownerName: "م", email: `${randomUUID()}@t.local`, password: "12345678", locale: "ar" })).businessId;
     A = await mk("محل الحجز أ"); B = await mk("محل الحجز ب");
     // الاختبارات تحاكي تواريخ في 2030: اشتراك فعّال حتى ذلك الحين حتى لا تُلغى التذكيرات بانتهاء التجربة
     for (const id of [A, B]) await agent.setSubscription(id, { plan: "growth", status: "active", currentPeriodEnd: new Date("2031-01-01T00:00:00Z") });
@@ -136,8 +137,8 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("الحجز وواتساب وا�
     expect(past.isError).toBe(true);
 
     const booked = await agent.executeTool(ctx, "book_appointment", { service: "قص شعر", date: "2030-01-08", time: "11:00", customer_name: "خالد" });
-    expect(booked.content).toContain("تم الحجز");
-    const id = booked.content.match(/رقم الحجز: ([0-9a-f-]{36})/)![1];
+    expect(booked.content).toContain("Booked.");
+    const id = booked.content.match(/Booking id: ([0-9a-f-]{36})/)![1];
 
     const list = await agent.executeTool(ctx, "list_my_appointments", {});
     expect(list.content).toContain(id);
@@ -148,12 +149,12 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("الحجز وواتساب وا�
     expect((await agent.executeTool(other, "cancel_appointment", { appointment_id: id })).isError).toBe(true);
 
     const moved = await agent.executeTool(ctx, "reschedule_appointment", { appointment_id: id, date: "2030-01-08", time: "12:00" });
-    expect(moved.content).toContain("تم نقل");
-    expect((await agent.executeTool(ctx, "cancel_appointment", { appointment_id: id })).content).toContain("تم إلغاء");
+    expect(moved.content).toContain("was moved to");
+    expect((await agent.executeTool(ctx, "cancel_appointment", { appointment_id: id })).content).toContain("was cancelled");
 
     // صندوق التجربة لا يكتب شيئاً
     const dry = await agent.executeTool({ businessId: A, customerId: null, conversationId: null, now, dryRun: true }, "book_appointment", { service: "قص شعر", date: "2030-01-08", time: "14:00", customer_name: "" });
-    expect(dry.content).toContain("وضع التجربة");
+    expect(dry.content).toContain("Try-it mode");
   });
 
   describe("واتساب", () => {
@@ -226,7 +227,9 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("الحجز وواتساب وا�
       const mine = f.sent.filter((s) => s.to === "+966522222222");
       expect(mine).toHaveLength(1);
       expect(mine[0]).toMatchObject({ kind: "template", name: "appointment_24h" });
-      expect(mine[0].params).toEqual(["سلمان", "قص شعر", "الأربعاء، 9 يناير الساعة 19:00", "محل الحجز أ"]);
+      // Arabic business: Arabic template, variables in the Arabic text's order
+      expect(mine[0].params).toEqual(["سلمان", "قص شعر", "محل الحجز أ", fmtWeekday("ar", "2030-01-09"), "19:00"]);
+      expect(fmtWeekday("ar", "2030-01-09")).toContain("الأربعاء");
       expect(f.sent.some((s) => s.to === "+966533333333")).toBe(false);
       expect(run.sent).toBeGreaterThanOrEqual(1);
 

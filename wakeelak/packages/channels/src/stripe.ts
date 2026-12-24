@@ -43,7 +43,7 @@ export function formEncode(obj: Record<string, unknown>, prefix = ""): string {
 
 async function stripe<T>(method: "GET" | "POST" | "DELETE", path: string, body?: Record<string, unknown>): Promise<T> {
   const key = process.env.STRIPE_SECRET_KEY;
-  if (!key) throw new StripeError("STRIPE_SECRET_KEY غير مضبوط");
+  if (!key) throw new StripeError("STRIPE_SECRET_KEY is not set");
   const base = process.env.STRIPE_API_URL ?? "https://api.stripe.com";
   const res = await fetch(`${base}/v1/${path}`, {
     method,
@@ -56,13 +56,13 @@ async function stripe<T>(method: "GET" | "POST" | "DELETE", path: string, body?:
   return json;
 }
 
-/** ينشئ جلسة دفع لاشتراك جديد ويعيد رابطها. */
+/** Creates a checkout session for a new subscription and returns its URL. The page opens in the user's language. */
 export async function createCheckout(opts: {
   business: { id: string; name: string; stripeCustomerId: string | null };
-  email: string; plan: PlanId; appUrl: string;
+  email: string; plan: PlanId; appUrl: string; locale?: string;
 }): Promise<string> {
   const price = priceFor(opts.plan);
-  if (!price) throw new StripeError(`لا يوجد سعر Stripe لباقة ${opts.plan}`);
+  if (!price) throw new StripeError(`No Stripe price for plan ${opts.plan}`);
   let customer = opts.business.stripeCustomerId;
   if (!customer) {
     const c = await stripe<{ id: string }>("POST", "customers", { name: opts.business.name, email: opts.email, metadata: { business_id: opts.business.id } });
@@ -79,13 +79,14 @@ export async function createCheckout(opts: {
     subscription_data: { metadata: { business_id: opts.business.id } },
     metadata: { business_id: opts.business.id },
     allow_promotion_codes: "true",
+    locale: opts.locale ?? "auto",
   });
   return s.url;
 }
 
-/** بوابة Stripe لتغيير الباقة أو البطاقة أو الإلغاء. */
-export async function createPortal(customerId: string, appUrl: string): Promise<string> {
-  const s = await stripe<{ url: string }>("POST", "billing_portal/sessions", { customer: customerId, return_url: `${appUrl}/dashboard/billing` });
+/** Stripe portal to change plan or card, or cancel. */
+export async function createPortal(customerId: string, appUrl: string, locale?: string): Promise<string> {
+  const s = await stripe<{ url: string }>("POST", "billing_portal/sessions", { customer: customerId, return_url: `${appUrl}/dashboard/billing`, locale: locale ?? "auto" });
   return s.url;
 }
 

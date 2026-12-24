@@ -2,15 +2,24 @@ import { and, desc, eq, sql } from "drizzle-orm";
 import { db, knowledgeChunks } from "@wakeelak/db";
 import { normalizeArabic } from "@wakeelak/db/arabic";
 
-// كلمات شائعة لا تفيد في البحث
-const STOP = new Set(["كم", "هل", "ما", "ماذا", "متي", "اين", "في", "من", "عن", "علي", "الي", "او", "و", "يا", "انتم", "عندكم", "لديكم", "ابي", "ابغي", "اريد", "ممكن", "لو", "سمحت", "مرحبا", "السلام", "عليكم", "شو", "ايش", "وش", "هو", "هي", "the", "a", "is"]);
+// Common words that don't help search (Arabic, Finnish, Swedish, English)
+const STOP = new Set([
+  "كم", "هل", "ما", "ماذا", "متي", "اين", "في", "من", "عن", "علي", "الي", "او", "و", "يا", "انتم", "عندكم", "لديكم", "ابي", "ابغي", "اريد", "ممكن", "لو", "سمحت", "مرحبا", "السلام", "عليكم", "شو", "ايش", "وش", "هو", "هي",
+  "the", "a", "an", "is", "are", "do", "does", "you", "your", "i", "we", "can", "what", "where", "when", "how", "which", "to", "of", "in", "on", "for", "and", "or", "it", "have", "hi", "hello", "please",
+  "mita", "missa", "milloin", "miten", "kuinka", "onko", "ja", "tai", "on", "te", "teilla", "teidan", "mina", "voinko", "voiko", "hei", "moi", "kiitos", "se", "ne", "etta",
+  "vad", "var", "nar", "hur", "vilken", "ar", "och", "eller", "ni", "er", "jag", "kan", "har", "hej", "tack", "det", "den", "en", "ett", "att", "pa", "i", "for",
+]);
 
-/** يقسم السؤال إلى كلمات مفيدة بعد التوحيد، ويحذف «ال» وحروف الجر الملتصقة بها. */
+/**
+ * Splits a question into useful words after normalising. Strips the Arabic article and attached prepositions;
+ * long Latin-script words are cut to a stem so Finnish/Swedish inflections still match ("sijaitsette" ~ "sijaitsemme").
+ */
 export function searchTokens(query: string): string[] {
   const out = new Set<string>();
   for (let w of normalizeArabic(query).split(" ")) {
     if (STOP.has(w)) continue;
     if (w.length > 4) w = w.replace(/^(وال|بال|كال|فال|لل|ال)/, "");
+    if (/^[a-z]+$/.test(w) && w.length >= 7) w = w.slice(0, Math.max(4, w.length - 4)); // kortilla→kort (kortti, kort)
     if (w.length >= 2 && !STOP.has(w)) out.add(w);
   }
   return [...out].slice(0, 12);
@@ -19,7 +28,7 @@ export function searchTokens(query: string): string[] {
 export type KnowledgeHit = { id: string; title: string | null; text: string; score: number };
 
 /**
- * يبحث في معرفة المحل: نقطة لكل كلمة موجودة في النص + تشابه الحروف للتسامح مع الأخطاء الإملائية.
+ * Searches the business's knowledge: a point for every word found in the text + character similarity to tolerate typos.
  */
 export async function searchKnowledge(businessId: string, query: string, limit = 4): Promise<KnowledgeHit[]> {
   const q = normalizeArabic(query);

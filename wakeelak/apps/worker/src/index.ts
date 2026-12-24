@@ -1,3 +1,4 @@
+import { msg } from "@wakeelak/i18n";
 /**
  * العامل الخلفي:
  * - inbound-messages: يشغّل الوكيل على رسائل العملاء ويحفظ ردوده.
@@ -35,7 +36,7 @@ inbound.on("failed", async (job, err) => {
     const id = job.data.conversationId;
     const [conv] = await db.update(conversations).set({ status: "needs_human" })
       .where(and(eq(conversations.id, id), eq(conversations.status, "bot"))).returning();
-    if (conv) await db.insert(handoffs).values({ businessId: conv.businessId, conversationId: id, reason: "unknown", summary: "تعذّر على الوكيل الرد آلياً (خطأ تقني)" });
+    if (conv) await db.insert(handoffs).values({ businessId: conv.businessId, conversationId: id, reason: "unknown", summary: msg("agent.workerFailed") });
   }
 });
 

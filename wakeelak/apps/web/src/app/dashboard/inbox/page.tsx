@@ -1,42 +1,46 @@
 import Link from "next/link";
+import type { MessageKey } from "@wakeelak/i18n";
 import { AutoRefresh } from "@/components/AutoRefresh";
 import { requireUser } from "@/lib/auth";
 import { inboxCounts, listConversations, type InboxFilter } from "@/lib/data/inbox";
-import { date, time } from "@/lib/format";
+import { formatter } from "@/lib/format";
+import { getT, pageTitle } from "@/lib/i18n";
 import { CHANNEL, CONV_STATUS } from "@/lib/labels";
 
-export const metadata = { title: "المحادثات — وكيلك" };
+export const generateMetadata = pageTitle("nav.inbox");
 
-const TABS: { key: InboxFilter; label: string; status?: string }[] = [
-  { key: "attention", label: "تحتاج تدخلك", status: "needs_human" },
-  { key: "all", label: "كل المفتوحة" },
-  { key: "bot", label: "مع الوكيل", status: "bot" },
-  { key: "human", label: "مع موظف", status: "human" },
-  { key: "closed", label: "مغلقة", status: "closed" },
+const TABS: { key: InboxFilter; label: MessageKey; status?: string }[] = [
+  { key: "attention", label: "conv.needsHuman", status: "needs_human" },
+  { key: "all", label: "inbox.allOpen" },
+  { key: "bot", label: "conv.bot", status: "bot" },
+  { key: "human", label: "conv.human", status: "human" },
+  { key: "closed", label: "conv.closed", status: "closed" },
 ];
 
 export default async function InboxPage({ searchParams }: { searchParams: Promise<{ f?: string }> }) {
   const user = await requireUser();
+  const { t, locale } = await getT();
+  const fmt = formatter(locale);
   const f = (await searchParams).f;
-  const filter: InboxFilter = TABS.some((t) => t.key === f) ? (f as InboxFilter) : "attention";
+  const filter: InboxFilter = TABS.some((tab) => tab.key === f) ? (f as InboxFilter) : "attention";
   const [list, counts] = await Promise.all([listConversations(user.business.id, filter), inboxCounts(user.business.id)]);
   const tz = user.business.timezone;
-  const today = date(new Date(), tz);
+  const today = fmt.date(new Date(), tz);
   return (
     <>
       <AutoRefresh />
-      <h1>المحادثات</h1>
-      <nav className="tabs" aria-label="تصفية المحادثات">
-        {TABS.map((t) => (
-          <Link key={t.key} href={`/dashboard/inbox?f=${t.key}`} aria-current={filter === t.key ? "page" : undefined}>
-            {t.label}{t.status && counts[t.status] ? <span className="count">{counts[t.status]}</span> : null}
+      <h1>{t("nav.inbox")}</h1>
+      <nav className="tabs" aria-label={t("inbox.filter")}>
+        {TABS.map((tab) => (
+          <Link key={tab.key} href={`/dashboard/inbox?f=${tab.key}`} aria-current={filter === tab.key ? "page" : undefined}>
+            {t(tab.label)}{tab.status && counts[tab.status] ? <span className="count">{counts[tab.status]}</span> : null}
           </Link>
         ))}
       </nav>
       <section className="card" style={{ padding: 0 }}>
         {list.length === 0 && (
           <p className="empty" style={{ padding: 20 }}>
-            {filter === "attention" ? "لا محادثات تنتظرك. الوكيل يتولى الأمر." : "لا محادثات هنا بعد. ركّب ودجت الموقع من الإعدادات لتبدأ المحادثات."}
+            {filter === "attention" ? t("inbox.emptyAttention") : t("inbox.empty")}
           </p>
         )}
         {list.map((c) => {
@@ -45,12 +49,12 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
           return (
             <Link key={c.id} href={`/dashboard/inbox/${c.id}`} className="conv">
               <div>
-                <b>{c.customer ?? c.phone ?? "عميل"}</b>{c.channel && <span className="tag">{CHANNEL[c.channel] ?? c.channel}</span>}
-                <small>{c.lastRole === "customer" ? "" : c.lastRole === "staff" ? "أنت: " : "الوكيل: "}{(c.last ?? "").slice(0, 90)}</small>
+                <b>{c.customer ?? c.phone ?? t("home.customer")}</b>{c.channel && <span className="tag">{CHANNEL[c.channel] ? t(CHANNEL[c.channel]) : c.channel}</span>}
+                <small>{c.lastRole === "customer" ? "" : c.lastRole === "staff" ? t("inbox.you") : t("inbox.agentPrefix")}{(c.last ?? "").slice(0, 90)}</small>
               </div>
               <div className="meta">
-                <span className={`st ${cls}`}>{label}</span>
-                <small>{date(at, tz) === today ? time(at, tz) : date(at, tz)}</small>
+                <span className={`st ${cls}`}>{t(label)}</span>
+                <small>{fmt.date(at, tz) === today ? fmt.time(at, tz) : fmt.date(at, tz)}</small>
               </div>
             </Link>
           );

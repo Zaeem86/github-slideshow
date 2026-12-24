@@ -2,29 +2,31 @@
 import { useState } from "react";
 import { sendFeedbackAction } from "@/app/actions/platform";
 import { ActionForm } from "./ActionForm";
+import { useI18n } from "./I18n";
 
-/** زر عائم لإرسال ملاحظة لفريق المنصة خلال الإطلاق التجريبي. */
+/** Floating button to send feedback to the platform team during the pilot. */
 export function FeedbackButton() {
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   return (
     <div className="fb">
       {open && (
-        <div className="fb-panel card" role="dialog" aria-label="أرسل ملاحظة لفريق وكيلك">
-          <div className="fb-head"><b>ملاحظتك تهمنا</b><button type="button" className="link" onClick={() => setOpen(false)} aria-label="إغلاق">✕</button></div>
-          <ActionForm action={sendFeedbackAction} submit="أرسل" pendingLabel="جارٍ الإرسال…">
-            <label htmlFor="fb-kind">النوع</label>
+        <div className="fb-panel card" role="dialog" aria-label={t("fb.dialog")}>
+          <div className="fb-head"><b>{t("fb.title")}</b><button type="button" className="link" onClick={() => setOpen(false)} aria-label={t("common.close")}>✕</button></div>
+          <ActionForm action={sendFeedbackAction} submit={t("fb.send")} pendingLabel={t("inbox.sending")}>
+            <label htmlFor="fb-kind">{t("fb.kind")}</label>
             <select id="fb-kind" name="kind" defaultValue="idea">
-              <option value="idea">اقتراح</option>
-              <option value="bug">مشكلة</option>
-              <option value="praise">شكر</option>
-              <option value="other">أخرى</option>
+              <option value="idea">{t("fb.idea")}</option>
+              <option value="bug">{t("fb.bug")}</option>
+              <option value="praise">{t("fb.praise")}</option>
+              <option value="other">{t("fb.other")}</option>
             </select>
-            <label htmlFor="fb-body">الملاحظة</label>
-            <textarea id="fb-body" name="body" rows={4} required maxLength={2000} placeholder="ماذا أعجبك؟ ما الذي لم ينجح؟" />
+            <label htmlFor="fb-body">{t("fb.body")}</label>
+            <textarea id="fb-body" name="body" rows={4} required maxLength={2000} placeholder={t("fb.placeholder")} />
           </ActionForm>
         </div>
       )}
-      <button type="button" className="fb-btn" onClick={() => setOpen((o) => !o)} aria-expanded={open}>ملاحظاتك</button>
+      <button type="button" className="fb-btn" onClick={() => setOpen((o) => !o)} aria-expanded={open}>{t("fb.button")}</button>
     </div>
   );
 }

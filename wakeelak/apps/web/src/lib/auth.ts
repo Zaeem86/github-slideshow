@@ -38,7 +38,9 @@ export type CurrentUser = {
   name: string;
   email: string;
   role: Role;
-  business: { id: string; name: string; timezone: string; currency: string };
+  /** Dashboard language chosen by the user, or null */
+  locale: string | null;
+  business: { id: string; name: string; timezone: string; currency: string; locale: string };
 };
 
 /** المستخدم الحالي مع محله، أو null. مخزَّن مؤقتاً لكل طلب. */
@@ -47,8 +49,8 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   if (!token) return null;
   const [row] = await db
     .select({
-      id: users.id, name: users.name, email: users.email, role: users.role,
-      bId: businesses.id, bName: businesses.name, tz: businesses.timezone, cur: businesses.currency,
+      id: users.id, name: users.name, email: users.email, role: users.role, locale: users.locale,
+      bId: businesses.id, bName: businesses.name, tz: businesses.timezone, cur: businesses.currency, bLocale: businesses.locale,
     })
     .from(sessions)
     .innerJoin(users, eq(users.id, sessions.userId))
@@ -57,8 +59,8 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     .limit(1);
   if (!row) return null;
   return {
-    id: row.id, name: row.name, email: row.email, role: row.role,
-    business: { id: row.bId, name: row.bName, timezone: row.tz, currency: row.cur },
+    id: row.id, name: row.name, email: row.email, role: row.role, locale: row.locale,
+    business: { id: row.bId, name: row.bName, timezone: row.tz, currency: row.cur, locale: row.bLocale },
   };
 });
 

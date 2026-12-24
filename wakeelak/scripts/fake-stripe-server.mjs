@@ -21,7 +21,7 @@ const subs = new Map();
 const log = [];
 
 const json = (res, code, body) => { res.writeHead(code, { "content-type": "application/json" }); res.end(JSON.stringify(body)); };
-const html = (res, body) => { res.writeHead(200, { "content-type": "text/html; charset=utf-8" }); res.end(`<!doctype html><html dir="rtl" lang="ar"><meta charset="utf-8"><title>Stripe تجريبي</title><body style="font-family:system-ui;max-width:420px;margin:40px auto">${body}</body></html>`); };
+const html = (res, body) => { res.writeHead(200, { "content-type": "text/html; charset=utf-8" }); res.end(`<!doctype html><html lang="en"><meta charset="utf-8"><title>Test Stripe</title><body style="font-family:system-ui;max-width:420px;margin:40px auto">${body}</body></html>`); };
 const readBody = (req) => new Promise((r) => { let s = ""; req.on("data", (c) => (s += c)); req.on("end", () => r(s)); });
 
 async function send(type, object) {
@@ -48,7 +48,7 @@ createServer(async (req, res) => {
   if (pay) {
     const s = sessions.get(pay[1]);
     if (!s) return json(res, 404, {});
-    if (req.method === "GET") return html(res, `<h1>دفع تجريبي</h1><p>السعر: <b id="price">${s.price}</b></p><form method="post"><button id="pay">ادفع الآن</button></form><a href="${s.cancel_url}">إلغاء</a>`);
+    if (req.method === "GET") return html(res, `<h1>Test payment</h1><p>Price: <b id="price">${s.price}</b></p><form method="post"><button id="pay">Pay now</button></form><a href="${s.cancel_url}">Cancel</a>`);
     const sub = { id: id("sub"), customer: s.customer, price: s.price, status: "active", metadata: s.metadata };
     subs.set(sub.id, sub);
     await send("checkout.session.completed", { id: s.id, object: "checkout.session", customer: s.customer, subscription: sub.id, client_reference_id: s.client_reference_id, metadata: s.metadata });
@@ -59,10 +59,10 @@ createServer(async (req, res) => {
   const portal = p.match(/^\/portal\/(cus_\w+)$/);
   if (portal) {
     const sub = [...subs.values()].find((x) => x.customer === portal[1] && x.status !== "canceled");
-    if (req.method === "GET") return html(res, `<h1>إدارة الاشتراك</h1><p id="state">${sub ? `${sub.price} · ${sub.status}` : "لا اشتراك"}</p>
-      <form method="post"><input type="hidden" name="do" value="fail"><button id="fail">محاكاة فشل التجديد</button></form>
-      <form method="post"><input type="hidden" name="do" value="cancel"><button id="cancel">إلغاء الاشتراك فوراً</button></form>
-      <a id="back" href="${url.searchParams.get("return") ?? "/"}">رجوع</a>`);
+    if (req.method === "GET") return html(res, `<h1>Manage subscription</h1><p id="state">${sub ? `${sub.price} · ${sub.status}` : "No subscription"}</p>
+      <form method="post"><input type="hidden" name="do" value="fail"><button id="fail">Simulate failed renewal</button></form>
+      <form method="post"><input type="hidden" name="do" value="cancel"><button id="cancel">Cancel subscription now</button></form>
+      <a id="back" href="${url.searchParams.get("return") ?? "/"}">Back</a>`);
     const form = new URLSearchParams(await readBody(req));
     if (sub && form.get("do") === "fail") { sub.status = "past_due"; await send("customer.subscription.updated", subObject(sub)); }
     if (sub && form.get("do") === "cancel") { sub.status = "canceled"; await send("customer.subscription.deleted", subObject(sub)); }

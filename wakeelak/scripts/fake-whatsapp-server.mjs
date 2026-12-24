@@ -22,7 +22,7 @@ createServer((req, res) => {
   if (!auth.startsWith("Bearer fake-")) return json(res, 401, { error: { message: "Invalid OAuth access token", code: 190 } });
   const [, phoneId, action] = url.pathname.split("/");
   if (req.method === "GET" && phoneId && !action) {
-    return json(res, 200, { id: phoneId, display_phone_number: "+966 55 123 4567", verified_name: "صالون تجريبي" });
+    return json(res, 200, { id: phoneId, display_phone_number: "+358 40 123 4567", verified_name: "Test Salon" });
   }
   if (req.method === "POST" && action === "messages") {
     let raw = "";

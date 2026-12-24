@@ -61,7 +61,7 @@ export async function publicInvoice(token: string) {
   const [row] = await db.select({
     id: invoices.id, businessId: invoices.businessId, number: invoices.number, amountMinor: invoices.amountMinor, dueDate: invoices.dueDate,
     status: invoices.status, description: invoices.description, payUrl: invoices.payUrl, claimedAt: invoices.claimedAt, paidAt: invoices.paidAt,
-    customer: customers.name, business: businesses.name, currency: businesses.currency, timezone: businesses.timezone,
+    customer: customers.name, business: businesses.name, currency: businesses.currency, timezone: businesses.timezone, locale: businesses.locale,
     paymentInstructions: businesses.paymentInstructions, businessPhone: businesses.phone,
   }).from(invoices)
     .innerJoin(customers, eq(customers.id, invoices.customerId))

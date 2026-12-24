@@ -5,17 +5,20 @@ import { userWith } from "@/lib/auth";
 import { planBlocks } from "@/lib/data/billing";
 import { findOrCreateCustomer } from "@/lib/data/calendar";
 import { setHours } from "@/lib/data/hours";
+import { getT } from "@/lib/i18n";
 import { manualBookingSchema, parseForm, parseHoursForm, type FormState } from "@/lib/validation";
+import { translateMsg } from "@wakeelak/i18n";
 
-const DENIED: FormState = { error: "لا تملك صلاحية هذا الإجراء." };
+const denied = async (): Promise<FormState> => ({ error: (await getT()).t("common.denied") });
 const STATUSES = ["pending", "confirmed", "completed", "no_show", "cancelled"] as const;
 
 export async function bookManualAction(_: FormState, form: FormData): Promise<FormState> {
   const user = await userWith("calendar:manage");
-  if (!user) return DENIED;
+  if (!user) return denied();
+  const { t, locale } = await getT();
   const blocked = await planBlocks(user.business.id, "booking");
   if (blocked) return { error: blocked };
-  const p = parseForm(manualBookingSchema, form);
+  const p = parseForm(manualBookingSchema, form, t);
   if ("error" in p) return { error: p.error };
   const tz = user.business.timezone;
   const startsAt = zonedTime(p.data.date, p.data.time, tz);
@@ -27,11 +30,11 @@ export async function bookManualAction(_: FormState, form: FormData): Promise<Fo
     });
     revalidatePath("/dashboard/calendar");
     revalidatePath("/dashboard");
-    return { ok: `حُجز موعد ${p.data.customerName} الساعة ${p.data.time}${appt.staffName ? ` مع ${appt.staffName}` : ""}.` };
+    return { ok: appt.staffName ? t("cal.bookedWith", { name: p.data.customerName, time: p.data.time, staff: appt.staffName }) : t("cal.booked", { name: p.data.customerName, time: p.data.time }) };
   } catch (e) {
     if (e instanceof SlotUnavailableError) {
-      const alt = e.alternatives.length ? ` أوقات متاحة قريبة: ${formatSlotTimes(e.alternatives, tz)}` : "";
-      return { error: `هذا الوقت محجوز${p.data.staffId ? " لهذا الموظف" : " لكل الموظفين"}.${alt}` };
+      const alt = e.alternatives.length ? ` ${t("cal.nearby", { times: formatSlotTimes(e.alternatives, tz, locale) })}` : "";
+      return { error: (p.data.staffId ? t("cal.takenStaff") : t("cal.takenAll")) + alt };
     }
     throw e;
   }
@@ -49,27 +52,29 @@ export async function setStatusAction(form: FormData) {
 
 export async function moveAction(_: FormState, form: FormData): Promise<FormState> {
   const user = await userWith("calendar:manage");
-  if (!user) return DENIED;
+  if (!user) return denied();
+  const { t } = await getT();
   const date = String(form.get("date") ?? ""), time = String(form.get("time") ?? "");
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) return { error: "اختر التاريخ والوقت" };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) return { error: t("cal.pickDateTime") };
   try {
     await rescheduleAppointment({ businessId: user.business.id, id: String(form.get("id") ?? ""), startsAt: zonedTime(date, time, user.business.timezone), enforceHours: false });
   } catch (e) {
-    if (e instanceof SlotUnavailableError) return { error: "هذا الوقت محجوز." };
-    return { error: "تعذّر نقل الموعد." };
+    if (e instanceof SlotUnavailableError) return { error: t("cal.taken") };
+    return { error: t("cal.moveFailed") };
   }
   revalidatePath("/dashboard/calendar");
-  return { ok: "نُقل الموعد وأُعيدت جدولة تذكيراته." };
+  return { ok: t("cal.moved") };
 }
 
 export async function saveHoursAction(_: FormState, form: FormData): Promise<FormState> {
   const staffId = String(form.get("staffId") ?? "") || null;
   const user = await userWith(staffId ? "team:manage" : "settings:edit");
-  if (!user) return DENIED;
+  if (!user) return denied();
+  const { t } = await getT();
   const p = parseHoursForm(form);
-  if ("error" in p) return { error: p.error };
-  if (!(await setHours(user.business.id, staffId, p.rows))) return { error: "الموظف غير موجود." };
+  if ("error" in p) return { error: translateMsg(t, p.error) };
+  if (!(await setHours(user.business.id, staffId, p.rows))) return { error: t("hours.noStaff") };
   revalidatePath("/dashboard/hours");
   revalidatePath("/dashboard", "layout");
-  return { ok: staffId && !p.rows.length ? "حُفظ: هذا الموظف لا يستقبل مواعيد." : "حُفظت ساعات العمل." };
+  return { ok: staffId && !p.rows.length ? t("hours.savedNoAppts") : t("hours.saved") };
 }

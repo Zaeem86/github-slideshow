@@ -2,47 +2,49 @@ import { addMemberAction, changeRoleAction, removeMemberAction } from "@/app/act
 import { ActionForm } from "@/components/ActionForm";
 import { requireUser } from "@/lib/auth";
 import { listMembers } from "@/lib/data/team";
-import { assignableRoles, can, canManageMember, ROLE_LABELS } from "@/lib/permissions";
+import { getT, pageTitle } from "@/lib/i18n";
+import { assignableRoles, can, canManageMember, ROLE_KEYS } from "@/lib/permissions";
 
-export const metadata = { title: "الفريق — وكيلك" };
+export const generateMetadata = pageTitle("nav.team");
 
 export default async function TeamPage() {
   const user = await requireUser();
+  const { t } = await getT();
   const members = await listMembers(user.business.id);
   const roles = assignableRoles(user.role);
   const manage = can(user.role, "team:manage");
   return (
     <>
       <div>
-        <h1>الفريق والصلاحيات</h1>
-        <p className="mute">المالك يملك كل شيء. المدير يعدّل الإعدادات والخدمات ويدير الموظفين. الموظف يرى اللوحة والمحادثات فقط.</p>
+        <h1>{t("team.title")}</h1>
+        <p className="mute">{t("team.intro")}</p>
       </div>
       <section className="card">
         <div className="scroll">
           <table>
-            <thead><tr><th>الاسم</th><th>البريد</th><th>الدور</th>{manage && <th />}</tr></thead>
+            <thead><tr><th>{t("f.name")}</th><th>{t("auth.email")}</th><th>{t("team.role")}</th>{manage && <th />}</tr></thead>
             <tbody>
               {members.map((m) => {
                 const editable = manage && canManageMember(user, m);
                 return (
                   <tr key={m.id}>
-                    <td><b>{m.name}</b>{m.id === user.id && <span className="small mute"> (أنت)</span>}</td>
-                    <td dir="ltr" style={{ textAlign: "right" }}>{m.email}</td>
+                    <td><b>{m.name}</b>{m.id === user.id && <span className="small mute"> {t("team.you")}</span>}</td>
+                    <td><span dir="ltr">{m.email}</span></td>
                     <td>
                       {editable && roles.length > 1 ? (
                         <form action={changeRoleAction} className="inline">
                           <input type="hidden" name="id" value={m.id} />
-                          <select name="role" defaultValue={m.role} aria-label={`دور ${m.name}`}>
-                            {roles.map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
+                          <select name="role" defaultValue={m.role} aria-label={t("team.roleOf", { name: m.name })}>
+                            {roles.map((r) => <option key={r} value={r}>{t(ROLE_KEYS[r])}</option>)}
                           </select>
-                          <button className="btn ghost sm">حفظ</button>
+                          <button className="btn ghost sm">{t("common.save")}</button>
                         </form>
-                      ) : ROLE_LABELS[m.role]}
+                      ) : t(ROLE_KEYS[m.role])}
                     </td>
                     {manage && (
                       <td>
                         {editable && (
-                          <form action={removeMemberAction}><input type="hidden" name="id" value={m.id} /><button className="btn danger sm">إزالة</button></form>
+                          <form action={removeMemberAction}><input type="hidden" name="id" value={m.id} /><button className="btn danger sm">{t("team.remove")}</button></form>
                         )}
                       </td>
                     )}
@@ -55,18 +57,18 @@ export default async function TeamPage() {
       </section>
       {manage && (
         <section className="card" style={{ maxWidth: 640 }}>
-          <h2>إضافة عضو</h2>
-          <ActionForm action={addMemberAction} submit="إضافة العضو">
+          <h2>{t("team.add")}</h2>
+          <ActionForm action={addMemberAction} submit={t("team.addSubmit")}>
             <div className="grid2">
-              <label>الاسم<input id="m-name" name="name" required minLength={2} maxLength={80} /></label>
-              <label>الدور
+              <label>{t("f.name")}<input id="m-name" name="name" required minLength={2} maxLength={80} /></label>
+              <label>{t("team.role")}
                 <select id="m-role" name="role" defaultValue="staff">
-                  {roles.map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
+                  {roles.map((r) => <option key={r} value={r}>{t(ROLE_KEYS[r])}</option>)}
                 </select>
               </label>
             </div>
-            <label>البريد الإلكتروني<input id="m-email" name="email" type="email" required dir="ltr" /></label>
-            <label>كلمة مرور مؤقتة<span className="hint">شاركها مع العضو ليدخل بها. (الدعوة بالبريد تأتي لاحقاً)</span><input id="m-password" name="password" type="text" required minLength={8} dir="ltr" autoComplete="off" /></label>
+            <label>{t("auth.email")}<input id="m-email" name="email" type="email" required dir="ltr" /></label>
+            <label>{t("team.tempPassword")}<span className="hint">{t("team.tempPasswordHint")}</span><input id="m-password" name="password" type="text" required minLength={8} dir="ltr" autoComplete="off" /></label>
           </ActionForm>
         </section>
       )}

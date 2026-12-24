@@ -1,10 +1,12 @@
 /**
- * خادم محلي يقلّد Claude Messages API بقواعد بسيطة، للتجربة والاختبار بدون مفتاح API.
- * ليس ذكاءً اصطناعياً: يبحث في المعرفة عند أي سؤال، ويحوّل لموظف عند كلمات مثل «موظف» أو «شكوى»،
- * ويحجز عند «احجز … بكرة الساعة 17:00 اسمي …»، ويعرض «مواعيدي»، ويلغي عند «ألغي موعدي»،
- * ويعرض الفواتير عند «كم علي؟»، ويسجل الدفع عند «حولت المبلغ».
+ * Local server that imitates the Claude Messages API with simple rules, for demos and tests without an API key.
+ * It is not AI: it understands a few phrases in Finnish, Swedish, English and Arabic and answers in the customer's language
+ * (or the business's language from the system prompt). It searches the knowledge for any question, hands over to staff
+ * for words like "staff"/"henkilö"/"personal"/«موظف», books on "book … tomorrow at 17:00 my name is …"
+ * ("varaa … huomenna klo 17:00 nimeni on …", "boka … imorgon kl 17:00 jag heter …"), lists and cancels
+ * appointments, lists invoices ("how much do I owe?", "laskut", "fakturor") and records payments ("I paid", "maksoin", "betalat").
  *
- *   node scripts/fake-claude-server.mjs            (يستمع على المنفذ 4010)
+ *   node scripts/fake-claude-server.mjs            (listens on port 4010)
  *   ANTHROPIC_BASE_URL=http://localhost:4010 ANTHROPIC_API_KEY=fake npm run worker
  */
 import { createServer } from "node:http";
@@ -12,82 +14,146 @@ import { createServer } from "node:http";
 const PORT = Number(process.env.PORT ?? 4010);
 let n = 0;
 
+const L = {
+  fi: {
+    hello: "Hei! Miten voin auttaa?", handed: "Kiitos! Välitin viestisi henkilökunnalle, ja sinulle vastataan pian.",
+    booked: "Aikasi on varattu ✅", free: "Vapaat ajat", noFree: "Valitettavasti vapaita aikoja ei ole.", notFree: "Aika ei ole vapaana. Valitse toinen aika.",
+    noAppts: "Sinulla ei ole tulevia aikoja.", appts: "Aikasi:", cancelled: "Aikasi on peruttu. Toivottavasti nähdään pian!",
+    noInv: "Sinulla ei ole avoimia laskuja.", inv: "Laskusi:", paid: "Kiitos! Merkitsin, että olet maksanut. Yritys tarkistaa maksun ja vahvistaa sen sinulle.",
+  },
+  sv: {
+    hello: "Hej! Hur kan jag hjälpa dig?", handed: "Tack! Jag har skickat ditt meddelande till personalen, och du får svar snart.",
+    booked: "Din tid är bokad ✅", free: "Lediga tider", noFree: "Tyvärr finns det inga lediga tider.", notFree: "Tiden är inte ledig. Välj en annan tid.",
+    noAppts: "Du har inga kommande tider.", appts: "Dina tider:", cancelled: "Din tid är avbokad. Hoppas vi ses snart!",
+    noInv: "Du har inga obetalda fakturor.", inv: "Dina fakturor:", paid: "Tack! Jag har noterat att du har betalat. Företaget kontrollerar betalningen och bekräftar den.",
+  },
+  en: {
+    hello: "Hi! How can I help you?", handed: "Thanks! I've passed your message to a member of staff, who will reply soon.",
+    booked: "Your appointment is booked ✅", free: "Free times", noFree: "Sorry, there are no free times.", notFree: "That time isn't free. Please pick another.",
+    noAppts: "You have no upcoming appointments.", appts: "Your appointments:", cancelled: "Your appointment is cancelled. Hope to see you soon!",
+    noInv: "You have no unpaid invoices.", inv: "Your invoices:", paid: "Thank you! I've noted that you paid. The business will check the payment and confirm.",
+  },
+  ar: {
+    hello: "أهلاً وسهلاً! كيف أقدر أساعدك؟", handed: "شكراً لك، حوّلت رسالتك لأحد الموظفين وسيرد عليك قريباً.",
+    booked: "تم حجز موعدك ✅", free: "الأوقات المتاحة", noFree: "للأسف لا توجد أوقات متاحة.", notFree: "هذا الوقت غير متاح. اختر وقتاً آخر.",
+    noAppts: "ليس لديك مواعيد قادمة.", appts: "مواعيدك:", cancelled: "تم إلغاء موعدك. نتمنى نشوفك قريباً.",
+    noInv: "ليس عليك أي مستحقات حالياً.", inv: "فواتيرك:", paid: "شكراً لك! سجّلت أنك دفعت، وسيتحقق المحل من وصول المبلغ ويؤكد لك.",
+  },
+};
+
 const HANDOFF = [
-  [/شكو|زعلان|سيئ|غاضب/, "complaint", "العميل يشتكي"],
-  [/استرجاع|استرداد|ارجاع فلوس|أسترجع/, "refund", "العميل يطلب استرداد مبلغ"],
-  [/موظف|شخص|انسان|إنسان/, "customer_request", "العميل يطلب التحدث مع موظف"],
+  [/شكو|زعلان|سيئ|غاضب|valitus|valitan|vihainen|huono|klagom|arg\b|dålig|complain|angry|terrible/i, "complaint", "Customer is complaining"],
+  [/استرجاع|استرداد|ارجاع فلوس|أسترجع|hyvitys|rahat takaisin|återbetal|pengarna tillbaka|refund|money back/i, "refund", "Customer asks for a refund"],
+  [/موظف|شخص|انسان|إنسان|ihmisen|ihminen|henkilö|työntekijä|människa|personal|person\b|human|staff/i, "customer_request", "Customer asks to talk to staff"],
 ];
+const PAID = /دفعت|حولت|حوّلت|سددت|maksoin|maksanut|betalat|betalade|betalt|\bi paid|have paid|already paid/i;
+const INVOICES = /كم علي|فاتورت|فواتير|مستحقات|lasku|paljonko olen velkaa|faktur|invoice|how much do i owe|\bowe\b/i;
+const MY_APPTS = /مواعيدي|موعدي|aikani|varaukseni|varaus|mina tider|min tid|min bokning|my appointment|my booking/i;
+const CANCEL = /ألغ|الغ|peru|avboka|avbok|cancel/i;
+const BOOK = /احجز|أحجز|حجز|varaa|varata|varaan|haluaisin ajan|boka|\bbook/i;
+const GREETING = /^\s*(مرحبا|السلام|هلا|اهلا|أهلا|hei|moi|terve|päivää|hej|hallå|tjena|hello|hi|hey)\b/i;
 
 function textOf(content) {
   if (typeof content === "string") return content;
   return content.map((b) => b.text ?? (typeof b.content === "string" ? b.content : "")).join(" ");
 }
-
-const PAID = /دفعت|حولت|حوّلت|سددت/;
 const isText = (m) => m.role === "user" && (typeof m.content === "string" || m.content.every((b) => b.type === "text"));
+const systemText = (system) => (Array.isArray(system) ? system.map((b) => b.text).join("\n") : String(system ?? ""));
 
-/** اليوم والغد بتوقيت الرياض */
-function riyadhDate(offsetDays = 0) {
-  const d = new Date(Date.now() + 3 * 3600_000 + offsetDays * 86400_000);
+/** The customer's language, or the business's language named in the system prompt. */
+function langOf(q, system) {
+  if (/[\u0600-\u06FF]/.test(q)) return "ar";
+  if (/\b(hej|jag|imorgon|morgon|boka|tack|vad|var ligger|har ni|kan jag|betalat|tider|faktur|avboka|och)\b|å/i.test(q)) return "sv";
+  if (/[äö]|\b(hei|moi|kiitos|huomenna|tänään|varaa|missä|onko|voinko|laskut?|maksoin|aikani|peru)\b/i.test(q)) return "fi";
+  if (/\b(hello|hi|the|my|book|tomorrow|today|please|where|what|how|invoice|paid|cancel|appointment|do you)\b/i.test(q)) return "en";
+  const m = systemText(system).match(/If you can't tell, reply in (\w+)\./);
+  return { Finnish: "fi", Swedish: "sv", English: "en", Arabic: "ar" }[m?.[1]] ?? "en";
+}
+
+/** Today in the business's time zone, from the "today is YYYY-MM-DD" system message. */
+function dateFrom(msgs, offsetDays) {
+  const sys = msgs.filter((m) => m.role === "system").map((m) => textOf(m.content)).join(" ");
+  const today = (sys.match(/today is (\d{4}-\d{2}-\d{2})/) ?? [])[1] ?? new Date().toISOString().slice(0, 10);
+  const d = new Date(`${today}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + offsetDays);
   return d.toISOString().slice(0, 10);
 }
 
-/** خدمات المحل من تعليمات النظام: سطور «- الاسم: السعر …» */
-function servicesFrom(system) {
-  const text = Array.isArray(system) ? system.map((b) => b.text).join("\n") : String(system ?? "");
-  return [...text.matchAll(/^- (.+?): [\d.,]+ /gm)].map((m) => m[1]).sort((a, b) => b.length - a.length);
+const INTL = { fi: "fi-FI", sv: "sv-FI", en: "en-GB", ar: "ar-u-nu-latn" };
+/** "Friday 25 December 2026-12-25 at 13:00" (English tool result) → the date and time in the customer's language */
+function localWhen(when, lang) {
+  const m = when.match(/(\d{4}-\d{2}-\d{2}) at (\d{2}:\d{2})/);
+  if (!m) return when;
+  const day = new Intl.DateTimeFormat(INTL[lang], { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" }).format(new Date(`${m[1]}T12:00:00Z`));
+  return `${day} ${m[2]}`;
 }
 
-function bookingIntent(q, system) {
-  if (!/احجز|أحجز|حجز/.test(q)) return null;
-  const service = servicesFrom(system).find((s) => q.includes(s));
+/** The business's services from the system prompt: lines "- Name: price …" */
+function servicesFrom(system) {
+  return [...systemText(system).matchAll(/^- (.+?): [\d.,]+ /gm)].map((m) => m[1]).sort((a, b) => b.length - a.length);
+}
+
+function bookingIntent(q, body, msgs) {
+  if (!BOOK.test(q)) return null;
+  const service = servicesFrom(body.system).find((s) => q.toLowerCase().includes(s.toLowerCase()));
   if (!service) return null;
-  const date = /بكر[هة]|غد/.test(q) ? riyadhDate(1) : /اليوم/.test(q) ? riyadhDate(0) : riyadhDate(1);
-  const t = q.match(/(\d{1,2}):(\d{2})/);
-  const name = (q.match(/(?:اسمي|الاسم)\s+(\S+)/) ?? [])[1] ?? "";
+  const date = /اليوم|tänään|idag|today/i.test(q) ? dateFrom(msgs, 0) : dateFrom(msgs, 1);
+  const t = q.match(/(\d{1,2})[:.](\d{2})/);
+  const name = (q.match(/(?:اسمي|الاسم|nimeni on|jag heter|mitt namn är|my name is|name is)\s+([^\s,.!]+)/i) ?? [])[1] ?? "";
   if (!t) return { tool: ["check_availability", { service, date }] };
   return { tool: ["book_appointment", { service, date, time: `${t[1].padStart(2, "0")}:${t[2]}`, customer_name: name }] };
 }
 
 function decide(body) {
-  const msgs = body.messages.filter((m) => m.role !== "system");
+  const all = body.messages;
+  const msgs = all.filter((m) => m.role !== "system");
   const last = msgs.at(-1);
   const q = textOf([...msgs].reverse().find(isText)?.content ?? "");
+  const lang = langOf(q, body.system);
+  const T = L[lang];
   const results = Array.isArray(last.content) ? last.content.filter((b) => b.type === "tool_result") : [];
   if (results.length) {
     const prev = msgs.at(-2).content.find((b) => b.type === "tool_use");
     const out = textOf(results[0].content);
     switch (prev?.name) {
-      case "handoff_to_human": return { text: "شكراً لك، حوّلت رسالتك لأحد الموظفين وسيرد عليك قريباً." };
-      case "check_availability": return { text: out };
-      case "book_appointment":
-        return { text: out.startsWith("تم الحجز") ? `تم حجز موعدك ✅\n${out.split("\n").filter((l) => /^(الخدمة|الموعد|مع):/.test(l)).join("\n")}` : out };
-      case "list_my_appointments": {
-        const id = (out.match(/رقم الحجز: ([0-9a-f-]{36})/) ?? [])[1];
-        if (/ألغ|الغ/.test(q) && id) return { tool: ["cancel_appointment", { appointment_id: id }] };
-        return { text: out.startsWith("لا توجد") ? "ليس لديك مواعيد قادمة." : `مواعيدك:\n${out.replace(/رقم الحجز: [0-9a-f-]{36} \| /g, "")}` };
+      case "handoff_to_human": return { text: T.handed };
+      case "check_availability": {
+        if (/^No free times/.test(out)) return { text: T.noFree };
+        const times = out.slice(out.lastIndexOf("): ") + 3).replace(/\.$/, "");
+        return { text: `${T.free}: ${times}` };
       }
-      case "cancel_appointment": return { text: out.startsWith("تم") ? "تم إلغاء موعدك. نتمنى نشوفك قريباً." : out };
+      case "book_appointment": {
+        if (!out.startsWith("Booked")) return { text: T.notFree };
+        const get = (k) => (out.match(new RegExp(`^${k}: (.+)$`, "m")) ?? [])[1];
+        return { text: [T.booked, get("Service"), localWhen(get("Time") ?? "", lang), get("With")].filter(Boolean).join("\n") };
+      }
+      case "list_my_appointments": {
+        const id = (out.match(/Booking id: ([0-9a-f-]{36})/) ?? [])[1];
+        if (CANCEL.test(q) && id) return { tool: ["cancel_appointment", { appointment_id: id }] };
+        const lines = out.split("\n").map((l) => l.replace(/Booking id: [0-9a-f-]{36} \| /, "").replace(/\| [^|]*?(\d{4}-\d{2}-\d{2}) at (\d{2}:\d{2})/, (_, d, t) => `| ${localWhen(`${d} at ${t}`, lang)}`));
+        return { text: out.startsWith("This customer has no") ? T.noAppts : `${T.appts}\n${lines.join("\n")}` };
+      }
+      case "cancel_appointment": return { text: out.startsWith("The appointment was cancelled") ? T.cancelled : out };
       case "list_my_invoices": {
-        const num = (out.match(/فاتورة رقم (\S+)/) ?? [])[1];
+        const num = (out.match(/Invoice number (\S+)/) ?? [])[1];
         if (PAID.test(q)) {
-          if (!num) return { tool: ["handoff_to_human", { reason: "payment_claim", summary: "العميل يقول إنه دفع ولا توجد له فاتورة مفتوحة" }] };
+          if (!num) return { tool: ["handoff_to_human", { reason: "payment_claim", summary: "Customer says they paid but has no open invoice" }] };
           return { tool: ["report_payment", { invoice_number: num, note: q.slice(0, 200) }] };
         }
-        return { text: out.startsWith("لا توجد") ? "ليس عليك أي مستحقات حالياً." : `فواتيرك:\n${out}` };
+        return { text: out.startsWith("This customer has no") ? T.noInv : `${T.inv}\n${out}` };
       }
-      case "report_payment": return { text: out.startsWith("سُجّل") || out.startsWith("سبق") ? "شكراً لك! سجّلت أنك دفعت، وسيتحقق المحل من وصول المبلغ ويؤكد لك." : out };
+      case "report_payment": return { text: /^(Recorded|A payment)/.test(out) ? T.paid : out };
     }
-    if (out.startsWith("لا توجد نتائج")) return { tool: ["handoff_to_human", { reason: "unknown", summary: "سؤال لا جواب له في معلومات المحل" }] };
+    if (out.startsWith("No results")) return { tool: ["handoff_to_human", { reason: "unknown", summary: "A question the business's information doesn't answer" }] };
     const first = out.split("\n\n")[0].replace(/^\[1\]\s*/, "").split("\n").at(-1);
     return { text: `${first}` };
   }
-  const booking = bookingIntent(q, body.system);
+  const booking = bookingIntent(q, body, all);
   if (booking) return booking;
-  if (PAID.test(q) || /كم علي|فاتورت|فواتير|مستحقات/.test(q)) return { tool: ["list_my_invoices", {}] };
-  if (/مواعيدي|موعدي/.test(q) || /ألغ|الغ/.test(q)) return { tool: ["list_my_appointments", {}] };
+  if (PAID.test(q) || INVOICES.test(q)) return { tool: ["list_my_invoices", {}] };
+  if (MY_APPTS.test(q) || CANCEL.test(q)) return { tool: ["list_my_appointments", {}] };
   for (const [re, reason, summary] of HANDOFF) if (re.test(q)) return { tool: ["handoff_to_human", { reason, summary }] };
-  if (/^\s*(مرحبا|السلام|هلا|اهلا|أهلا)/.test(q)) return { text: "أهلاً وسهلاً! كيف أقدر أساعدك؟" };
+  if (GREETING.test(q) && q.trim().split(/\s+/).length <= 3) return { text: T.hello };
   return { tool: ["search_knowledge", { query: q.slice(0, 100) }] };
 }
 

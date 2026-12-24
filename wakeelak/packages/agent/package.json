@@ -7,6 +7,7 @@
   "exports": { ".": "./src/index.ts" },
   "dependencies": {
     "@anthropic-ai/sdk": "1.24.0",
-    "@wakeelak/db": "*"
+    "@wakeelak/db": "*",
+    "@wakeelak/i18n": "*"
   }
 }

@@ -1,3 +1,4 @@
+import { msg } from "@wakeelak/i18n";
 /**
  * الفواتير: الإنشاء والترقيم، الدفع وادعاء الدفع، وجدول التذكيرات المتدرج.
  *
@@ -119,13 +120,13 @@ async function transition(businessId: string, id: string, from: readonly Invoice
 
 /** تأكيد الدفع (من المالك، أو تأكيد ادعاء العميل). */
 export function markInvoicePaid(businessId: string, id: string, now = new Date()) {
-  return transition(businessId, id, OPEN_INVOICE_STATUSES, { status: "paid", paidAt: now }, (tx, inv) => cancelInvoiceReminders(tx, inv.id, "دُفعت الفاتورة"));
+  return transition(businessId, id, OPEN_INVOICE_STATUSES, { status: "paid", paidAt: now }, (tx, inv) => cancelInvoiceReminders(tx, inv.id, msg("note.invoicePaid")));
 }
 
 /** العميل يقول إنه دفع: توقف التذكيرات حتى يؤكد المالك أو يرفض. */
 export function claimInvoicePayment(o: { businessId: string; id: string; note?: string | null; customerId?: string; now?: Date }) {
   return transition(o.businessId, o.id, ["open"], { status: "payment_claimed", claimedAt: o.now ?? new Date(), claimNote: o.note?.slice(0, 500) ?? null },
-    (tx, inv) => cancelInvoiceReminders(tx, inv.id, "العميل أبلغ عن الدفع"), o.customerId);
+    (tx, inv) => cancelInvoiceReminders(tx, inv.id, msg("note.paymentClaimed")), o.customerId);
 }
 
 /** المالك لم يجد المبلغ: تعود الفاتورة مفتوحة وتُستأنف التذكيرات القادمة. */
@@ -137,7 +138,7 @@ export function rejectInvoiceClaim(businessId: string, id: string, now = new Dat
 }
 
 export function voidInvoice(businessId: string, id: string) {
-  return transition(businessId, id, OPEN_INVOICE_STATUSES, { status: "void" }, (tx, inv) => cancelInvoiceReminders(tx, inv.id, "أُلغيت الفاتورة"));
+  return transition(businessId, id, OPEN_INVOICE_STATUSES, { status: "void" }, (tx, inv) => cancelInvoiceReminders(tx, inv.id, msg("note.invoiceVoid")));
 }
 
 /** الفواتير غير المدفوعة لعميل (للوكيل). */
@@ -181,7 +182,7 @@ export async function importInvoices(businessId: string, rows: ImportRow[], now 
       });
       imported.push({ line: r.line, number: inv.number });
     } catch (e) {
-      if (e instanceof InvoiceNumberTakenError || isUniqueViolation(e)) skipped.push({ line: r.line, reason: `رقم الفاتورة ${r.number} موجود من قبل` });
+      if (e instanceof InvoiceNumberTakenError || isUniqueViolation(e)) skipped.push({ line: r.line, reason: msg("inv.numberTaken", { number: r.number ?? "" }) });
       else throw e;
     }
   }

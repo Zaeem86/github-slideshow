@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@wakeelak/db": "*",
+    "@wakeelak/i18n": "*",
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",

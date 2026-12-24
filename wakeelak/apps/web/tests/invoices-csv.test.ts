@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { mapInvoiceRows, parseAmount, parseCsv, parseDate, parsePhone } from "@wakeelak/agent";
+import { ERR_SEP, mapInvoiceRows, parseAmount, parseCsv, parseDate, parsePhone } from "@wakeelak/agent";
+import { translateMsg, translator } from "@wakeelak/i18n";
 
 describe("قراءة CSV", () => {
   it("علامات الاقتباس والفواصل داخل الخلايا وBOM وأسطر Windows", () => {
@@ -37,6 +38,15 @@ describe("المبالغ والتواريخ والجوال", () => {
 });
 
 describe("تحويل الجدول إلى فواتير", () => {
+  it("جدول من Excel فنلندي: عناوين فنلندية وفاصلة منقوطة وفاصلة عشرية وتاريخ بالنقاط", () => {
+    const r = mapInvoiceRows(parseCsv("Laskun numero;Asiakas;Puhelin;Summa;Eräpäivä\n2001;Rakennus Oy;+358 40 123 4567;1 200,50;31.12.2026"));
+    expect(r.missingColumns).toEqual([]);
+    expect(r.rows[0]).toMatchObject({ number: "2001", name: "Rakennus Oy", phone: "+358401234567", amountMinor: 120050, dueDate: "2026-12-31" });
+  });
+  it("عناوين سويدية", () => {
+    const r = mapInvoiceRows(parseCsv("Kund,Belopp,Förfallodag\nCafé Hörnan,99.90,2027-01-15"));
+    expect(r.rows[0]).toMatchObject({ name: "Café Hörnan", amountMinor: 9990, dueDate: "2027-01-15" });
+  });
   it("عناوين عربية أو إنجليزية، وأخطاء لكل سطر برقمه", () => {
     const table = parseCsv([
       "Invoice Number,Customer,Phone,Amount,Due Date,Notes",
@@ -52,17 +62,19 @@ describe("تحويل الجدول إلى فواتير", () => {
       { line: 3, number: null, name: "سارة", phone: null, amountMinor: 32050, dueDate: "2027-01-15", description: null, payUrl: null },
     ]);
     expect(r.errors.map((e) => e.line)).toEqual([4, 5]);
-    expect(r.errors[0].reason).toContain("اسم العميل ناقص");
-    expect(r.errors[0].reason).toContain("المبلغ غير صحيح");
-    expect(r.errors[0].reason).toContain("رمز الدولة");
-    expect(r.errors[1].reason).toContain("مكرر");
+    expect(r.errors[0].reason).toContain("csv.noName");
+    expect(r.errors[0].reason).toContain("v.amountInvalid");
+    expect(r.errors[0].reason).toContain("csv.needCountryCode");
+    expect(r.errors[1].reason).toContain("csv.duplicate");
+    const ar = translator("ar");
+    expect(r.errors[0].reason.split(ERR_SEP).map((m) => translateMsg(ar, m)).join(" ")).toContain("رمز الدولة");
   });
   it("يذكر الأعمدة الناقصة", () => {
-    expect(mapInvoiceRows(parseCsv("الاسم,الجوال\nخالد,9665")).missingColumns).toEqual(["المبلغ", "تاريخ الاستحقاق"]);
+    expect(mapInvoiceRows(parseCsv("الاسم,الجوال\nخالد,9665")).missingColumns).toEqual(["amount", "due"]);
   });
   it("رابط الدفع يجب أن يكون https", () => {
     const r = mapInvoiceRows(parseCsv("اسم العميل,المبلغ,تاريخ الاستحقاق,رابط الدفع\nخالد,10,2026-12-31,http://evil.test\nسعد,10,2026-12-31,https://pay.test/x"));
-    expect(r.errors[0].reason).toContain("https");
+    expect(r.errors[0].reason).toContain("v.payUrl");
     expect(r.rows[0].payUrl).toBe("https://pay.test/x");
   });
 });

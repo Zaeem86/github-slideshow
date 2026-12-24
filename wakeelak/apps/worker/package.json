@@ -10,6 +10,7 @@
   "dependencies": {
     "@wakeelak/agent": "*",
     "@wakeelak/db": "*",
+    "@wakeelak/i18n": "*",
     "@wakeelak/queue": "*",
     "@anthropic-ai/sdk": "1.24.0",
     "bullmq": "6.9.0",

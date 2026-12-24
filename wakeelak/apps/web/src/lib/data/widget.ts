@@ -1,10 +1,10 @@
 import { and, asc, desc, eq, gt, ne, sql } from "drizzle-orm";
 import { businesses, channels, conversations, customers, db, messages } from "@wakeelak/db";
 
-/** بيانات ودجت الموقع العامة. كل شيء مقيّد بالمحل + معرف الزائر العشوائي. */
+/** Public website-widget data. Everything is scoped to the business + the random visitor id. */
 
 export async function widgetBusiness(businessId: string) {
-  const [b] = await db.select({ id: businesses.id, name: businesses.name }).from(businesses).where(eq(businesses.id, businessId)).limit(1);
+  const [b] = await db.select({ id: businesses.id, name: businesses.name, locale: businesses.locale }).from(businesses).where(eq(businesses.id, businessId)).limit(1);
   return b ?? null;
 }
 
@@ -23,7 +23,7 @@ export async function addVisitorMessage(businessId: string, visitorId: string, t
     const [channel] = await tx.insert(channels).values({ businessId, kind: "web_widget", externalId: businessId })
       .onConflictDoUpdate({ target: [channels.kind, channels.externalId], set: { active: true } })
       .returning({ id: channels.id });
-    const [customer] = await tx.insert(customers).values({ businessId, visitorId, name: "زائر الموقع" })
+    const [customer] = await tx.insert(customers).values({ businessId, visitorId, name: null }) // name unknown until they give it
       .onConflictDoUpdate({ target: [customers.businessId, customers.visitorId], set: { visitorId } })
       .returning({ id: customers.id });
 

@@ -1,3 +1,4 @@
+import type { MessageKey } from "@wakeelak/i18n";
 import type { Role } from "@wakeelak/db/schema";
 
 /** كل ما يمكن فعله في اللوحة. أي إجراء جديد يُضاف هنا أولاً. */
@@ -39,4 +40,4 @@ export function canManageMember(actor: { id: string; role: Role }, target: { id:
   return actor.role === "admin" && target.role === "staff";
 }
 
-export const ROLE_LABELS: Record<Role, string> = { owner: "المالك", admin: "مدير", staff: "موظف" };
+export const ROLE_KEYS = { owner: "role.owner", admin: "role.admin", staff: "role.staff" } as const satisfies Record<Role, MessageKey>;

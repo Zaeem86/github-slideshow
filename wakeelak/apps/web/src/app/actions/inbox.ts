@@ -4,7 +4,9 @@ import { z } from "zod";
 import { enqueueInbound, enqueueOutbound } from "@wakeelak/queue";
 import { userWith } from "@/lib/auth";
 import { closeConversation, rateReply, returnToBot, staffReply, takeOver } from "@/lib/data/inbox";
+import { getT } from "@/lib/i18n";
 import type { FormState } from "@/lib/validation";
+import { msg, translateMsg } from "@wakeelak/i18n";
 
 const id = (f: FormData) => String(f.get("id") ?? "");
 const refresh = (cid: string) => { revalidatePath(`/dashboard/inbox/${cid}`); revalidatePath("/dashboard/inbox"); revalidatePath("/dashboard"); };
@@ -39,16 +41,17 @@ export async function closeAction(form: FormData) {
   refresh(id(form));
 }
 
-const replySchema = z.object({ id: z.string().uuid(), body: z.string().trim().min(1, "اكتب الرد").max(2000, "الرد طويل جداً") });
+const replySchema = z.object({ id: z.string().uuid(), body: z.string().trim().min(1, msg("inbox.replyRequired")).max(2000, msg("inbox.replyLong")) });
 
 export async function replyAction(_: FormState, form: FormData): Promise<FormState> {
+  const { t } = await getT();
   const user = await userWith("inbox:reply");
-  if (!user) return { error: "لا تملك صلاحية الرد." };
+  if (!user) return { error: t("common.denied") };
   const parsed = replySchema.safeParse(Object.fromEntries(form));
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "البيانات غير صحيحة" };
+  if (!parsed.success) return { error: translateMsg(t, parsed.error.issues[0]?.message ?? "common.invalid") };
   const messageId = await staffReply(user.business.id, parsed.data.id, user.id, parsed.data.body);
-  if (!messageId) return { error: "المحادثة مغلقة." };
-  await enqueueOutbound(messageId); // يُرسل عبر واتساب إن كانت المحادثة منه
+  if (!messageId) return { error: t("inbox.isClosed") };
+  await enqueueOutbound(messageId); // sent over WhatsApp if the conversation came from there
   refresh(parsed.data.id);
-  return { ok: "أُرسل الرد." };
+  return { ok: t("inbox.sent") };
 }

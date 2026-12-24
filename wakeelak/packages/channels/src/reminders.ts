@@ -1,10 +1,12 @@
 /**
- * إرسال التذكيرات المستحقة. يُستدعى كل دقيقة من العامل الخلفي.
- * كل تذكير يُعالج في معاملة تقفل سطره (FOR UPDATE SKIP LOCKED)، فلا يُرسل مرتين حتى مع عدة عمّال.
+ * Sends due reminders. Called every minute by the background worker.
+ * Each reminder is handled in a transaction that locks its row (FOR UPDATE SKIP LOCKED), so it is never sent twice, even with several workers.
+ * Texts are in the business's customer language; each language has its own WhatsApp template text (see templateBodies).
  */
 import { and, eq, inArray, lte, ne, sql } from "drizzle-orm";
 import { appointments, businesses, channels, conversations, customers, db, invoices, messages, reminders, services } from "@wakeelak/db";
-import { ACTIVE_STATUSES, featureError, formatMoney, hasFeature, humanDate, invoiceUrl, localDate, localTime } from "@wakeelak/agent";
+import { ACTIVE_STATUSES, featureError, hasFeature, invoiceUrl, localDate, localTime } from "@wakeelak/agent";
+import { fmtWeekday, money, msg, toLocale, translator, type Locale, type MessageKey } from "@wakeelak/i18n";
 import { waChannel } from "./deliver";
 import { WhatsAppError, type WhatsAppSender } from "./whatsapp";
 
@@ -12,53 +14,50 @@ export type ReminderRun = { sent: number; failed: number; cancelled: number };
 
 type ReminderText = { params: string[]; text: string };
 
-/**
- * نص القالب. يجب أن يطابق نص القالب المعتمد في Meta (المتغيرات {{1}}..{{4}}):
- * appointment_24h: «مرحباً {{1}}، تذكير بموعدك لـ{{2}} في {{4}} {{3}}. للإلغاء أو التغيير رد على هذه الرسالة.»
- * appointment_2h:  «مرحباً {{1}}، موعدك لـ{{2}} في {{4}} اليوم الساعة {{3}}. نراك قريباً!»
- */
-export function reminderText(template: string, v: { name: string; service: string; business: string; date: string; time: string }): ReminderText {
-  if (template === "appointment_2h") {
-    return { params: [v.name, v.service, v.time, v.business], text: `مرحباً ${v.name}، موعدك لـ${v.service} في ${v.business} اليوم الساعة ${v.time}. نراك قريباً!` };
-  }
-  const when = `${humanDate(v.date)} الساعة ${v.time}`;
-  return { params: [v.name, v.service, when, v.business], text: `مرحباً ${v.name}، تذكير بموعدك لـ${v.service} في ${v.business} ${when}. للإلغاء أو التغيير رد على هذه الرسالة.` };
-}
+export const TEMPLATE_KEYS = {
+  appointment_24h: "tpl.appointment_24h",
+  appointment_2h: "tpl.appointment_2h",
+  invoice_before_7d: "tpl.invoice_before_7d",
+  invoice_before_3d: "tpl.invoice_before_3d",
+  invoice_due: "tpl.invoice_due",
+  invoice_overdue_3d: "tpl.invoice_overdue_3d",
+} as const satisfies Record<string, MessageKey>;
+export type TemplateName = keyof typeof TEMPLATE_KEYS;
+
+/** WhatsApp template language code for each customer language. */
+export const WA_LANGUAGE: Record<Locale, string> = { fi: "fi", sv: "sv", en: "en", ar: "ar" };
 
 /**
- * قوالب الفواتير. المتغيرات مرقّمة بترتيب ظهورها، ويجب أن يطابق النص القالب المعتمد في Meta.
- * القوالب كاملة معروضة في صفحة الإعدادات.
+ * Fills a template in the given language. WhatsApp numbers the variables {{1}}, {{2}}… in the order they appear in
+ * the approved text, and that order differs between languages, so params follow the order of {vars} in that language's text.
  */
-export function invoiceReminderText(template: string, v: { name: string; number: string; amount: string; due: string; business: string; link: string }): ReminderText | null {
-  type Key = keyof typeof v;
-  // أجزاء القالب: نص ثابت، أو { k } لمتغير. يُرقَّم كل متغير بترتيب ظهوره ({{1}}، {{2}}…)
-  const build = (parts: (string | { k: Key })[]): ReminderText => {
-    const params: string[] = [];
-    const text = parts.map((p) => (typeof p === "string" ? p : (params.push(v[p.k]), v[p.k]))).join("");
-    return { params, text };
-  };
-  const N = { k: "name" as Key }, NUM = { k: "number" as Key }, AMT = { k: "amount" as Key }, DUE = { k: "due" as Key }, BIZ = { k: "business" as Key }, LINK = { k: "link" as Key };
-  switch (template) {
-    case "invoice_before_7d": return build(["مرحباً ", N, "، إشعار ودّي من ", BIZ, ": فاتورتك رقم ", NUM, " بمبلغ ", AMT, " تستحق ", DUE, ". التفاصيل والدفع: ", LINK]);
-    case "invoice_before_3d": return build(["مرحباً ", N, "، تذكير بفاتورة ", BIZ, " رقم ", NUM, " بمبلغ ", AMT, " المستحقة ", DUE, ". ادفع من هنا: ", LINK]);
-    case "invoice_due": return build(["صباح الخير ", N, "، فاتورة ", BIZ, " رقم ", NUM, " بمبلغ ", AMT, " تستحق اليوم. للدفع: ", LINK]);
-    case "invoice_overdue_3d": return build(["مرحباً ", N, "، فاتورة ", BIZ, " رقم ", NUM, " بمبلغ ", AMT, " لم تُسدد بعد (استحقت ", DUE, "). إن كان هناك ما يعيق الدفع فرد علينا ونساعدك، وإن كنت دفعت فأخبرنا. للدفع: ", LINK]);
-    default: return null;
-  }
+export function templateText(locale: Locale, template: string, vars: Record<string, string>): ReminderText | null {
+  const key = TEMPLATE_KEYS[template as TemplateName];
+  if (!key) return null;
+  const raw = translator(locale)(key, Object.fromEntries(Object.keys(vars).map((k) => [k, `{${k}}`])));
+  const params: string[] = [];
+  const text = raw.replace(/\{(\w+)\}/g, (_, k: string) => { const v = vars[k] ?? ""; params.push(v); return v; });
+  return { params, text };
 }
 
-/** نصوص قوالب الفواتير بصيغة Meta ({{1}}…) لعرضها في الإعدادات. */
-export function invoiceTemplateBodies(): Record<string, string> {
-  const names = ["invoice_before_7d", "invoice_before_3d", "invoice_due", "invoice_overdue_3d"];
-  return Object.fromEntries(names.map((t) => {
-    const marks: Record<string, string> = {};
+/** Template texts in Meta format ({{1}}…), to show in Settings so the owner can submit them for approval. */
+export function templateBodies(locale: Locale): Record<TemplateName, string> {
+  return Object.fromEntries(Object.entries(TEMPLATE_KEYS).map(([name, key]) => {
     let i = 0;
-    const probe = new Proxy({} as Record<string, string>, { get: (_, k: string) => (marks[k] ??= `\u0000${k}\u0000`) });
-    const r = invoiceReminderText(t, probe as never)!;
-    let body = r.text;
-    for (const p of r.params) body = body.replace(p, `{{${++i}}}`);
-    return [t, body];
-  }));
+    const raw = translator(locale)(key, new Proxy({}, { get: (_, k) => `{${String(k)}}` }) as never);
+    return [name, raw.replace(/\{(\w+)\}/g, () => `{{${++i}}}`)];
+  })) as Record<TemplateName, string>;
+}
+
+/** Appointment reminder text. date is YYYY-MM-DD, time HH:MM, both in the business's time zone. */
+export function reminderText(template: string, v: { name: string; service: string; business: string; date: string; time: string }, locale: Locale = "fi"): ReminderText {
+  return templateText(locale, template === "appointment_2h" ? template : "appointment_24h", { name: v.name, service: v.service, business: v.business, day: fmtWeekday(locale, v.date), time: v.time })!;
+}
+
+/** Invoice reminder text, or null for an unknown template. */
+export function invoiceReminderText(template: string, v: { name: string; number: string; amount: string; due: string; business: string; link: string }, locale: Locale = "fi"): ReminderText | null {
+  if (!template.startsWith("invoice_")) return null;
+  return templateText(locale, template, v);
 }
 
 export async function processDueReminders(sender: WhatsAppSender, now = new Date(), limit = 200): Promise<ReminderRun> {
@@ -77,23 +76,24 @@ export async function processDueReminders(sender: WhatsAppSender, now = new Date
         const [x] = await tx.select({ inv: invoices, customer: customers, business: businesses })
           .from(invoices).innerJoin(customers, eq(customers.id, invoices.customerId)).innerJoin(businesses, eq(businesses.id, invoices.businessId))
           .where(and(eq(invoices.id, r.targetId), eq(invoices.businessId, r.businessId))).limit(1);
-        if (!x || x.inv.status !== "open") return finish("cancelled", "الفاتورة لم تعد مستحقة");
+        if (!x || x.inv.status !== "open") return finish("cancelled", msg("note.invoiceNotDue"));
         if (r.template === "invoice_escalate") {
-          // بعد 7 أيام من التأخر: لا رسالة للعميل، بل تنبيه لصاحب المحل
+          // 7 days overdue: no message to the customer, an alert for the owner instead
           await tx.update(invoices).set({ escalatedAt: now }).where(eq(invoices.id, x.inv.id));
-          return finish("sent", "نُبّه صاحب المحل");
+          return finish("sent", msg("note.ownerAlerted"));
         }
-        if (!x.business.invoiceRemindersEnabled) return finish("cancelled", "تذكيرات الفواتير موقوفة في المحل");
+        if (!x.business.invoiceRemindersEnabled) return finish("cancelled", msg("note.invoiceRemindersOff"));
         if (!hasFeature(x.business, "invoices", now) || !hasFeature(x.business, "whatsapp", now)) return finish("cancelled", featureError(hasFeature(x.business, "invoices", now) ? "whatsapp" : "invoices", x.business));
-        if (x.customer.optOut) return finish("cancelled", "العميل أوقف التذكيرات");
-        if (!x.customer.phone) return finish("failed", "لا يوجد رقم واتساب للعميل");
+        if (x.customer.optOut) return finish("cancelled", msg("note.customerOptedOut"));
+        if (!x.customer.phone) return finish("failed", msg("note.noPhone"));
         const tz = x.business.timezone;
+        const loc = toLocale(x.business.locale);
         const content = invoiceReminderText(r.template, {
-          name: x.customer.name ?? "عميلنا العزيز", number: x.inv.number, amount: formatMoney(x.inv.amountMinor, x.business.currency),
-          due: humanDate(localDate(x.inv.dueDate, tz)), business: x.business.name, link: invoiceUrl(x.inv.publicToken),
-        });
-        if (!content) return finish("cancelled", "قالب غير معروف");
-        const sent = await sendTemplateToCustomer(tx, sender, r.businessId, x.customer.id, x.customer.phone, r.template, content, now);
+          name: x.customer.name ?? translator(loc)("tpl.dearCustomer"), number: x.inv.number, amount: money(loc, x.inv.amountMinor, x.business.currency),
+          due: fmtWeekday(loc, localDate(x.inv.dueDate, tz)), business: x.business.name, link: invoiceUrl(x.inv.publicToken),
+        }, loc);
+        if (!content) return finish("cancelled", msg("note.unknownTemplate"));
+        const sent = await sendTemplateToCustomer(tx, sender, r.businessId, x.customer.id, x.customer.phone, r.template, content, now, loc);
         return finish(sent.ok ? "sent" : "failed", sent.ok ? null : sent.error);
       }
 
@@ -103,19 +103,21 @@ export async function processDueReminders(sender: WhatsAppSender, now = new Date
         .innerJoin(businesses, eq(businesses.id, appointments.businessId))
         .leftJoin(services, eq(services.id, appointments.serviceId))
         .where(and(eq(appointments.id, r.targetId), eq(appointments.businessId, r.businessId))).limit(1);
-      if (!a || !(ACTIVE_STATUSES as readonly string[]).includes(a.appt.status)) return finish("cancelled", "الموعد لم يعد قائماً");
-      if (a.appt.startsAt <= now) return finish("cancelled", "فات وقت الموعد");
-      if (!a.business.remindersEnabled) return finish("cancelled", "التذكيرات موقوفة في المحل");
+      if (!a || !(ACTIVE_STATUSES as readonly string[]).includes(a.appt.status)) return finish("cancelled", msg("note.apptGone"));
+      if (a.appt.startsAt <= now) return finish("cancelled", msg("note.apptPassed"));
+      if (!a.business.remindersEnabled) return finish("cancelled", msg("note.remindersOff"));
       if (!hasFeature(a.business, "booking", now) || !hasFeature(a.business, "whatsapp", now)) return finish("cancelled", featureError(hasFeature(a.business, "booking", now) ? "whatsapp" : "booking", a.business));
-      if (a.customer.optOut) return finish("cancelled", "العميل أوقف التذكيرات");
-      if (!a.customer.phone) return finish("failed", "لا يوجد رقم واتساب للعميل");
+      if (a.customer.optOut) return finish("cancelled", msg("note.customerOptedOut"));
+      if (!a.customer.phone) return finish("failed", msg("note.noPhone"));
 
       const tz = a.business.timezone;
+      const loc = toLocale(a.business.locale);
+      const t = translator(loc);
       const content = reminderText(r.template, {
-        name: a.customer.name ?? "عميلنا العزيز", service: a.service ?? "خدمتك", business: a.business.name,
+        name: a.customer.name ?? t("tpl.dearCustomer"), service: a.service ?? t("tpl.yourService"), business: a.business.name,
         date: localDate(a.appt.startsAt, tz), time: localTime(a.appt.startsAt, tz),
-      });
-      const sent = await sendTemplateToCustomer(tx, sender, r.businessId, a.customer.id, a.customer.phone, r.template, content, now);
+      }, loc);
+      const sent = await sendTemplateToCustomer(tx, sender, r.businessId, a.customer.id, a.customer.phone, r.template, content, now, loc);
       return finish(sent.ok ? "sent" : "failed", sent.ok ? null : sent.error);
     });
     if (!outcome) break;
@@ -126,15 +128,15 @@ export async function processDueReminders(sender: WhatsAppSender, now = new Date
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-/** يرسل قالباً لعميل عبر واتساب المحل، ويحفظ نصه في محادثته حتى يعرف الوكيل السياق إن رد. */
-async function sendTemplateToCustomer(tx: Tx, sender: WhatsAppSender, businessId: string, customerId: string, phone: string, template: string, content: ReminderText, now: Date): Promise<{ ok: true } | { ok: false; error: string }> {
+/** Sends a template to a customer through the business's WhatsApp and saves its text in their conversation, so the agent has the context if they reply. */
+async function sendTemplateToCustomer(tx: Tx, sender: WhatsAppSender, businessId: string, customerId: string, phone: string, template: string, content: ReminderText, now: Date, locale: Locale): Promise<{ ok: true } | { ok: false; error: string }> {
   const [channel] = await tx.select().from(channels)
     .where(and(eq(channels.businessId, businessId), eq(channels.kind, "whatsapp"), eq(channels.active, true))).limit(1);
-  if (!channel) return { ok: false, error: "واتساب غير مربوط" };
+  if (!channel) return { ok: false, error: msg("note.waNotConnected") };
   const cfg = channel.config ?? {};
   let wamid: string;
   try {
-    wamid = await sender.sendTemplate(waChannel(channel), phone, cfg.templates?.[template] ?? template, cfg.templateLanguage ?? "ar", content.params);
+    wamid = await sender.sendTemplate(waChannel(channel), phone, cfg.templates?.[template] ?? template, cfg.templateLanguage ?? WA_LANGUAGE[locale], content.params);
   } catch (e) {
     if (e instanceof WhatsAppError) return { ok: false, error: e.message.slice(0, 300) };
     throw e;
@@ -148,7 +150,7 @@ async function sendTemplateToCustomer(tx: Tx, sender: WhatsAppSender, businessId
   return { ok: true };
 }
 
-/** حالة التذكيرات لعدة مواعيد (لعرضها في التقويم). */
+/** Reminder status for several appointments (shown in the calendar). */
 export async function remindersFor(targetIds: string[], targetType: "appointment" | "invoice" = "appointment") {
   if (!targetIds.length) return [];
   return db.select().from(reminders).where(and(eq(reminders.targetType, targetType), inArray(reminders.targetId, targetIds))).orderBy(reminders.sendAt);

@@ -4,7 +4,8 @@ import { channels, conversations, customers, db, handoffs, messages, pool, usage
 import { canStartConversation, entitlements, usageMonth } from "./plans";
 import { normalizeArabic } from "@wakeelak/db/arabic";
 import { loadBusinessContext } from "./context";
-import { FALLBACK_REPLY, runAgent, type HistoryItem } from "./run-agent";
+import { msg as encode, toLocale, translator } from "@wakeelak/i18n";
+import { fallbackReply, runAgent, type HistoryItem } from "./run-agent";
 
 export class ConversationBusyError extends Error {
   constructor() { super("conversation is being processed"); }
@@ -16,11 +17,12 @@ export type ProcessResult =
   | { status: "skipped"; reason: "not_found" | "not_bot" | "already_answered" | "plan" }
   | { status: "replied"; messageId: string; handoff: boolean };
 
-/** كلمات إيقاف التذكيرات وإعادتها. تُعالَج مباشرة دون نموذج حتى تكون مضمونة. */
-const OPT_OUT = new Set(["ايقاف", "وقف", "ايقاف التذكيرات", "stop", "unsubscribe"]);
-const OPT_IN = new Set(["تشغيل", "تشغيل التذكيرات", "start"]);
-export const OPT_OUT_REPLY = "تم إيقاف التذكيرات. لن تصلك رسائل تذكير منا بعد الآن. إن أردت إعادتها اكتب «تشغيل».";
-export const OPT_IN_REPLY = "تم تشغيل التذكيرات من جديد.";
+/** Keywords that stop and restart reminders, in every language. Handled directly, without the model, so they always work. */
+const OPT_OUT = new Set(["ايقاف", "وقف", "ايقاف التذكيرات", "stop", "unsubscribe", "lopeta", "stoppaa", "stoppa", "avsluta", "avregistrera"]);
+const OPT_IN = new Set(["تشغيل", "تشغيل التذكيرات", "start", "aloita", "starta"]);
+/** Replies in the business's customer language; they name that language's restart keyword. */
+export const optOutReply = (locale: string) => translator(toLocale(locale))("opt.outReply");
+export const optInReply = (locale: string) => translator(toLocale(locale))("opt.inReply");
 
 export function optKeyword(text: string): "out" | "in" | null {
   const n = normalizeArabic(text).trim().replace(/\s+/g, " ");
@@ -30,9 +32,9 @@ export function optKeyword(text: string): "out" | "in" | null {
 }
 
 /**
- * يرد الوكيل على آخر رسالة عميل في المحادثة ويحفظ الرد.
- * قفل استشاري في PostgreSQL يمنع ردّين متزامنين على نفس المحادثة؛ إن كانت مشغولة نرمي
- * ConversationBusyError فيعيد الطابور المحاولة لاحقاً.
+ * The agent answers the last customer message in the conversation and saves the reply.
+ * A PostgreSQL advisory lock prevents two simultaneous replies in one conversation; if it is busy we throw
+ * ConversationBusyError and the queue retries later.
  */
 export async function processConversation(client: Anthropic, conversationId: string): Promise<ProcessResult> {
   const lockConn = await pool.connect();
@@ -60,36 +62,36 @@ async function processLocked(client: Anthropic, conversationId: string): Promise
   const history = recent.reverse().filter((m): m is HistoryItem => m.role !== "system");
   if (history.at(-1)?.role !== "customer") return { status: "skipped", reason: "already_answered" };
 
+  const ctx = await loadBusinessContext(conv.businessId);
+  if (!ctx) return { status: "skipped", reason: "not_found" };
+
   const keyword = optKeyword(history.at(-1)!.body);
   if (keyword) {
     return db.transaction(async (tx) => {
       await tx.update(customers).set({ optOut: keyword === "out" }).where(eq(customers.id, conv.customerId));
-      const [msg] = await tx.insert(messages).values({ businessId: conv.businessId, conversationId, role: "agent", body: keyword === "out" ? OPT_OUT_REPLY : OPT_IN_REPLY }).returning({ id: messages.id });
+      const [msg] = await tx.insert(messages).values({ businessId: conv.businessId, conversationId, role: "agent", body: keyword === "out" ? optOutReply(ctx.business.locale) : optInReply(ctx.business.locale) }).returning({ id: messages.id });
       await tx.update(conversations).set({ lastMessageAt: new Date() }).where(eq(conversations.id, conversationId));
       return { status: "replied" as const, messageId: msg.id, handoff: false };
     });
   }
 
-  const ctx = await loadBusinessContext(conv.businessId);
-  if (!ctx) return { status: "skipped", reason: "not_found" };
-
-  // حدود الباقة: لا نستدعي النموذج إن كان الاشتراك متوقفاً، أو القناة خارج الباقة،
-  // أو استُنفدت محادثات الشهر (المحادثات التي بدأت قبل ذلك تكمل).
+  // Plan limits: don't call the model if the subscription is inactive, the channel isn't in the plan,
+  // or the month's conversations are used up (conversations that started before that carry on).
   const [answered] = await db.select({ id: messages.id }).from(messages)
     .where(and(eq(messages.conversationId, conversationId), eq(messages.role, "agent"))).limit(1);
   const ent = entitlements(ctx.business);
   let blocked: string | null = null;
-  // silent: لا نرسل للعميل شيئاً (لا اشتراك، أو القناة خارج الباقة)؛ الموظفون يرون الرسالة في الصندوق
+  // silent: send the customer nothing (no subscription, or channel not in plan); staff see the message in the inbox
   let silent = true;
-  if (!ent.active) blocked = "الاشتراك غير فعّال، فلم يرد الوكيل";
+  if (!ent.active) blocked = encode("agent.blockedInactive");
   else if (conv.channelId) {
     const [ch] = await db.select({ kind: channels.kind }).from(channels).where(eq(channels.id, conv.channelId)).limit(1);
-    if (ch?.kind === "whatsapp" && !ent.features.has("whatsapp")) blocked = `واتساب غير متاح في باقة «${ent.plan.name}»، فلم يرد الوكيل`;
+    if (ch?.kind === "whatsapp" && !ent.features.has("whatsapp")) blocked = encode("agent.blockedWhatsapp", { plan: `@${ent.plan.name}` });
   }
   if (!blocked && !answered) {
     const can = await canStartConversation(ctx.business);
     if (!can.ok) silent = false;
-    if (!can.ok) blocked = `استُنفدت محادثات الشهر في باقة «${ent.plan.name}» (${ent.plan.conversations})، فلم يرد الوكيل`;
+    if (!can.ok) blocked = encode("agent.blockedQuota", { plan: `@${ent.plan.name}`, count: ent.plan.conversations });
   }
   if (blocked) {
     const reason = blocked;
@@ -101,7 +103,7 @@ async function processLocked(client: Anthropic, conversationId: string): Promise
       return { status: "skipped", reason: "plan" };
     }
     return db.transaction(async (tx) => {
-      const [msg] = await tx.insert(messages).values({ businessId: conv.businessId, conversationId, role: "agent", body: FALLBACK_REPLY }).returning({ id: messages.id });
+      const [msg] = await tx.insert(messages).values({ businessId: conv.businessId, conversationId, role: "agent", body: fallbackReply(ctx.business.locale) }).returning({ id: messages.id });
       await tx.update(conversations).set({ lastMessageAt: new Date(), status: "needs_human" }).where(eq(conversations.id, conversationId));
       await tx.insert(handoffs).values({ businessId: conv.businessId, conversationId, reason: "plan_limit", summary: reason });
       return { status: "replied" as const, messageId: msg.id, handoff: true };

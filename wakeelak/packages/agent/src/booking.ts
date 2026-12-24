@@ -1,3 +1,4 @@
+import { msg, translator, type Locale } from "@wakeelak/i18n";
 /**
  * الحجز: يستخدمه الوكيل (مع التقيد بساعات العمل) واللوحة (حجز يدوي).
  * قيود الاستبعاد في قاعدة البيانات هي الضمان الأخير ضد الحجز المزدوج إذا وصل طلبان معاً.
@@ -225,17 +226,17 @@ export async function cancelAppointment(opts: { businessId: string; id: string; 
       opts.customerId ? eq(appointments.customerId, opts.customerId) : undefined,
     )).returning();
     if (!appt) throw new BookingNotFoundError();
-    await cancelReminders(tx, appt.id, opts.note ?? "أُلغي الموعد");
+    await cancelReminders(tx, appt.id, opts.note ?? msg("note.apptCancelled"));
     return appt;
   });
 }
 
 /** تغيير الحالة من اللوحة (مؤكد، تم، لم يحضر، ملغي). */
 export async function setAppointmentStatus(businessId: string, id: string, status: "pending" | "confirmed" | "completed" | "no_show" | "cancelled") {
-  if (status === "cancelled") return cancelAppointment({ businessId, id, note: "ألغاه المحل" }).catch((e) => { if (e instanceof BookingNotFoundError) return null; throw e; });
+  if (status === "cancelled") return cancelAppointment({ businessId, id, note: msg("note.cancelledByBusiness") }).catch((e) => { if (e instanceof BookingNotFoundError) return null; throw e; });
   return db.transaction(async (tx) => {
     const [appt] = await tx.update(appointments).set({ status }).where(and(eq(appointments.id, id), eq(appointments.businessId, businessId), ne(appointments.status, "cancelled"))).returning();
-    if (appt && (status === "completed" || status === "no_show")) await cancelReminders(tx, id, "انتهى الموعد");
+    if (appt && (status === "completed" || status === "no_show")) await cancelReminders(tx, id, msg("note.apptEnded"));
     return appt ?? null;
   });
 }
@@ -262,9 +263,12 @@ export async function rememberCustomerName(businessId: string, customerId: strin
   ));
 }
 
-export function formatSlotTimes(slots: Slot[], tz: string, max = 16): string {
+/** "16:00, 16:15, … and more until 20:30" in the given language (English for tool results). */
+export function formatSlotTimes(slots: Slot[], tz: string, locale: Locale = "en", max = 16): string {
+  const t = translator(locale);
+  const sep = t("common.listSep");
   const times = slots.map((s) => localTime(s.start, tz));
-  if (times.length <= max) return times.join("، ");
-  return `${times.slice(0, max).join("، ")} … وأوقات أخرى حتى ${times.at(-1)}`;
+  if (times.length <= max) return times.join(sep);
+  return t("agent.moreUntil", { times: times.slice(0, max).join(sep), last: times.at(-1) ?? "" });
 }
 

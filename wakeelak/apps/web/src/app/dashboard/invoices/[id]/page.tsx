@@ -7,7 +7,9 @@ import { CopyButton } from "@/components/CopyButton";
 import { Denied } from "@/components/Denied";
 import { requireUser } from "@/lib/auth";
 import { getInvoice } from "@/lib/data/invoices";
-import { date, money, time } from "@/lib/format";
+import { formatter } from "@/lib/format";
+import { translateMsg } from "@wakeelak/i18n";
+import { getT } from "@/lib/i18n";
 import { daysLate, INVOICE_REMINDER_LABEL, invoiceState, REMINDER_STATUS } from "@/lib/invoice-labels";
 import { can } from "@/lib/permissions";
 
@@ -19,6 +21,8 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
   const x = await getInvoice(user.business.id, id);
   if (!x) notFound();
   const { inv } = x;
+  const { t, locale } = await getT();
+  const { date, money, time } = formatter(locale);
   const { timezone: tz, currency } = user.business;
   const now = new Date();
   const [label, cls] = invoiceState(inv, now);
@@ -31,59 +35,59 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
   return (
     <>
       <div>
-        <Link href="/dashboard/invoices" className="small">→ كل الفواتير</Link>
+        <Link href="/dashboard/invoices" className="small">{t("inv.back")}</Link>
         <div className="inline" style={{ justifyContent: "space-between", marginTop: 4 }}>
-          <h1 style={{ margin: 0 }}>فاتورة #{inv.number}</h1>
-          <span className={`st ${cls}`}>{label}</span>
+          <h1 style={{ margin: 0 }}>{t("inv.title", { number: inv.number })}</h1>
+          <span className={`st ${cls}`}>{t(label)}</span>
         </div>
       </div>
 
       {inv.status === "payment_claimed" && (
         <section className="card attention">
-          <p style={{ marginTop: 0 }}><b>العميل يقول إنه دفع</b>{inv.claimedAt && <> ({date(inv.claimedAt, tz)} {time(inv.claimedAt, tz)})</>}{inv.claimNote && <>: «{inv.claimNote}»</>}</p>
-          <p className="mute">التذكيرات متوقفة. تحقق من حسابك ثم:</p>
+          <p style={{ marginTop: 0 }}><b>{t("inv.claimedTitle")}</b>{inv.claimedAt && <> ({date(inv.claimedAt, tz)} {time(inv.claimedAt, tz)})</>}{inv.claimNote && <>: «{inv.claimNote}»</>}</p>
+          <p className="mute">{t("inv.claimedBody")}</p>
           <div className="inline">
-            <Btn action={markPaidAction}>وصل المبلغ: أكّد الدفع</Btn>
-            <Btn action={rejectClaimAction} kind="ghost">لم يصل: أعدها مستحقة</Btn>
+            <Btn action={markPaidAction}>{t("inv.confirmPaid")}</Btn>
+            <Btn action={rejectClaimAction} kind="ghost">{t("inv.rejectClaim")}</Btn>
           </div>
         </section>
       )}
 
       <section className="card inv-detail">
         <dl>
-          <dt>العميل</dt><dd><b>{x.customer ?? "عميل"}</b>{x.phone ? <span className="small mute" dir="ltr" style={{ marginInlineStart: 8 }}>{x.phone}</span> : <span className="small mute"> بلا جوال: لا تذكيرات</span>}{x.optOut && <span className="small mute"> · أوقف التذكيرات</span>}</dd>
-          <dt>المبلغ</dt><dd><b className="big">{money(inv.amountMinor, currency)}</b></dd>
-          <dt>الاستحقاق</dt><dd>{date(inv.dueDate, tz)} ({localDate(inv.dueDate, tz)}){inv.status === "open" && inv.dueDate < now && <span style={{ color: "var(--bad)" }}> · متأخرة {daysLate(inv.dueDate, now)} يوم</span>}</dd>
-          {inv.description && <><dt>الوصف</dt><dd>{inv.description}</dd></>}
-          {inv.paidAt && <><dt>دُفعت</dt><dd>{date(inv.paidAt, tz)} {time(inv.paidAt, tz)}</dd></>}
-          {inv.payUrl && <><dt>رابط الدفع</dt><dd><a href={inv.payUrl} target="_blank" rel="noreferrer" dir="ltr">{inv.payUrl}</a></dd></>}
-          <dt>المصدر</dt><dd>{inv.source === "import" ? "مستوردة من ملف" : "أُنشئت يدوياً"}</dd>
+          <dt>{t("inv.colCustomer")}</dt><dd><b>{x.customer ?? t("home.customer")}</b>{x.phone ? <span className="small mute" dir="ltr" style={{ marginInlineStart: 8 }}>{x.phone}</span> : <span className="small mute"> {t("inv.noPhoneNoReminders")}</span>}{x.optOut && <span className="small mute"> · {t("inv.optedOut")}</span>}</dd>
+          <dt>{t("inv.colAmount")}</dt><dd><b className="big">{money(inv.amountMinor, currency)}</b></dd>
+          <dt>{t("inv.colDue")}</dt><dd>{date(inv.dueDate, tz)} ({localDate(inv.dueDate, tz)}){inv.status === "open" && inv.dueDate < now && <span style={{ color: "var(--bad)" }}> · {t("inv.daysLate", { count: daysLate(inv.dueDate, now) })}</span>}</dd>
+          {inv.description && <><dt>{t("inv.description")}</dt><dd>{inv.description}</dd></>}
+          {inv.paidAt && <><dt>{t("inv.paidAt")}</dt><dd>{date(inv.paidAt, tz)} {time(inv.paidAt, tz)}</dd></>}
+          {inv.payUrl && <><dt>{t("inv.payLink")}</dt><dd><a href={inv.payUrl} target="_blank" rel="noreferrer" dir="ltr">{inv.payUrl}</a></dd></>}
+          <dt>{t("inv.source")}</dt><dd>{inv.source === "import" ? t("inv.sourceImport") : t("inv.sourceManual")}</dd>
         </dl>
-        <h2>صفحة الفاتورة للعميل</h2>
-        <p className="mute" style={{ marginTop: 0 }}>هذا الرابط يصل للعميل في التذكيرات، ويعطيه الوكيل إياه إن سأل. يعرض المبلغ وطريقة الدفع وزر «حوّلت المبلغ».</p>
+        <h2>{t("inv.pageTitle")}</h2>
+        <p className="mute" style={{ marginTop: 0 }}>{t("inv.pageBody")}</p>
         <pre className="snippet" id="inv-link" dir="ltr">{link}</pre>
-        <div className="inline"><CopyButton text={link} /><a className="btn ghost" href={link} target="_blank" rel="noreferrer">فتح الصفحة</a></div>
+        <div className="inline"><CopyButton text={link} /><a className="btn ghost" href={link} target="_blank" rel="noreferrer">{t("inv.openPage")}</a></div>
       </section>
 
       {live && (
         <section className="card">
-          <h2>إجراءات</h2>
+          <h2>{t("inv.actions")}</h2>
           <div className="inline">
-            {inv.status === "open" && <Btn action={markPaidAction}>تسجيل كمدفوعة</Btn>}
-            <Btn action={voidInvoiceAction} kind="danger">إلغاء الفاتورة</Btn>
+            {inv.status === "open" && <Btn action={markPaidAction}>{t("inv.markPaid")}</Btn>}
+            <Btn action={voidInvoiceAction} kind="danger">{t("inv.void")}</Btn>
           </div>
         </section>
       )}
 
       <section className="card">
-        <h2>التذكيرات</h2>
-        {x.reminders.length === 0 ? <p className="empty">لا تذكيرات مجدولة{!x.phone ? " (لا يوجد جوال للعميل)" : ""}.</p> : (
+        <h2>{t("inv.reminders")}</h2>
+        {x.reminders.length === 0 ? <p className="empty">{x.phone ? t("inv.noReminders") : t("inv.noRemindersNoPhone")}</p> : (
           <ol className="timeline">
             {x.reminders.map((r) => (
               <li key={r.id} className={r.status}>
-                <b>{INVOICE_REMINDER_LABEL[r.template] ?? r.template}</b>
+                <b>{INVOICE_REMINDER_LABEL[r.template] ? t(INVOICE_REMINDER_LABEL[r.template]) : r.template}</b>
                 <span className="small mute">{date(r.sendAt, tz)} {time(r.sendAt, tz)}</span>
-                <span className="small">{REMINDER_STATUS[r.status] ?? r.status}{r.note ? `: ${r.note}` : ""}</span>
+                <span className="small">{REMINDER_STATUS[r.status] ? t(REMINDER_STATUS[r.status]) : r.status}{r.note ? `: ${translateMsg(t, r.note)}` : ""}</span>
               </li>
             ))}
           </ol>
