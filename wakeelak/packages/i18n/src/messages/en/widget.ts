@@ -1,0 +1,17 @@
+export const widget = {
+  "widget.title": "Chat",
+  "widget.tooFast": "Too many messages in a short time, please wait a moment.",
+  "widget.failed": "Couldn't send, please try again.",
+  "widget.human": "A member of staff will reply to you",
+  "widget.fast": "Usually replies within seconds",
+  "widget.greeting": "Hi! How can I help you?",
+  "widget.staff": "Staff",
+  "widget.typing": "Typing",
+  "widget.label": "Your message",
+  "widget.placeholder": "Write your message…",
+  "widget.send": "Send",
+  "ics.name": "{name} appointments",
+  "ics.appointment": "Appointment",
+  "ics.with": "With: {name}",
+  "ics.phone": "Mobile: {phone}",
+} as const;
