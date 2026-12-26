@@ -1,5 +1,7 @@
-import { eq } from "drizzle-orm";
-import { businesses, db } from "@wakeelak/db";
+import { and, eq } from "drizzle-orm";
+import { REVIEW_TEMPLATE } from "@wakeelak/agent";
+import { businesses, db, reminders } from "@wakeelak/db";
+import { msg } from "@wakeelak/i18n";
 
 export async function getBusiness(businessId: string) {
   const [b] = await db.select().from(businesses).where(eq(businesses.id, businessId)).limit(1);
@@ -11,4 +13,19 @@ export async function updateBusiness(businessId: string, values: {
   tone: "friendly" | "formal"; agentInstructions: string | null;
 }) {
   await db.update(businesses).set(values).where(eq(businesses.id, businessId));
+}
+
+export async function setBriefSettings(businessId: string, values: { dailyBriefEnabled: boolean; dailyBriefHour: number }) {
+  await db.update(businesses).set(values).where(eq(businesses.id, businessId));
+}
+
+/** Turning review requests off also drops the ones still waiting to be sent. */
+export async function setReviewSettings(businessId: string, values: { reviewRequestsEnabled: boolean; reviewUrl: string | null }) {
+  await db.transaction(async (tx) => {
+    await tx.update(businesses).set(values).where(eq(businesses.id, businessId));
+    if (!values.reviewRequestsEnabled) {
+      await tx.update(reminders).set({ status: "cancelled", note: msg("note.reviewOff") })
+        .where(and(eq(reminders.businessId, businessId), eq(reminders.template, REVIEW_TEMPLATE), eq(reminders.status, "pending")));
+    }
+  });
 }

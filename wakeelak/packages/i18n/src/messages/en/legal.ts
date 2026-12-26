@@ -34,7 +34,7 @@ export const legal = {
   "pp.data.p2": "Data of a business's customers, processed on the business's behalf:",
   "pp.data.l5": "name, mobile number and email address, if the customer gives them or the business enters them;",
   "pp.data.l6": "the content of conversations with the business on the website chat or WhatsApp, and the assistant's replies;",
-  "pp.data.l7": "appointments, invoices (amount, due date, description) and the reminders sent about them, including their delivery status;",
+  "pp.data.l7": "appointments, invoices (amount, due date, description) and the reminders sent about them, including their delivery status and, if the business turns them on, requests to leave a review;",
   "pp.data.l8": "a random visitor identifier kept in the browser by the website chat, so that the conversation continues on the next visit;",
   "pp.data.l9": "whether the customer has turned reminders off.",
   "pp.data.p3": "Like any web service, our servers briefly handle technical data such as IP addresses to deliver pages and to limit repeated sign-in attempts. We do not use tracking or advertising tools.",

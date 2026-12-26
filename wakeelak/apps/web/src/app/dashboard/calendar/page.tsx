@@ -91,22 +91,33 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
               {list.map((a) => {
                 const [label, cls] = STATUS[a.status] ? [t(STATUS[a.status][0]), STATUS[a.status][1]] : [a.status, "co"];
                 const live = a.status === "pending" || a.status === "confirmed";
+                const review = a.reminders.find((r) => r.template === "review_request");
+                const visitReminders = a.reminders.filter((r) => r !== review);
                 return (
                   <article key={a.id} className={`appt ${a.status}`}>
                     <div className="appt-h">
                       <b dir="ltr">{localTime(a.startsAt, tz)}–{localTime(a.endsAt, tz)}</b>
                       <span className={`st ${cls}`}>{label}</span>
                     </div>
-                    <div><b>{a.customer ?? t("home.customer")}</b>{a.phone && <span className="small mute" dir="ltr" style={{ marginInlineStart: 8 }}>{a.phone}</span>}</div>
+                    <div><b>{a.customer ?? t("home.customer")}</b>{a.phone && <span className="small mute" dir="ltr" style={{ marginInline: 4 }}>{a.phone}</span>}</div>
                     <div className="small">{a.service ?? t("cal.deletedService")}{a.source === "agent" && <span className="tag">{t("cal.byAgent")}</span>}</div>
                     {a.notes && <div className="small mute">{a.notes}</div>}
-                    {a.reminders.length > 0 && (
+                    {review && (
+                      <div className="small mute" title={translateMsg(t, review.note ?? "")}>
+                        {t("cal.review")} {REMINDER_STATUS[review.status] ? t(REMINDER_STATUS[review.status]) : review.status}
+                      </div>
+                    )}
+                    {visitReminders.length > 0 && (
                       <div className="small mute">
-                        {t("cal.reminder")} {a.reminders.map((r) => `${REM_LABEL[r.template] ? t(REM_LABEL[r.template]) : r.template} ${REMINDER_STATUS[r.status] ? t(REMINDER_STATUS[r.status]) : r.status}`).join(t("common.listSep"))}
-                        {a.reminders.some((r) => r.status === "failed") && <span title={translateMsg(t, a.reminders.find((r) => r.status === "failed")?.note ?? "")}> ⓘ</span>}
+                        {t("cal.reminder")} {visitReminders.map((r) => `${REM_LABEL[r.template] ? t(REM_LABEL[r.template]) : r.template} ${REMINDER_STATUS[r.status] ? t(REMINDER_STATUS[r.status]) : r.status}`).join(t("common.listSep"))}
+                        {visitReminders.some((r) => r.status === "failed") && <span title={translateMsg(t, visitReminders.find((r) => r.status === "failed")?.note ?? "")}> ⓘ</span>}
                       </div>
                     )}
                     {a.conversationId && <Link className="small" href={`/dashboard/inbox/${a.conversationId}`}>{t("cal.conversation")}</Link>}
+                    {/* "Done" pressed by mistake: "No-show" still stops the review request while it is waiting */}
+                    {manage && a.status === "completed" && review?.status === "pending" && (
+                      <div className="appt-actions"><StatusBtn id={a.id} status="no_show" label={t("appt.no_show")} /></div>
+                    )}
                     {manage && live && (
                       <div className="appt-actions">
                         {a.status === "pending" && <StatusBtn id={a.id} status="confirmed" label={t("cal.confirm")} />}

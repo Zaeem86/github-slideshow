@@ -38,8 +38,8 @@ export const agent: Record<keyof typeof en, string> = {
   "tpl.yourService": "palvelusi",
   "tpl.appointment_24h": "Hei {name}, muistutus varatusta ajastasi: {service}, {business}, {day} klo {time}. Jos haluat perua tai siirtää ajan, vastaa tähän viestiin.",
   "tpl.appointment_2h": "Hei {name}, aikasi tänään klo {time}: {service}, {business}. Nähdään pian!",
-  "tpl.invoice_before_7d": "Hei {name}, ystävällinen muistutus yritykseltä {business}: laskusi {number} ({amount}) eräpäivä on {due}. Tiedot ja maksu: {link}",
-  "tpl.invoice_before_3d": "Hei {name}, muistutus yrityksen {business} laskusta {number} ({amount}), jonka eräpäivä on {due}. Maksa tästä: {link}",
-  "tpl.invoice_due": "Hyvää huomenta {name}, yrityksen {business} lasku {number} ({amount}) erääntyy tänään. Maksa tästä: {link}",
-  "tpl.invoice_overdue_3d": "Hei {name}, yrityksen {business} lasku {number} ({amount}) on vielä maksamatta (eräpäivä oli {due}). Jos maksamisessa on ongelmia, vastaa tähän viestiin, niin autamme. Jos olet jo maksanut, kerro siitä meille. Maksa tästä: {link}",
+  "tpl.invoice_before_7d": "Hei {name}, ystävällinen muistutus yritykseltä {business}: laskusi {number} ({amount}) eräpäivä on {due}. Tiedot ja maksu: {link} Kiitos!",
+  "tpl.invoice_before_3d": "Hei {name}, muistutus yrityksen {business} laskusta {number} ({amount}), jonka eräpäivä on {due}. Maksa tästä: {link} Kiitos!",
+  "tpl.invoice_due": "Hyvää huomenta {name}, yrityksen {business} lasku {number} ({amount}) erääntyy tänään. Maksa tästä: {link} Kiitos!",
+  "tpl.invoice_overdue_3d": "Hei {name}, yrityksen {business} lasku {number} ({amount}) on vielä maksamatta (eräpäivä oli {due}). Jos maksamisessa on ongelmia, vastaa tähän viestiin, niin autamme. Jos olet jo maksanut, kerro siitä meille. Maksa tästä: {link} Kiitos!",
 };

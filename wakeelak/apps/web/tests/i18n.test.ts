@@ -46,7 +46,9 @@ describe("قوالب التذكير بكل لغة", () => {
   });
   it("نصوص القوالب لـ Meta مرقّمة لكل لغة", () => {
     expect(templateBodies("fi").appointment_2h).toBe("Hei {{1}}, aikasi tänään klo {{2}}: {{3}}, {{4}}. Nähdään pian!");
-    expect(templateBodies("sv").invoice_due).toBe("God morgon {{1}}, faktura {{2}} från {{3}} på {{4}} förfaller i dag. Betala här: {{5}}");
-    for (const loc of LOCALES) expect(Object.keys(templateBodies(loc))).toHaveLength(6);
+    expect(templateBodies("sv").invoice_due).toBe("God morgon {{1}}, faktura {{2}} från {{3}} på {{4}} förfaller i dag. Betala här: {{5}} Tack!");
+    // Meta rejects a template that starts or ends with a variable
+    for (const loc of LOCALES) for (const [name, body] of Object.entries(templateBodies(loc))) expect(body, `${loc} ${name}`).not.toMatch(/^\s*\{\{|\}\}\s*$/);
+    for (const loc of LOCALES) expect(Object.keys(templateBodies(loc))).toHaveLength(7);
   });
 });

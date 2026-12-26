@@ -29,7 +29,7 @@ export const legal: Record<keyof typeof en, string> = {
   "pp.data.p2": "Yrityksen asiakkaiden tiedot, joita käsittelemme yrityksen puolesta:",
   "pp.data.l5": "nimi, matkapuhelinnumero ja sähköpostiosoite, jos asiakas antaa ne tai yritys kirjaa ne;",
   "pp.data.l6": "verkkosivun chatissa tai WhatsAppissa yrityksen kanssa käytyjen keskustelujen sisältö ja avustajan vastaukset;",
-  "pp.data.l7": "ajanvaraukset, laskut (summa, eräpäivä, kuvaus) ja niistä lähetetyt muistutukset toimitustietoineen;",
+  "pp.data.l7": "ajanvaraukset, laskut (summa, eräpäivä, kuvaus) ja niistä lähetetyt muistutukset toimitustietoineen sekä arviopyynnöt, jos yritys ottaa ne käyttöön;",
   "pp.data.l8": "satunnainen kävijätunniste, jonka verkkosivun chat tallentaa selaimeen, jotta keskustelu jatkuu seuraavalla käynnillä;",
   "pp.data.l9": "tieto siitä, onko asiakas poistanut muistutukset käytöstä.",
   "pp.data.p3": "Kuten mikä tahansa verkkopalvelu, palvelimemme käsittelevät hetkellisesti teknisiä tietoja, kuten IP-osoitteita, sivujen toimittamiseksi ja toistuvien kirjautumisyritysten rajoittamiseksi. Emme käytä seuranta- tai mainostyökaluja.",

@@ -38,8 +38,8 @@ export const agent: Record<keyof typeof en, string> = {
   "tpl.yourService": "din tjänst",
   "tpl.appointment_24h": "Hej {name}, en påminnelse om din tid för {service} hos {business} {day} kl. {time}. Svara på det här meddelandet om du vill avboka eller flytta tiden.",
   "tpl.appointment_2h": "Hej {name}, din tid för {service} hos {business} är i dag kl. {time}. Vi ses snart!",
-  "tpl.invoice_before_7d": "Hej {name}, en vänlig påminnelse från {business}: din faktura {number} på {amount} förfaller {due}. Detaljer och betalning: {link}",
-  "tpl.invoice_before_3d": "Hej {name}, en påminnelse om faktura {number} från {business} på {amount}, som förfaller {due}. Betala här: {link}",
-  "tpl.invoice_due": "God morgon {name}, faktura {number} från {business} på {amount} förfaller i dag. Betala här: {link}",
-  "tpl.invoice_overdue_3d": "Hej {name}, faktura {number} från {business} på {amount} är ännu obetald (den förföll {due}). Om något hindrar betalningen kan du svara på det här meddelandet, så hjälper vi dig. Om du redan har betalat, meddela oss. Betala här: {link}",
+  "tpl.invoice_before_7d": "Hej {name}, en vänlig påminnelse från {business}: din faktura {number} på {amount} förfaller {due}. Detaljer och betalning: {link} Tack!",
+  "tpl.invoice_before_3d": "Hej {name}, en påminnelse om faktura {number} från {business} på {amount}, som förfaller {due}. Betala här: {link} Tack!",
+  "tpl.invoice_due": "God morgon {name}, faktura {number} från {business} på {amount} förfaller i dag. Betala här: {link} Tack!",
+  "tpl.invoice_overdue_3d": "Hej {name}, faktura {number} från {business} på {amount} är ännu obetald (den förföll {due}). Om något hindrar betalningen kan du svara på det här meddelandet, så hjälper vi dig. Om du redan har betalat, meddela oss. Betala här: {link} Tack!",
 };

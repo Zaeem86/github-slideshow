@@ -38,8 +38,8 @@ export const agent: Record<keyof typeof en, string> = {
   "tpl.yourService": "خدمتك",
   "tpl.appointment_24h": "مرحباً {name}، تذكير بموعدك لـ{service} في {business} {day} الساعة {time}. للإلغاء أو التغيير رد على هذه الرسالة.",
   "tpl.appointment_2h": "مرحباً {name}، موعدك لـ{service} في {business} اليوم الساعة {time}. نراك قريباً!",
-  "tpl.invoice_before_7d": "مرحباً {name}، إشعار ودّي من {business}: فاتورتك رقم {number} بمبلغ {amount} تستحق {due}. التفاصيل والدفع: {link}",
-  "tpl.invoice_before_3d": "مرحباً {name}، تذكير بفاتورة {business} رقم {number} بمبلغ {amount} المستحقة {due}. ادفع من هنا: {link}",
-  "tpl.invoice_due": "صباح الخير {name}، فاتورة {business} رقم {number} بمبلغ {amount} تستحق اليوم. للدفع: {link}",
-  "tpl.invoice_overdue_3d": "مرحباً {name}، فاتورة {business} رقم {number} بمبلغ {amount} لم تُسدد بعد (استحقت {due}). إن كان هناك ما يعيق الدفع فرد علينا ونساعدك، وإن كنت دفعت فأخبرنا. للدفع: {link}",
+  "tpl.invoice_before_7d": "مرحباً {name}، إشعار ودّي من {business}: فاتورتك رقم {number} بمبلغ {amount} تستحق {due}. التفاصيل والدفع: {link} شكراً لك.",
+  "tpl.invoice_before_3d": "مرحباً {name}، تذكير بفاتورة {business} رقم {number} بمبلغ {amount} المستحقة {due}. ادفع من هنا: {link} شكراً لك.",
+  "tpl.invoice_due": "صباح الخير {name}، فاتورة {business} رقم {number} بمبلغ {amount} تستحق اليوم. للدفع: {link} شكراً لك.",
+  "tpl.invoice_overdue_3d": "مرحباً {name}، فاتورة {business} رقم {number} بمبلغ {amount} لم تُسدد بعد (استحقت {due}). إن كان هناك ما يعيق الدفع فرد علينا ونساعدك، وإن كنت دفعت فأخبرنا. للدفع: {link} شكراً لك.",
 };

@@ -36,8 +36,8 @@ export const agent = {
   "tpl.yourService": "your service",
   "tpl.appointment_24h": "Hi {name}, a reminder of your {service} appointment at {business} on {day} at {time}. To cancel or change it, reply to this message.",
   "tpl.appointment_2h": "Hi {name}, your {service} appointment at {business} is today at {time}. See you soon!",
-  "tpl.invoice_before_7d": "Hi {name}, a friendly note from {business}: your invoice {number} of {amount} is due on {due}. Details and payment: {link}",
-  "tpl.invoice_before_3d": "Hi {name}, a reminder of {business} invoice {number} of {amount}, due on {due}. Pay here: {link}",
-  "tpl.invoice_due": "Good morning {name}, {business} invoice {number} of {amount} is due today. To pay: {link}",
-  "tpl.invoice_overdue_3d": "Hi {name}, {business} invoice {number} of {amount} hasn't been paid yet (it was due on {due}). If something is stopping you from paying, reply and we'll help; if you have already paid, let us know. To pay: {link}",
+  "tpl.invoice_before_7d": "Hi {name}, a friendly note from {business}: your invoice {number} of {amount} is due on {due}. Details and payment: {link} Thank you!",
+  "tpl.invoice_before_3d": "Hi {name}, a reminder of {business} invoice {number} of {amount}, due on {due}. Pay here: {link} Thank you!",
+  "tpl.invoice_due": "Good morning {name}, {business} invoice {number} of {amount} is due today. To pay: {link} Thank you!",
+  "tpl.invoice_overdue_3d": "Hi {name}, {business} invoice {number} of {amount} hasn't been paid yet (it was due on {due}). If something is stopping you from paying, reply and we'll help; if you have already paid, let us know. To pay: {link} Thank you!",
 } as const;

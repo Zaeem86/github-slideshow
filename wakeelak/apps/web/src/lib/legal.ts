@@ -4,7 +4,7 @@ import type { MessageKey } from "@wakeelak/i18n";
  * Version of the terms, privacy policy and cookie policy (their "last updated" date). Bump it when the texts
  * change materially: each business stores the version its owner accepted at sign-up.
  */
-export const LEGAL_VERSION = "2026-12-24";
+export const LEGAL_VERSION = "2026-12-26";
 
 export type LegalDocName = "privacy" | "terms" | "cookies";
 

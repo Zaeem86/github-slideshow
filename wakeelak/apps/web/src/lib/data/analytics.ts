@@ -48,7 +48,7 @@ export async function analytics(businessId: string, tz: string) {
 
   const [rem] = await q<{ sent: number; failed: number }>(sql`
     select count(*) filter (where status = 'sent')::int as sent, count(*) filter (where status = 'failed')::int as failed
-    from reminders where business_id = ${businessId} and send_at >= ${since} and template <> 'invoice_escalate'`);
+    from reminders where business_id = ${businessId} and send_at >= ${since} and template not in ('invoice_escalate', 'review_request')`);
 
   const [rates] = await q<{ up: number; down: number }>(sql`
     select count(*) filter (where rating = 1)::int as up, count(*) filter (where rating = -1)::int as down

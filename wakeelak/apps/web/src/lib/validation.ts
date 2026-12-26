@@ -53,6 +53,14 @@ export const settingsSchema = z.object({
   agentInstructions: z.string().trim().max(2000, msg("v.instructionsLong", { max: 2000 })).optional().transform((v) => v || null),
 });
 
+export const briefSettingsSchema = z.object({ hour: z.coerce.number().int().min(5).max(12) });
+
+export const reviewSettingsSchema = z.object({
+  reviewUrl: z.string().trim().max(500, msg("v.reviewUrl")).optional()
+    .transform((v) => v || null)
+    .refine((v) => v === null || (URL.canParse(v) && new URL(v).protocol === "https:" && !/\s/.test(v)), msg("v.reviewUrl")),
+});
+
 export const inviteSchema = z.object({
   name: name("f.name"),
   email,

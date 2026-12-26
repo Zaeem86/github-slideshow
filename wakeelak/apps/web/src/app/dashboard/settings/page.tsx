@@ -3,7 +3,8 @@ import { saveSettings } from "@/app/actions/dashboard";
 import { connectWhatsAppAction, disconnectWhatsAppAction, rotateCalendarAction, toggleRemindersAction } from "@/app/actions/channels";
 import { calendarToken, whatsappChannel } from "@/lib/data/channels";
 import { saveInvoiceSettingsAction } from "@/app/actions/invoices";
-import { templateBodies } from "@wakeelak/channels";
+import { BRIEF_HOURS, mailConfigured, templateBodies } from "@wakeelak/channels";
+import { saveBriefSettingsAction, saveReviewSettingsAction, sendBriefNowAction } from "@/app/actions/growth";
 import { LOCALES, LOCALE_NAMES, toLocale } from "@wakeelak/i18n";
 import { CopyButton } from "@/components/CopyButton";
 import { ActionForm } from "@/components/ActionForm";
@@ -116,6 +117,39 @@ export default async function SettingsPage() {
           <span className={`st ${b.remindersEnabled ? "ok" : "warn"}`}>{b.remindersEnabled ? t("set.on") : t("set.off")}</span>
           <button className="btn ghost sm">{b.remindersEnabled ? t("set.remindersOff") : t("set.remindersOn")}</button>
         </form>
+      </section>
+
+      <section className="card" style={{ maxWidth: 720 }} id="reviews">
+        <h2>{t("rev.title")}</h2>
+        <p className="mute" style={{ marginTop: 0 }}>{t("rev.body")}</p>
+        <ActionForm action={saveReviewSettingsAction} submit={t("common.save")} keepOnSuccess>
+          <label>{t("rev.url")}<span className="hint">{t("rev.urlHint")}</span>
+            <input id="review-url" name="reviewUrl" type="url" dir="ltr" defaultValue={b.reviewUrl ?? ""} maxLength={500} placeholder="https://g.page/r/…/review" />
+          </label>
+          <label className="inline" style={{ fontWeight: 400 }}>
+            <input type="checkbox" name="enabled" defaultChecked={b.reviewRequestsEnabled} style={{ width: "auto", margin: 0, minHeight: 0 }} />
+            {t("rev.enabled")}
+          </label>
+        </ActionForm>
+        <p className="hint">{t("rev.needsWa")}</p>
+      </section>
+
+      <section className="card" style={{ maxWidth: 720 }} id="brief">
+        <h2>{t("brief.title")}</h2>
+        <p className="mute" style={{ marginTop: 0 }}>{t("brief.body")}</p>
+        {!mailConfigured() && <p className="hint">{t("brief.noMail")}</p>}
+        <ActionForm action={saveBriefSettingsAction} submit={t("common.save")} keepOnSuccess>
+          <label className="inline" style={{ fontWeight: 400 }}>
+            <input type="checkbox" name="enabled" defaultChecked={b.dailyBriefEnabled} style={{ width: "auto", margin: 0, minHeight: 0 }} />
+            {t("brief.enabled")}
+          </label>
+          <label>{t("brief.hour")}
+            <select id="brief-hour" name="hour" defaultValue={b.dailyBriefHour} dir="ltr">
+              {BRIEF_HOURS.map((h) => <option key={h} value={h}>{String(h).padStart(2, "0")}:00</option>)}
+            </select>
+          </label>
+        </ActionForm>
+        {mailConfigured() && <ActionForm action={sendBriefNowAction} submit={t("brief.sendNow")} pendingLabel={t("brief.sendNow")} buttonClass="btn ghost" keepOnSuccess>{null}</ActionForm>}
       </section>
 
       <section className="card" style={{ maxWidth: 720 }} id="invoices">

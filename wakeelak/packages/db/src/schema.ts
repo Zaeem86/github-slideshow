@@ -44,6 +44,13 @@ export const businesses = pgTable("businesses", {
   stripeSubscriptionId: text("stripe_subscription_id"),
   remindersEnabled: boolean("reminders_enabled").notNull().default(true),
   invoiceRemindersEnabled: boolean("invoice_reminders_enabled").notNull().default(true),
+  /** Morning summary emailed to the owner, at this local hour. lastBriefOn (YYYY-MM-DD, local) stops a second one the same day. */
+  dailyBriefEnabled: boolean("daily_brief_enabled").notNull().default(true),
+  dailyBriefHour: smallint("daily_brief_hour").notNull().default(7),
+  lastBriefOn: text("last_brief_on"),
+  /** Ask the customer for a review (at reviewUrl) after an appointment is marked completed */
+  reviewRequestsEnabled: boolean("review_requests_enabled").notNull().default(false),
+  reviewUrl: text("review_url"),
   /** تعليمات الدفع التي تظهر في صفحة الفاتورة (الحساب البنكي، الآيبان…) */
   paymentInstructions: text("payment_instructions"),
   /** رمز سري لرابط الاشتراك في التقويم (ICS). 64 حرفاً عشوائياً. */

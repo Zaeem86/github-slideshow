@@ -7,7 +7,7 @@ import { and, asc, eq, gt, inArray, lt, ne, sql } from "drizzle-orm";
 import { appointments, businessHours, businesses, customers, db, reminders, services, users } from "@wakeelak/db";
 import { normalizeArabic } from "@wakeelak/db/arabic";
 import { computeSlots, type Slot } from "./availability";
-import { addDays, localDate, localTime } from "./time";
+import { addDays, localDate, localTime, zonedTime } from "./time";
 
 export const ACTIVE_STATUSES = ["pending", "confirmed"] as const;
 /** قوالب التذكير وتوقيتها قبل الموعد */
@@ -105,6 +105,33 @@ async function scheduleReminders(tx: Tx, businessId: string, appointmentId: stri
       set: { sendAt: sql`excluded.send_at`, status: "pending", sentAt: null, note: null },
     });
   }
+}
+
+export const REVIEW_TEMPLATE = "review_request";
+/** A customer is asked for a review at most once in this many days. */
+export const REVIEW_REPEAT_DAYS = 90;
+
+/** When to ask: two hours after the visit, but only between 09:00 and 20:00 local time. */
+export function reviewSendAt(endsAt: Date, now: Date, tz: string): Date {
+  const at = new Date(Math.max(now.getTime(), endsAt.getTime()) + 2 * 3_600_000);
+  const day = localDate(at, tz), time = localTime(at, tz);
+  if (time < "09:00") return zonedTime(day, "10:00", tz);
+  if (time >= "20:00") return zonedTime(addDays(day, 1), "10:00", tz);
+  return at;
+}
+
+/** Schedules the review request for a completed appointment, if the business turned them on. */
+async function scheduleReviewRequest(tx: Tx, appt: { id: string; businessId: string; endsAt: Date }, now: Date) {
+  const [b] = await tx.select({ enabled: businesses.reviewRequestsEnabled, url: businesses.reviewUrl, timezone: businesses.timezone })
+    .from(businesses).where(eq(businesses.id, appt.businessId)).limit(1);
+  // marking old appointments as done later (tidying up) shouldn't message anyone
+  if (!b?.enabled || !b.url || now.getTime() - appt.endsAt.getTime() > 7 * 86_400_000) return;
+  await tx.insert(reminders).values({ businessId: appt.businessId, targetType: "appointment", targetId: appt.id, template: REVIEW_TEMPLATE, sendAt: reviewSendAt(appt.endsAt, now, b.timezone) })
+    .onConflictDoUpdate({
+      target: [reminders.targetType, reminders.targetId, reminders.template],
+      set: { sendAt: sql`excluded.send_at`, status: "pending", sentAt: null, note: null },
+      setWhere: ne(reminders.status, "sent"),
+    });
 }
 
 async function cancelReminders(ex: Exec, appointmentId: string, note: string) {
@@ -232,11 +259,16 @@ export async function cancelAppointment(opts: { businessId: string; id: string; 
 }
 
 /** تغيير الحالة من اللوحة (مؤكد، تم، لم يحضر، ملغي). */
-export async function setAppointmentStatus(businessId: string, id: string, status: "pending" | "confirmed" | "completed" | "no_show" | "cancelled") {
+export async function setAppointmentStatus(businessId: string, id: string, status: "pending" | "confirmed" | "completed" | "no_show" | "cancelled", now = new Date()) {
   if (status === "cancelled") return cancelAppointment({ businessId, id, note: msg("note.cancelledByBusiness") }).catch((e) => { if (e instanceof BookingNotFoundError) return null; throw e; });
   return db.transaction(async (tx) => {
     const [appt] = await tx.update(appointments).set({ status }).where(and(eq(appointments.id, id), eq(appointments.businessId, businessId), ne(appointments.status, "cancelled"))).returning();
     if (appt && (status === "completed" || status === "no_show")) await cancelReminders(tx, id, msg("note.apptEnded"));
+    if (appt && status === "completed") await scheduleReviewRequest(tx, appt, now);
+    if (appt && (status === "pending" || status === "confirmed")) {
+      await tx.update(reminders).set({ status: "cancelled", note: msg("note.reviewNotDone") })
+        .where(and(eq(reminders.targetType, "appointment"), eq(reminders.targetId, id), eq(reminders.template, REVIEW_TEMPLATE), eq(reminders.status, "pending")));
+    }
     return appt ?? null;
   });
 }

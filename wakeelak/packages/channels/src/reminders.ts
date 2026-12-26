@@ -3,9 +3,9 @@
  * Each reminder is handled in a transaction that locks its row (FOR UPDATE SKIP LOCKED), so it is never sent twice, even with several workers.
  * Texts are in the business's customer language; each language has its own WhatsApp template text (see templateBodies).
  */
-import { and, eq, inArray, lte, ne, sql } from "drizzle-orm";
+import { and, eq, gt, inArray, lte, ne, sql } from "drizzle-orm";
 import { appointments, businesses, channels, conversations, customers, db, invoices, messages, reminders, services } from "@wakeelak/db";
-import { ACTIVE_STATUSES, featureError, hasFeature, invoiceUrl, localDate, localTime } from "@wakeelak/agent";
+import { ACTIVE_STATUSES, featureError, hasFeature, invoiceUrl, localDate, localTime, REVIEW_REPEAT_DAYS, REVIEW_TEMPLATE } from "@wakeelak/agent";
 import { fmtWeekday, money, msg, toLocale, translator, type Locale, type MessageKey } from "@wakeelak/i18n";
 import { waChannel } from "./deliver";
 import { WhatsAppError, type WhatsAppSender } from "./whatsapp";
@@ -21,6 +21,7 @@ export const TEMPLATE_KEYS = {
   invoice_before_3d: "tpl.invoice_before_3d",
   invoice_due: "tpl.invoice_due",
   invoice_overdue_3d: "tpl.invoice_overdue_3d",
+  review_request: "tpl.review_request",
 } as const satisfies Record<string, MessageKey>;
 export type TemplateName = keyof typeof TEMPLATE_KEYS;
 
@@ -50,7 +51,7 @@ export function templateBodies(locale: Locale): Record<TemplateName, string> {
 }
 
 /** "19:00" → "19.00" in Finnish and Finland-Swedish, as written in Finland. */
-const clock = (locale: Locale, hhmm: string) => (locale === "fi" || locale === "sv" ? hhmm.replace(":", ".") : hhmm);
+export const clock = (locale: Locale, hhmm: string) => (locale === "fi" || locale === "sv" ? hhmm.replace(":", ".") : hhmm);
 
 /** Appointment reminder text. date is YYYY-MM-DD, time HH:MM, both in the business's time zone. */
 export function reminderText(template: string, v: { name: string; service: string; business: string; date: string; time: string }, locale: Locale = "fi"): ReminderText {
@@ -106,6 +107,25 @@ export async function processDueReminders(sender: WhatsAppSender, now = new Date
         .innerJoin(businesses, eq(businesses.id, appointments.businessId))
         .leftJoin(services, eq(services.id, appointments.serviceId))
         .where(and(eq(appointments.id, r.targetId), eq(appointments.businessId, r.businessId))).limit(1);
+      if (r.template === REVIEW_TEMPLATE) {
+        if (!a || a.appt.status !== "completed") return finish("cancelled", msg("note.reviewNotDone"));
+        if (!a.business.reviewRequestsEnabled || !a.business.reviewUrl) return finish("cancelled", msg("note.reviewOff"));
+        if (!hasFeature(a.business, "booking", now) || !hasFeature(a.business, "whatsapp", now)) return finish("cancelled", featureError(hasFeature(a.business, "booking", now) ? "whatsapp" : "booking", a.business));
+        if (a.customer.optOut) return finish("cancelled", msg("note.customerOptedOut"));
+        if (!a.customer.phone) return finish("failed", msg("note.noPhone"));
+        // don't ask a regular customer after every visit
+        const [asked] = await tx.select({ id: reminders.id }).from(reminders)
+          .innerJoin(appointments, eq(appointments.id, reminders.targetId))
+          .where(and(eq(reminders.businessId, r.businessId), eq(reminders.template, REVIEW_TEMPLATE), eq(reminders.status, "sent"),
+            eq(appointments.customerId, a.customer.id), gt(reminders.sentAt, new Date(now.getTime() - REVIEW_REPEAT_DAYS * 86_400_000)))).limit(1);
+        if (asked) return finish("cancelled", msg("note.reviewRecent"));
+        const loc = toLocale(a.business.locale);
+        const content = templateText(loc, REVIEW_TEMPLATE, {
+          name: a.customer.name ?? translator(loc)("tpl.dearCustomer"), business: a.business.name, link: a.business.reviewUrl,
+        })!;
+        const sent = await sendTemplateToCustomer(tx, sender, r.businessId, a.customer.id, a.customer.phone, r.template, content, now, loc);
+        return finish(sent.ok ? "sent" : "failed", sent.ok ? null : sent.error);
+      }
       if (!a || !(ACTIVE_STATUSES as readonly string[]).includes(a.appt.status)) return finish("cancelled", msg("note.apptGone"));
       if (a.appt.startsAt <= now) return finish("cancelled", msg("note.apptPassed"));
       if (!a.business.remindersEnabled) return finish("cancelled", msg("note.remindersOff"));
