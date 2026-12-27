@@ -1,10 +1,13 @@
-import { and, asc, desc, eq, isNull, ne, sql, type SQL } from "drizzle-orm";
-import { channels, conversations, customers, db, handoffs, messages, users, messageFeedback } from "@wakeelak/db";
+import { and, asc, desc, eq, isNull, ne, or, sql, type SQL } from "drizzle-orm";
+import { channels, conversations, customers, db, handoffs, messages, users, messageFeedback, replyDrafts } from "@wakeelak/db";
 
 export type InboxFilter = "attention" | "all" | "bot" | "human" | "closed";
 
+const HAS_DRAFT = sql<boolean>`exists(select 1 from reply_drafts d where d.conversation_id = ${conversations.id})`;
+
 const FILTERS: Record<InboxFilter, SQL | undefined> = {
-  attention: eq(conversations.status, "needs_human"),
+  // needs a person: handed over, or a reply is waiting for approval
+  attention: and(ne(conversations.status, "closed"), or(eq(conversations.status, "needs_human"), sql`${HAS_DRAFT}`)),
   bot: eq(conversations.status, "bot"),
   human: eq(conversations.status, "human"),
   closed: eq(conversations.status, "closed"),
@@ -16,7 +19,7 @@ export async function listConversations(businessId: string, filter: InboxFilter)
   const lastRole = sql<string | null>`(select role from messages m where m.conversation_id = ${conversations.id} order by m.created_at desc limit 1)`;
   return db.select({
     id: conversations.id, status: conversations.status, lastMessageAt: conversations.lastMessageAt,
-    customer: customers.name, phone: customers.phone, last, lastRole, channel: channels.kind,
+    customer: customers.name, phone: customers.phone, last, lastRole, channel: channels.kind, draft: HAS_DRAFT,
   })
     .from(conversations)
     .innerJoin(customers, eq(customers.id, conversations.customerId))
@@ -28,7 +31,9 @@ export async function listConversations(businessId: string, filter: InboxFilter)
 export async function inboxCounts(businessId: string) {
   const rows = await db.select({ status: conversations.status, n: sql<number>`count(*)::int` })
     .from(conversations).where(eq(conversations.businessId, businessId)).groupBy(conversations.status);
-  return Object.fromEntries(rows.map((r) => [r.status, r.n])) as Partial<Record<string, number>>;
+  const [{ attention }] = await db.select({ attention: sql<number>`count(*)::int` }).from(conversations)
+    .where(and(eq(conversations.businessId, businessId), FILTERS.attention));
+  return { ...Object.fromEntries(rows.map((r) => [r.status, r.n])), attention } as Partial<Record<string, number>>;
 }
 
 export async function getConversation(businessId: string, id: string) {
@@ -46,7 +51,8 @@ export async function getConversation(businessId: string, id: string) {
   const open = await db.select().from(handoffs).where(and(eq(handoffs.conversationId, id), isNull(handoffs.resolvedAt))).orderBy(desc(handoffs.createdAt));
   const ratings = await db.select({ messageId: messageFeedback.messageId, rating: messageFeedback.rating }).from(messageFeedback)
     .innerJoin(messages, eq(messages.id, messageFeedback.messageId)).where(eq(messages.conversationId, id));
-  return { ...conv, messages: msgs, openHandoffs: open, ratings: new Map(ratings.map((r) => [r.messageId, r.rating])) };
+  const [draft] = await db.select().from(replyDrafts).where(eq(replyDrafts.conversationId, id)).limit(1);
+  return { ...conv, draft: draft ?? null, messages: msgs, openHandoffs: open, ratings: new Map(ratings.map((r) => [r.messageId, r.rating])) };
 }
 
 /** تقييم رد الوكيل. نفس التقييم مرة ثانية يلغيه. */
@@ -62,6 +68,11 @@ export async function rateReply(businessId: string, userId: string, messageId: s
       .onConflictDoUpdate({ target: messageFeedback.messageId, set: { rating, note, userId, createdAt: new Date() } });
   }
   return m.conversationId;
+}
+
+export async function waitingDrafts(businessId: string) {
+  const [r] = await db.select({ n: sql<number>`count(*)::int` }).from(replyDrafts).where(eq(replyDrafts.businessId, businessId));
+  return r.n;
 }
 
 async function resolveHandoffs(tx: Pick<typeof db, "update">, conversationId: string) {
@@ -92,7 +103,10 @@ export async function returnToBot(businessId: string, id: string): Promise<boole
 export async function closeConversation(businessId: string, id: string) {
   await db.transaction(async (tx) => {
     const r = await tx.update(conversations).set({ status: "closed" }).where(inBusiness(businessId, id)).returning({ id: conversations.id });
-    if (r.length) await resolveHandoffs(tx, id);
+    if (r.length) {
+      await resolveHandoffs(tx, id);
+      await tx.delete(replyDrafts).where(eq(replyDrafts.conversationId, id));
+    }
   });
 }
 
@@ -104,6 +118,7 @@ export async function staffReply(businessId: string, id: string, userId: string,
     if (!r.length) return null;
     const [m] = await tx.insert(messages).values({ businessId, conversationId: id, role: "staff", body }).returning({ id: messages.id });
     await resolveHandoffs(tx, id);
+    await tx.delete(replyDrafts).where(eq(replyDrafts.conversationId, id)); // the team answered themselves
     return m.id;
   });
 }

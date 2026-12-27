@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
-import { closeAction, rateReplyAction, replyAction, returnToBotAction, takeOverAction } from "@/app/actions/inbox";
+import { approveDraftAction, closeAction, discardDraftAction, rateReplyAction, replyAction, returnToBotAction, takeOverAction } from "@/app/actions/inbox";
 import { ActionForm } from "@/components/ActionForm";
 import { AutoRefresh } from "@/components/AutoRefresh";
 import { requireUser } from "@/lib/auth";
 import { getConversation } from "@/lib/data/inbox";
-import { translateMsg, type MessageKey } from "@wakeelak/i18n";
+import { fmtWeekday, translateMsg, type MessageKey } from "@wakeelak/i18n";
+import type { DraftAction } from "@wakeelak/db";
 import { formatter } from "@/lib/format";
 import { getT } from "@/lib/i18n";
 import { CHANNEL, CONV_STATUS, DELIVERY, HANDOFF_REASON } from "@/lib/labels";
@@ -33,6 +34,12 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
   const Btn = ({ action, children, ghost }: { action: (f: FormData) => Promise<void>; children: React.ReactNode; ghost?: boolean }) => (
     <form action={action}><input type="hidden" name="id" value={c.id} /><button className={`btn sm${ghost ? " ghost" : ""}`}>{children}</button></form>
   );
+
+  const when = (d?: string, hm?: string) => (d ? `${fmtWeekday(locale, d)} ${hm ?? ""}`.trim() : "");
+  const describe = (a: DraftAction) => {
+    const vars = { service: a.info.service ?? t("cal.deletedService"), when: when(a.info.date, a.info.time), from: when(a.info.fromDate, a.info.fromTime) };
+    return t(a.name === "book_appointment" ? "appr.book" : a.name === "cancel_appointment" ? "appr.cancel" : "appr.move", vars);
+  };
 
   return (
     <>
@@ -94,6 +101,34 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
           );
         })}
       </section>
+
+      {c.draft && c.status !== "closed" && (
+        <section className="card draft" id="draft">
+          <h2>{t("appr.title")}</h2>
+          <p className="mute" style={{ marginTop: 0 }}>{t("appr.hint")}</p>
+          {c.messages.some((m) => m.role === "customer" && m.createdAt > c.draft!.createdAt) && <p className="msg err">{t("appr.stale")}</p>}
+          {c.draft.actions.length > 0 && (
+            <>
+              <p className="small" style={{ marginBottom: 4 }}><b>{t("appr.actions")}</b></p>
+              <ul className="small" style={{ marginTop: 0 }}>
+                {c.draft.actions.map((a, i) => <li key={i}>{describe(a)}</li>)}
+              </ul>
+            </>
+          )}
+          <ActionForm key={c.draft.id} action={approveDraftAction} submit={c.draft.actions.length ? t("appr.approveDo") : t("appr.approve")} pendingLabel={t("inbox.sending")} keepOnSuccess>
+            <input type="hidden" name="id" value={c.id} />
+            <input type="hidden" name="draftId" value={c.draft.id} />
+            <label>{t("appr.reply")}
+              <textarea id="draft-body" name="body" required maxLength={2000} style={{ minHeight: 110 }} defaultValue={c.draft.body} dir="auto" />
+            </label>
+          </ActionForm>
+          <form action={discardDraftAction}>
+            <input type="hidden" name="id" value={c.id} />
+            <input type="hidden" name="draftId" value={c.draft.id} />
+            <button className="btn danger sm">{t("appr.discard")}</button>
+          </form>
+        </section>
+      )}
 
       {c.status !== "closed" ? (
         <section className="card">

@@ -44,6 +44,10 @@ export const businesses = pgTable("businesses", {
   stripeSubscriptionId: text("stripe_subscription_id"),
   remindersEnabled: boolean("reminders_enabled").notNull().default(true),
   invoiceRemindersEnabled: boolean("invoice_reminders_enabled").notNull().default(true),
+  /** The assistant's replies wait for a member of the team to approve them before the customer sees them */
+  approvalMode: boolean("approval_mode").notNull().default(false),
+  /** When the owner was last emailed about a waiting reply (at most one email per half hour) */
+  draftNoticeAt: timestamp("draft_notice_at", { withTimezone: true }),
   /** Morning summary emailed to the owner, at this local hour. lastBriefOn (YYYY-MM-DD, local) stops a second one the same day. */
   dailyBriefEnabled: boolean("daily_brief_enabled").notNull().default(true),
   dailyBriefHour: smallint("daily_brief_hour").notNull().default(7),
@@ -150,6 +154,8 @@ export const conversations = pgTable("conversations", {
   channelId: uuid("channel_id").references(() => channels.id, { onDelete: "set null" }),
   status: conversationStatusEnum("status").notNull().default("bot"),
   assignedTo: uuid("assigned_to").references(() => users.id, { onDelete: "set null" }),
+  /** Already counted in the month's conversations (a drafted reply counts even if it is never sent) */
+  agentCounted: boolean("agent_counted").notNull().default(false),
   lastMessageAt: timestamp("last_message_at", { withTimezone: true }).notNull().defaultNow(),
   createdAt: createdAt(),
 }, (t) => [index("conversations_business_idx").on(t.businessId, t.lastMessageAt)]);
@@ -171,6 +177,28 @@ export const messages = pgTable("messages", {
   index("messages_conversation_idx").on(t.conversationId, t.createdAt),
   uniqueIndex("messages_external_uq").on(t.externalId),
 ]);
+
+/** A change to the calendar the assistant prepared; it happens only when the reply is approved. */
+export type DraftAction = {
+  name: "book_appointment" | "reschedule_appointment" | "cancel_appointment";
+  input: Record<string, unknown>;
+  /** For showing to the team: values read from the database or validated, not the model's free text */
+  info: { service?: string; date?: string; time?: string; fromDate?: string; fromTime?: string };
+};
+
+/**
+ * A reply waiting for approval (approval mode). Kept out of `messages`, so nothing that shows or sends
+ * messages can pick it up by mistake. At most one per conversation; a new one replaces it.
+ */
+export const replyDrafts = pgTable("reply_drafts", {
+  id: id(),
+  businessId: businessId(),
+  conversationId: uuid("conversation_id").notNull().references(() => conversations.id, { onDelete: "cascade" }),
+  body: text("body").notNull(),
+  toolCalls: jsonb("tool_calls"),
+  actions: jsonb("actions").$type<DraftAction[]>().notNull().default([]),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("reply_drafts_conversation_uq").on(t.conversationId), index("reply_drafts_business_idx").on(t.businessId)]);
 
 export const services = pgTable("services", {
   id: id(),

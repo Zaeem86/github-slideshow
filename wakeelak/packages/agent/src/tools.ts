@@ -8,7 +8,7 @@ import {
 import { claimInvoicePayment, customerOpenInvoices, findCustomerInvoice, invoiceUrl, InvoiceNotFoundError } from "./invoices";
 import { searchKnowledge } from "./knowledge";
 import { formatMoney } from "./prompt";
-import { businesses, db } from "@wakeelak/db";
+import { businesses, db, type DraftAction } from "@wakeelak/db";
 import { eq } from "drizzle-orm";
 import { humanDate, isValidDate, isValidTime, localDate, localTime, zonedTime } from "./time";
 
@@ -19,6 +19,8 @@ export type ToolContext = {
   conversationId: string | null;
   /** Try-it box: nothing is written to the database */
   dryRun?: boolean;
+  /** Approval mode: calendar changes are checked but not made; they are returned as actions to run on approval */
+  defer?: boolean;
   now?: Date;
   /** The business's plan features. Without them every tool is available (tests). */
   features?: ReadonlySet<Feature>;
@@ -149,7 +151,10 @@ export const TOOLS: Anthropic.Beta.BetaTool[] = [
   },
 ];
 
-export type ToolOutcome = { content: string; isError?: boolean; handoff?: { reason: HandoffReason; summary: string } };
+export type ToolOutcome = { content: string; isError?: boolean; handoff?: { reason: HandoffReason; summary: string }; action?: DraftAction };
+
+/** Told to the model in approval mode. Its reply is only sent if the change succeeds, so it can confirm it. */
+const deferred = (what: string) => `${what} Staff will review your reply first: the change is made at the moment they send it. Write the reply as the confirmation the customer should receive.`;
 
 const isStr = (v: unknown): v is string => typeof v === "string" && v.length > 0;
 
@@ -215,8 +220,11 @@ export async function executeTool(ctx: ToolContext, name: string, input: unknown
     if (!isValidTime(time)) return { content: "The time must be HH:MM", isError: true };
     const startsAt = zonedTime(date, time, tz);
     const when = `${humanDate(date)} ${date} at ${time}`;
-    if (ctx.dryRun || !ctx.customerId) {
+    if (ctx.dryRun || ctx.defer || !ctx.customerId) {
       const ok = (await availableSlots(businessId, service.durationMin, date, now)).some((s) => s.start.getTime() === startsAt.getTime());
+      if (ok && ctx.defer) {
+        return { content: deferred(`Prepared: "${service.name}" on ${when}.`), action: { name: "book_appointment", input: args, info: { service: service.name, date, time } } };
+      }
       return ok
         ? { content: `(Try-it mode: nothing was actually booked) The time is free; "${service.name}" would have been booked on ${when}.` }
         : { content: `${when} is not free. Suggest a time from check_availability.`, isError: true };
@@ -247,6 +255,11 @@ export async function executeTool(ctx: ToolContext, name: string, input: unknown
     const id = String(args.appointment_id ?? "");
     if (!UUID.test(id)) return { content: "Invalid booking id. Use list_my_appointments.", isError: true };
     if (ctx.dryRun || !ctx.customerId) return { content: "(Try-it mode: nothing was cancelled)" };
+    if (ctx.defer) {
+      const appt = await upcoming(businessId, ctx.customerId, id, now);
+      if (!appt) return { content: "This customer has no upcoming appointment with that id.", isError: true };
+      return { content: deferred(`Prepared: cancelling the appointment on ${humanDate(appt.date)} ${appt.date} at ${appt.time}.`), action: { name: "cancel_appointment", input: args, info: { service: appt.service, date: appt.date, time: appt.time } } };
+    }
     try {
       await cancelAppointment({ businessId, id, customerId: ctx.customerId, note: msg("note.cancelledByCustomer") });
       return { content: "The appointment was cancelled and its reminders stopped. Confirm the cancellation to the customer briefly." };
@@ -298,6 +311,14 @@ async function reschedule(ctx: ToolContext, args: Record<string, unknown>, date:
   if (!isValidTime(time)) return { content: "The time must be HH:MM", isError: true };
   if (ctx.dryRun || !ctx.customerId) return { content: "(Try-it mode: nothing was moved)" };
   const when = `${humanDate(date)} ${date} at ${time}`;
+  if (ctx.defer) {
+    const appt = await upcoming(ctx.businessId, ctx.customerId, id, now);
+    if (!appt) return { content: "This customer has no upcoming appointment with that id.", isError: true };
+    const at = zonedTime(date, time, tz).getTime();
+    const free = (await availableSlots(ctx.businessId, appt.durationMin, date, now, { excludeId: id })).some((s) => s.start.getTime() === at);
+    if (!free) return { content: `${when} is not free. Check with check_availability and suggest another time.`, isError: true };
+    return { content: deferred(`Prepared: moving the appointment to ${when}.`), action: { name: "reschedule_appointment", input: args, info: { service: appt.service, date, time, fromDate: appt.date, fromTime: appt.time } } };
+  }
   try {
     await rescheduleAppointment({ businessId: ctx.businessId, id, customerId: ctx.customerId, startsAt: zonedTime(date, time, tz), enforceHours: true, now });
     return { content: `The appointment was moved to ${when}. Confirm the new time to the customer.` };
@@ -306,4 +327,13 @@ async function reschedule(ctx: ToolContext, args: Record<string, unknown>, date:
     if (e instanceof SlotUnavailableError) return { content: `${when} is not free. Check with check_availability and suggest another time.`, isError: true };
     throw e;
   }
+}
+
+/** One of the customer's upcoming appointments, with local date, time and length. */
+async function upcoming(businessId: string, customerId: string, id: string, now: Date) {
+  const setup = await bookingSetup(businessId);
+  const tz = setup?.business.timezone ?? "UTC";
+  const a = (await upcomingForCustomer(businessId, customerId, now)).find((x) => x.id === id);
+  if (!a) return null;
+  return { service: a.service ?? undefined, date: localDate(a.startsAt, tz), time: localTime(a.startsAt, tz), durationMin: Math.round((a.endsAt.getTime() - a.startsAt.getTime()) / 60_000) };
 }

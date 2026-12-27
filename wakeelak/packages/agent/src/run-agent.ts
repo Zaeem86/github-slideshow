@@ -1,5 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { msg, toLocale, translator, type Locale } from "@wakeelak/i18n";
+import type { DraftAction } from "@wakeelak/db";
 import type { BusinessContext } from "./context";
 import { buildSystemPrompt } from "./prompt";
 import { entitlements, type Feature } from "./plans";
@@ -17,6 +18,8 @@ export type AgentResult = {
   toolCalls: ToolCallLog[];
   usage: { inputTokens: number; outputTokens: number };
   stopReason: string;
+  /** Approval mode: calendar changes to make if the reply is approved */
+  actions?: DraftAction[];
 };
 
 /** Sent when the agent can't answer; in the business's customer language. */
@@ -40,6 +43,13 @@ function nowLine(tz: string, now: Date) {
   return `Current time at the business: ${f.format(now)} (${tz}); today is ${iso}.`;
 }
 
+/** Only validated values go in here (see DraftAction.info), never text written by the model or the customer. */
+function unsentNote(unsent: DraftAction[] | undefined) {
+  if (!unsent?.length) return "";
+  const list = unsent.map((a) => `- ${a.name}: ${JSON.stringify(a.info)}${typeof a.input.appointment_id === "string" ? ` booking id ${a.input.appointment_id}` : ""}`).join("\n");
+  return `\n\nYour previous reply was never sent, and these changes prepared with it have NOT been made:\n${list}\nYour new reply replaces it and must answer all of the customer's unanswered messages. Call the tool again for every change that should still happen.`;
+}
+
 /**
  * The reply-agent loop: sends the conversation to Claude, runs the tools it asks for, and repeats until it writes a reply.
  * Inside the loop each response is appended whole (append-only). Between customer messages the history is rebuilt
@@ -55,6 +65,10 @@ export async function runAgent(opts: {
   customerId?: string | null;
   conversationId?: string | null;
   dryRun?: boolean;
+  /** Approval mode: don't change the calendar, return the changes as actions */
+  defer?: boolean;
+  /** Changes prepared for an earlier reply that was never sent; this reply replaces it */
+  unsent?: DraftAction[];
   /** Overrides plan features (tests). Default: from the business's subscription. */
   features?: ReadonlySet<Feature>;
 }): Promise<AgentResult> {
@@ -66,15 +80,16 @@ export async function runAgent(opts: {
   const model = opts.model ?? process.env.AGENT_MODEL ?? DEFAULT_MODEL;
   const messages: Anthropic.Beta.BetaMessageParam[] = [
     ...toApiMessages(opts.history),
-    { role: "system", content: nowLine(ctx.business.timezone, opts.now ?? new Date()) },
+    { role: "system", content: nowLine(ctx.business.timezone, opts.now ?? new Date()) + unsentNote(opts.unsent) },
   ];
   const system: Anthropic.Beta.BetaTextBlockParam[] = [
     { type: "text", text: buildSystemPrompt(ctx, features), cache_control: { type: "ephemeral" } },
   ];
   const toolCtx: ToolContext = {
     businessId: ctx.business.id, customerId: opts.customerId ?? null, conversationId: opts.conversationId ?? null,
-    dryRun: opts.dryRun ?? !opts.customerId, now: opts.now, features,
+    dryRun: opts.dryRun ?? !opts.customerId, now: opts.now, features, defer: opts.defer,
   };
+  const actions: DraftAction[] = [];
   const toolCalls: ToolCallLog[] = [];
   const usage = { inputTokens: 0, outputTokens: 0 };
   let handoff: AgentResult["handoff"] = null;
@@ -99,18 +114,18 @@ export async function runAgent(opts: {
     switch (res.stop_reason) {
       case "end_turn":
       case "stop_sequence":
-        return { text: text || FALLBACK_REPLY, handoff: text ? handoff : handoff ?? { reason: "unknown", summary: msg("agent.noReply") }, toolCalls, usage, stopReason: res.stop_reason };
+        return { text: text || FALLBACK_REPLY, handoff: text ? handoff : handoff ?? { reason: "unknown", summary: msg("agent.noReply") }, toolCalls, actions, usage, stopReason: res.stop_reason };
       case "refusal":
-        return { text: FALLBACK_REPLY, handoff: { reason: "refusal", summary: msg("agent.refused") }, toolCalls, usage, stopReason: res.stop_reason };
+        return { text: FALLBACK_REPLY, handoff: { reason: "refusal", summary: msg("agent.refused") }, toolCalls, actions, usage, stopReason: res.stop_reason };
       case "schema_enforcement_failed":
         // run none of this response's tools; resend the same request once
         if (schemaRetries++ < 1) continue;
-        return { text: FALLBACK_REPLY, handoff: { reason: "unknown", summary: msg("agent.toolFailed") }, toolCalls, usage, stopReason: res.stop_reason };
+        return { text: FALLBACK_REPLY, handoff: { reason: "unknown", summary: msg("agent.toolFailed") }, toolCalls, actions, usage, stopReason: res.stop_reason };
       case "tool_use":
         break;
       default:
         // max_tokens and others: use the text if any and hand over to staff
-        return { text: text || FALLBACK_REPLY, handoff: handoff ?? { reason: "unknown", summary: msg("agent.stopped", { reason: String(res.stop_reason) }) }, toolCalls, usage, stopReason: String(res.stop_reason) };
+        return { text: text || FALLBACK_REPLY, handoff: handoff ?? { reason: "unknown", summary: msg("agent.stopped", { reason: String(res.stop_reason) }) }, toolCalls, actions, usage, stopReason: String(res.stop_reason) };
     }
 
     messages.push({ role: "assistant", content: res.content });
@@ -120,10 +135,12 @@ export async function runAgent(opts: {
       const o = outcomes[i];
       toolCalls.push({ name: u.name, input: u.input, output: o.content, isError: o.isError });
       if (o.handoff) handoff = o.handoff;
+      const same = (a: DraftAction) => a.name === o.action!.name && JSON.stringify(a.info) === JSON.stringify(o.action!.info);
+      if (o.action && !actions.some(same)) actions.push(o.action);
       return { type: "tool_result", tool_use_id: u.id, content: o.content, is_error: o.isError };
     });
     messages.push({ role: "user", content: results });
   }
 
-  return { text: FALLBACK_REPLY, handoff: handoff ?? { reason: "unknown", summary: msg("agent.maxSteps") }, toolCalls, usage, stopReason: "max_steps" };
+  return { text: FALLBACK_REPLY, handoff: handoff ?? { reason: "unknown", summary: msg("agent.maxSteps") }, toolCalls, actions, usage, stopReason: "max_steps" };
 }

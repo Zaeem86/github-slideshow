@@ -10,7 +10,7 @@ import { CHANNEL, CONV_STATUS } from "@/lib/labels";
 export const generateMetadata = pageTitle("nav.inbox");
 
 const TABS: { key: InboxFilter; label: MessageKey; status?: string }[] = [
-  { key: "attention", label: "conv.needsHuman", status: "needs_human" },
+  { key: "attention", label: "conv.needsHuman", status: "attention" },
   { key: "all", label: "inbox.allOpen" },
   { key: "bot", label: "conv.bot", status: "bot" },
   { key: "human", label: "conv.human", status: "human" },
@@ -53,6 +53,7 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
                 <small>{c.lastRole === "customer" ? "" : c.lastRole === "staff" ? t("inbox.you") : t("inbox.agentPrefix")}{(c.last ?? "").slice(0, 90)}</small>
               </div>
               <div className="meta">
+                {c.draft && <span className="st warn">{t("appr.waiting")}</span>}
                 <span className={`st ${cls}`}>{t(label)}</span>
                 <small>{fmt.date(at, tz) === today ? fmt.time(at, tz) : fmt.date(at, tz)}</small>
               </div>

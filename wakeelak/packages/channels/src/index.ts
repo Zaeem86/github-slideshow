@@ -6,3 +6,4 @@ export * from "./whatsapp";
 export * from "./stripe";
 export * from "./mail";
 export * from "./brief";
+export * from "./draft-notice";

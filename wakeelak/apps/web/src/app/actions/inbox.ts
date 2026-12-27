@@ -1,6 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { approveDraft, ConversationBusyError, discardDraft } from "@wakeelak/agent";
 import { enqueueInbound, enqueueOutbound } from "@wakeelak/queue";
 import { userWith } from "@/lib/auth";
 import { closeConversation, rateReply, returnToBot, staffReply, takeOver } from "@/lib/data/inbox";
@@ -38,6 +39,38 @@ export async function closeAction(form: FormData) {
   const user = await userWith("inbox:reply");
   if (!user) return;
   await closeConversation(user.business.id, id(form));
+  refresh(id(form));
+}
+
+const draftSchema = z.object({
+  id: z.string().uuid(), draftId: z.string().uuid(),
+  body: z.string().trim().min(1, msg("inbox.replyRequired")).max(2000, msg("inbox.replyLong")),
+});
+
+/** Sends the prepared reply (edited or not) and makes its calendar changes. */
+export async function approveDraftAction(_: FormState, form: FormData): Promise<FormState> {
+  const { t } = await getT();
+  const user = await userWith("inbox:reply");
+  if (!user) return { error: t("common.denied") };
+  const parsed = draftSchema.safeParse(Object.fromEntries(form));
+  if (!parsed.success) return { error: translateMsg(t, parsed.error.issues[0]?.message ?? "common.invalid") };
+  let result;
+  try {
+    result = await approveDraft(user.business.id, parsed.data.draftId, parsed.data.body.replace(/\r\n/g, "\n"));
+  } catch (e) {
+    if (e instanceof ConversationBusyError) return { error: t("appr.busy") };
+    throw e;
+  }
+  if (result.ok) await enqueueOutbound(result.messageId);
+  refresh(parsed.data.id);
+  if (result.ok) return { ok: t("inbox.sent") };
+  return { error: t(result.why === "gone" ? "appr.gone" : result.why === "window" ? "appr.window" : "appr.actionFailed") };
+}
+
+export async function discardDraftAction(form: FormData) {
+  const user = await userWith("inbox:reply");
+  if (!user) return;
+  await discardDraft(user.business.id, String(form.get("draftId") ?? ""));
   refresh(id(form));
 }
 

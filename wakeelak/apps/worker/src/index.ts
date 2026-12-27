@@ -9,7 +9,7 @@ import { msg } from "@wakeelak/i18n";
 import Anthropic from "@anthropic-ai/sdk";
 import { Queue, Worker } from "bullmq";
 import { ConversationBusyError, processConversation } from "@wakeelak/agent";
-import { deliverMessage, graphSender, processDailyBriefs, processDueReminders } from "@wakeelak/channels";
+import { deliverMessage, graphSender, notifyDraftWaiting, processDailyBriefs, processDueReminders } from "@wakeelak/channels";
 import { conversations, db, handoffs, pool } from "@wakeelak/db";
 import {
   beatWorker, enqueueOutbound, INBOUND_QUEUE, OUTBOUND_QUEUE, redisConnection, REMINDERS_QUEUE, type InboundJob, type OutboundJob,
@@ -24,6 +24,8 @@ const inbound = new Worker<InboundJob>(INBOUND_QUEUE, async (job) => {
   const res = await processConversation(client, job.data.conversationId);
   console.log(`[inbound] ${job.data.conversationId} ${res.status}${"reason" in res ? `:${res.reason}` : ""}${"handoff" in res && res.handoff ? " (handoff)" : ""} ${Date.now() - started}ms`);
   if (res.status === "replied") await enqueueOutbound(res.messageId);
+  // the draft is saved: a failing mail server must not run the agent again
+  if (res.status === "drafted") await notifyDraftWaiting(res.businessId).catch((e) => console.error("[draft-notice]", e.message));
   return res;
 }, { connection: redisConnection(), concurrency });
 

@@ -29,3 +29,7 @@ export async function setReviewSettings(businessId: string, values: { reviewRequ
     }
   });
 }
+
+export async function setApprovalMode(businessId: string, approvalMode: boolean) {
+  await db.update(businesses).set({ approvalMode }).where(eq(businesses.id, businessId));
+}

@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { buildBrief, mailConfigured, MailError, sendBrief } from "@wakeelak/channels";
 import { userWith } from "@/lib/auth";
-import { getBusiness, setBriefSettings, setReviewSettings } from "@/lib/data/business";
+import { getBusiness, setApprovalMode, setBriefSettings, setReviewSettings } from "@/lib/data/business";
 import { getT } from "@/lib/i18n";
 import { tooManyAttempts } from "@/lib/rate-limit";
 import { briefSettingsSchema, parseForm, reviewSettingsSchema, type FormState } from "@/lib/validation";
@@ -50,6 +50,15 @@ export async function saveReviewSettingsAction(_: FormState, form: FormData): Pr
   const enabled = form.get("enabled") === "on";
   if (enabled && !p.data.reviewUrl) return { error: t("v.reviewUrlRequired") };
   await setReviewSettings(user.business.id, { reviewRequestsEnabled: enabled, reviewUrl: p.data.reviewUrl });
+  revalidatePath("/dashboard/settings");
+  return { ok: t("settings.saved") };
+}
+
+export async function saveApprovalAction(_: FormState, form: FormData): Promise<FormState> {
+  const user = await userWith("settings:edit");
+  if (!user) return denied();
+  const { t } = await getT();
+  await setApprovalMode(user.business.id, form.get("enabled") === "on");
   revalidatePath("/dashboard/settings");
   return { ok: t("settings.saved") };
 }

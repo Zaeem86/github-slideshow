@@ -64,6 +64,13 @@
       "when": 1798315089713,
       "tag": "0008_daily_brief_reviews",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798388130297,
+      "tag": "0009_approval_mode",
+      "breakpoints": true
     }
   ]
 }

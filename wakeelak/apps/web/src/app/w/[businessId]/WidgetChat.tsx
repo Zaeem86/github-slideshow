@@ -18,10 +18,11 @@ function newVisitorId(): string {
   return v;
 }
 
-export function WidgetChat({ businessId, businessName }: { businessId: string; businessName: string }) {
+export function WidgetChat({ businessId, businessName, approval }: { businessId: string; businessName: string; approval?: boolean }) {
   const { t, locale } = useI18n();
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [status, setStatus] = useState<string | null>(null);
+  const [review, setReview] = useState(false);
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
   const vid = useRef<string>("");
@@ -41,8 +42,9 @@ export function WidgetChat({ businessId, businessName }: { businessId: string; b
     try {
       const res = await fetch(`${api}?visitorId=${encodeURIComponent(vid.current)}`, { cache: "no-store" });
       if (!res.ok) return;
-      const data = (await res.json()) as { status: string | null; messages: Msg[] };
+      const data = (await res.json()) as { status: string | null; review?: boolean; messages: Msg[] };
       setStatus(data.status);
+      setReview(!!data.review);
       merge(data.messages);
     } catch { /* temporary outage: retry on the next poll */ }
   }, [api, merge]);
@@ -75,14 +77,15 @@ export function WidgetChat({ businessId, businessName }: { businessId: string; b
   }
 
   const last = msgs.filter((m) => m.role !== "system").at(-1);
-  const waiting = last?.role === "customer" && (status === "bot" || last.pending);
+  const inReview = review && last?.role === "customer" && !last.pending;
+  const waiting = last?.role === "customer" && (status === "bot" || last.pending) && !inReview;
   const human = status === "needs_human" || status === "human";
 
   return (
     <div className="wchat">
       <header>
         <b>{businessName}</b>
-        <small>{human ? t("widget.human") : `${t("legal.aiNotice")} · ${t("widget.fast")}`}</small>
+        <small>{human ? t("widget.human") : approval ? t("legal.aiNotice") : `${t("legal.aiNotice")} · ${t("widget.fast")}`}</small>
       </header>
       <div className="wlist" ref={list} aria-live="polite">
         <div className="wm a">{t("widget.greeting")}</div>
@@ -92,6 +95,7 @@ export function WidgetChat({ businessId, businessName }: { businessId: string; b
             {m.body}
           </div>
         ))}
+        {inReview && <div className="wm a">{t("widget.review")}</div>}
         {waiting && <div className="wm a typing" aria-label={t("widget.typing")}>…</div>}
       </div>
       {error && <p className="werr" role="alert">{error}</p>}

@@ -123,6 +123,8 @@ function decide(body) {
         return { text: `${T.free}: ${times}` };
       }
       case "book_appointment": {
+        // approval mode: the tool only prepares the booking
+        if (out.startsWith("Prepared")) return { text: T.booked };
         if (!out.startsWith("Booked")) return { text: T.notFree };
         const get = (k) => (out.match(new RegExp(`^${k}: (.+)$`, "m")) ?? [])[1];
         return { text: [T.booked, get("Service"), localWhen(get("Time") ?? "", lang), get("With")].filter(Boolean).join("\n") };
@@ -133,7 +135,7 @@ function decide(body) {
         const lines = out.split("\n").map((l) => l.replace(/Booking id: [0-9a-f-]{36} \| /, "").replace(/\| [^|]*?(\d{4}-\d{2}-\d{2}) at (\d{2}:\d{2})/, (_, d, t) => `| ${localWhen(`${d} at ${t}`, lang)}`));
         return { text: out.startsWith("This customer has no") ? T.noAppts : `${T.appts}\n${lines.join("\n")}` };
       }
-      case "cancel_appointment": return { text: out.startsWith("The appointment was cancelled") ? T.cancelled : out };
+      case "cancel_appointment": return { text: /^(The appointment was cancelled|Prepared)/.test(out) ? T.cancelled : out };
       case "list_my_invoices": {
         const num = (out.match(/Invoice number (\S+)/) ?? [])[1];
         if (PAID.test(q)) {

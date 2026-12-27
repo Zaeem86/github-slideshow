@@ -2,6 +2,7 @@ import Link from "next/link";
 import { translateMsg, type MessageKey } from "@wakeelak/i18n";
 import { requireUser } from "@/lib/auth";
 import { getDashboard } from "@/lib/data/dashboard";
+import { waitingDrafts } from "@/lib/data/inbox";
 import { formatter } from "@/lib/format";
 import { getT, pageTitle } from "@/lib/i18n";
 import { HANDOFF_REASON } from "@/lib/labels";
@@ -19,6 +20,7 @@ export default async function DashboardHome() {
   const f = formatter(locale);
   const { timezone: tz, currency } = user.business;
   const { counts: c, appts, invs, handoffs } = await getDashboard(user.business.id, tz);
+  const drafts = await waitingDrafts(user.business.id);
   const now = new Date();
 
   const steps = [
@@ -45,6 +47,10 @@ export default async function DashboardHome() {
         <div className="kpi"><span>{t("home.kpiDue")}</span><b>{c.dueThisWeek}</b></div>
         <div className={c.openHandoffs ? "kpi alert" : "kpi"}><span>{t("home.kpiHandoffs")}</span><b>{c.openHandoffs}</b></div>
       </div>
+
+      {drafts > 0 && (
+        <p className="msg warn plan-banner" role="status"><span>{t("appr.homeWaiting", { count: drafts })}</span><Link href="/dashboard/inbox">{t("appr.review")}</Link></p>
+      )}
 
       {left > 0 && can(user.role, "settings:edit") && (
         <section className="card">

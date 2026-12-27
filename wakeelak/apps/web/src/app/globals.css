@@ -309,3 +309,8 @@ label.agree input{width:20px;height:20px;min-height:0;flex:none;margin-top:2px;p
 .copy-link{display:flex;gap:8px;align-items:center;margin:8px 0}
 .copy-link input{margin:0;flex:1;min-width:0;font-size:14px}
 .copy-link .btn{flex:none}
+
+/* a reply waiting for approval */
+.card.draft{border-color:var(--warn);border-width:2px}
+.card.draft h2{margin-top:0}
+.card.draft > form + form{margin-top:10px}

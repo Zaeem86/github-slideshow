@@ -4,7 +4,7 @@ import { connectWhatsAppAction, disconnectWhatsAppAction, rotateCalendarAction, 
 import { calendarToken, whatsappChannel } from "@/lib/data/channels";
 import { saveInvoiceSettingsAction } from "@/app/actions/invoices";
 import { BRIEF_HOURS, mailConfigured, templateBodies } from "@wakeelak/channels";
-import { saveBriefSettingsAction, saveReviewSettingsAction, sendBriefNowAction } from "@/app/actions/growth";
+import { saveApprovalAction, saveBriefSettingsAction, saveReviewSettingsAction, sendBriefNowAction } from "@/app/actions/growth";
 import { LOCALES, LOCALE_NAMES, toLocale } from "@wakeelak/i18n";
 import { CopyButton } from "@/components/CopyButton";
 import { ActionForm } from "@/components/ActionForm";
@@ -68,6 +68,18 @@ export default async function SettingsPage() {
           </label>
         </ActionForm>
       </section>
+      <section className="card" style={{ maxWidth: 720 }} id="approval">
+        <h2>{t("appr.settingTitle")}</h2>
+        <p className="mute" style={{ marginTop: 0 }}>{t("appr.settingBody")}</p>
+        <ActionForm action={saveApprovalAction} submit={t("common.save")} keepOnSuccess>
+          <label className="inline" style={{ fontWeight: 400 }}>
+            <input type="checkbox" name="enabled" defaultChecked={b.approvalMode} style={{ width: "auto", margin: 0, minHeight: 0 }} />
+            {t("appr.enabled")}
+          </label>
+        </ActionForm>
+        {!mailConfigured() && <p className="hint">{t("appr.noMail")}</p>}
+      </section>
+
       <section className="card" style={{ maxWidth: 720 }}>
         <h2>{t("set.widget")}</h2>
         <p className="mute">{t("set.widgetBody", { tag: "</body>" })}</p>

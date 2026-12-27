@@ -5,7 +5,7 @@
  */
 import { and, asc, count, eq, gte, inArray, isNull, lt, ne, or, sql } from "drizzle-orm";
 import { addDays, entitlements, localDate, localTime, tzOffsetMinutes, zonedTime } from "@wakeelak/agent";
-import { appointments, businesses, conversations, customers, db, invoices, messages, reminders, services, users, type Business } from "@wakeelak/db";
+import { appointments, businesses, conversations, customers, db, invoices, messages, reminders, replyDrafts, services, users, type Business } from "@wakeelak/db";
 import { dirOf, fmtWeekday, money, toLocale, translator, type Locale } from "@wakeelak/i18n";
 import { mailConfigured, sendMail, type Mail } from "./mail";
 import { clock } from "./reminders";
@@ -26,6 +26,7 @@ export type Brief = {
   overdue: InvoiceGroup;
   waiting: number;
   paymentClaims: number;
+  drafts: number;
   unmarked: number;
   yesterday: { customers: number; booked: number; reminders: number };
 };
@@ -53,11 +54,12 @@ export async function buildBrief(b: Pick<Business, "id" | "timezone">, now = new
     .where(and(eq(appointments.businessId, b.id), inArray(appointments.status, ["pending", "confirmed", "completed"]), gte(appointments.startsAt, start), lt(appointments.startsAt, end)))
     .orderBy(asc(appointments.startsAt));
   const n = async (q: Promise<{ n: number }[]>) => (await q)[0]?.n ?? 0;
-  const [dueToday, overdue, waiting, paymentClaims, unmarked, wrote, booked, sent] = await Promise.all([
+  const [dueToday, overdue, waiting, paymentClaims, drafts, unmarked, wrote, booked, sent] = await Promise.all([
     invoiceGroup(b.id, start, end),
     invoiceGroup(b.id, null, start),
     n(db.select({ n: count() }).from(conversations).where(and(eq(conversations.businessId, b.id), eq(conversations.status, "needs_human")))),
     n(db.select({ n: count() }).from(invoices).where(and(eq(invoices.businessId, b.id), eq(invoices.status, "payment_claimed")))),
+    n(db.select({ n: count() }).from(replyDrafts).where(eq(replyDrafts.businessId, b.id))),
     n(db.select({ n: count() }).from(appointments).where(and(eq(appointments.businessId, b.id), active, gte(appointments.startsAt, weekAgo), lt(appointments.startsAt, start)))),
     n(db.select({ n: sql<number>`count(distinct ${messages.conversationId})::int` }).from(messages)
       .where(and(eq(messages.businessId, b.id), eq(messages.role, "customer"), gte(messages.createdAt, yStart), lt(messages.createdAt, start)))),
@@ -66,11 +68,11 @@ export async function buildBrief(b: Pick<Business, "id" | "timezone">, now = new
     n(db.select({ n: count() }).from(reminders)
       .where(and(eq(reminders.businessId, b.id), eq(reminders.status, "sent"), ne(reminders.template, "invoice_escalate"), gte(reminders.sentAt, yStart), lt(reminders.sentAt, start)))),
   ]);
-  return { date, appointments: appts, dueToday, overdue, waiting, paymentClaims, unmarked, yesterday: { customers: wrote, booked, reminders: sent } };
+  return { date, appointments: appts, dueToday, overdue, waiting, paymentClaims, drafts, unmarked, yesterday: { customers: wrote, booked, reminders: sent } };
 }
 
 export function briefIsEmpty(x: Brief) {
-  return !x.appointments.length && !x.dueToday.count && !x.overdue.count && !x.waiting && !x.paymentClaims && !x.unmarked
+  return !x.appointments.length && !x.dueToday.count && !x.overdue.count && !x.waiting && !x.paymentClaims && !x.drafts && !x.unmarked
     && !x.yesterday.customers && !x.yesterday.booked && !x.yesterday.reminders;
 }
 
@@ -87,6 +89,7 @@ export function briefEmail(x: Brief, o: { locale: Locale; to: string; name: stri
   const sections: Section[] = [];
 
   const needs = [
+    ...(x.drafts ? [t("brief.drafts", { count: x.drafts })] : []),
     ...(x.waiting ? [t("brief.waiting", { count: x.waiting })] : []),
     ...(x.paymentClaims ? [t("brief.claims", { count: x.paymentClaims })] : []),
     ...(x.unmarked ? [t("brief.unmarked", { count: x.unmarked }) + (b.reviewRequestsEnabled ? ` ${t("brief.unmarkedReview")}` : "")] : []),

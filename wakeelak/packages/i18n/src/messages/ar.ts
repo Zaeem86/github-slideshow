@@ -2,6 +2,7 @@ import type { en as base } from "./en";
 import { access } from "./ar/access";
 import { agent } from "./ar/agent";
 import { analytics } from "./ar/analytics";
+import { approval } from "./ar/approval";
 import { billing } from "./ar/billing";
 import { brief } from "./ar/brief";
 import { business } from "./ar/business";
@@ -17,4 +18,4 @@ import { settings } from "./ar/settings";
 import { validation } from "./ar/validation";
 import { widget } from "./ar/widget";
 
-export const ar: Record<keyof typeof base, string> = { ...access, ...agent, ...analytics, ...billing, ...brief, ...business, ...calendar, ...common, ...home, ...inbox, ...invoices, ...labels, ...legal, ...platform, ...settings, ...validation, ...widget };
+export const ar: Record<keyof typeof base, string> = { ...access, ...agent, ...analytics, ...approval, ...billing, ...brief, ...business, ...calendar, ...common, ...home, ...inbox, ...invoices, ...labels, ...legal, ...platform, ...settings, ...validation, ...widget };
