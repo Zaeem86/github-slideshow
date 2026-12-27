@@ -94,7 +94,7 @@ export function createFakeCalendar() {
         account = p.get("refresh_token")?.split("|")[1];
         if (!account || state.revoked.has(`${provider}:${account}`)) return send(400, { error: "invalid_grant" });
       }
-      const scope = provider === "google" ? "openid email https://www.googleapis.com/auth/calendar.events" : "openid email User.Read Calendars.ReadWrite";
+      const scope = provider === "google" ? "openid email https://www.googleapis.com/auth/calendar.events.owned" : "openid email User.Read Calendars.ReadWrite";
       return send(200, {
         access_token: `at|${account}|${provider}`, expires_in: 3600, refresh_token: `rt|${account}|${randomUUID()}`,
         scope: state.denyCalendar ? "openid email" : scope,

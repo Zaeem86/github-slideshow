@@ -41,11 +41,12 @@ function url(p: Provider, kind: "auth" | "token" | "api"): string {
 }
 
 const SCOPES: Record<Provider, string> = {
-  google: "openid email https://www.googleapis.com/auth/calendar.events",
+  // only calendars the member owns: all the sync needs, as it works on the main one
+  google: "openid email https://www.googleapis.com/auth/calendar.events.owned",
   microsoft: "openid email offline_access User.Read Calendars.ReadWrite",
 };
 /** The permission the sync cannot work without (Google lets people untick it). */
-export const grantedCalendar = (p: Provider, scope: string) => (p === "google" ? scope.includes("/auth/calendar.events") : /calendars\.readwrite/i.test(scope));
+export const grantedCalendar = (p: Provider, scope: string) => (p === "google" ? scope.includes("/auth/calendar.events.owned") : /calendars\.readwrite/i.test(scope));
 
 export function authorizeUrl(p: Provider, o: { redirectUri: string; state: string; challenge: string }): string {
   const q = new URLSearchParams({

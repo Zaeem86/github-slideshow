@@ -151,7 +151,7 @@ curl -s https://app.example.com/api/health
 
 **Google** (في Google Cloud Console):
 1. أنشئ مشروعاً وفعّل **Google Calendar API**.
-2. أعد شاشة الموافقة (OAuth consent screen): النوع External، مع رابط سياسة الخصوصية `https://نطاقك/privacy`، والصلاحية `https://www.googleapis.com/auth/calendar.events` مع `openid` و`email`.
+2. أعد شاشة الموافقة (OAuth consent screen): النوع External، مع رابط سياسة الخصوصية `https://نطاقك/privacy`، والصلاحية `https://www.googleapis.com/auth/calendar.events.owned` مع `openid` و`email`.
 3. أنشئ OAuth client من نوع Web application، ورابط الرجوع: `https://نطاقك/api/oauth/google/callback`.
 4. ضع القيمتين في `GOOGLE_CLIENT_ID` و`GOOGLE_CLIENT_SECRET`.
 5. **انشر التطبيق (In production) وقدّمه للتحقق.** في وضع Testing ينتهي الربط كل 7 أيام، وصلاحية التقويم تُعد حساسة فتحتاج مراجعة Google، وقبلها يرى المستخدم تحذيراً وعددهم محدود. ابدأ هذا مبكراً.

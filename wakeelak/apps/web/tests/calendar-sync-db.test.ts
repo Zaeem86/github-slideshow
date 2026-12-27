@@ -97,6 +97,9 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("calendar sync", () => {
     expect(await ch.connectCalendar(await signIn(colleague, "shared@calendar.test"))).toEqual({ ok: false, why: "taken" });
     fake.state.denyCalendar = true;
     expect(await ch.connectCalendar(await signIn(colleague, "anna@calendar.test"))).toEqual({ ok: false, why: "permission" });
+    // the narrowest Google permission that lets the sync work
+    const asked = new URL(ch.calendarSignInUrl("google", colleague, "http://localhost:3000/cb")).searchParams.get("scope");
+    expect(asked).toBe("openid email https://www.googleapis.com/auth/calendar.events.owned");
     fake.state.denyCalendar = false;
   });
 
