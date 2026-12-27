@@ -4,7 +4,7 @@ import type { MessageKey } from "@wakeelak/i18n";
  * Version of the terms, privacy policy and cookie policy (their "last updated" date). Bump it when the texts
  * change materially: each business stores the version its owner accepted at sign-up.
  */
-export const LEGAL_VERSION = "2026-12-26";
+export const LEGAL_VERSION = "2026-12-27";
 
 export type LegalDocName = "privacy" | "terms" | "cookies";
 
@@ -20,10 +20,10 @@ export const LEGAL_DOCS: Record<LegalDocName, { title: MessageKey; sections: Leg
     sections: [
       { blocks: ["pp.intro"] },
       { h: "pp.roles.h", blocks: ["pp.roles.p1", "pp.roles.p2"] },
-      { h: "pp.data.h", blocks: ["pp.data.p1", ul("pp.data.l1", "pp.data.l2", "pp.data.l3", "pp.data.l4"), "pp.data.p2", ul("pp.data.l5", "pp.data.l6", "pp.data.l7", "pp.data.l8", "pp.data.l9"), "pp.data.p3"] },
+      { h: "pp.data.h", blocks: ["pp.data.p1", ul("pp.data.l1", "pp.data.l2", "pp.data.l3", "pp.data.l4", "pp.data.l10"), "pp.data.p2", ul("pp.data.l5", "pp.data.l6", "pp.data.l7", "pp.data.l8", "pp.data.l9"), "pp.data.p3"] },
       { h: "pp.purposes.h", blocks: [ul("pp.purposes.l1", "pp.purposes.l2", "pp.purposes.l3", "pp.purposes.l4"), "pp.purposes.p1"] },
       { h: "pp.ai.h", blocks: ["pp.ai.p1", "pp.ai.p2"] },
-      { h: "pp.recipients.h", blocks: ["pp.recipients.p1", ul("pp.recipients.l1", "pp.recipients.l2", "pp.recipients.l3", "pp.recipients.l4", "pp.recipients.l5"), "pp.recipients.p2"] },
+      { h: "pp.recipients.h", blocks: ["pp.recipients.p1", ul("pp.recipients.l1", "pp.recipients.l2", "pp.recipients.l3", "pp.recipients.l4", "pp.recipients.l5", "pp.recipients.l6"), "pp.recipients.p3", "pp.recipients.p2"] },
       { h: "pp.retention.h", blocks: ["pp.retention.p1"] },
       { h: "pp.security.h", blocks: ["pp.security.p1"] },
       { h: "pp.rights.h", blocks: ["pp.rights.p1", "pp.rights.p2"] },

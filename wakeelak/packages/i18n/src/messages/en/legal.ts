@@ -114,4 +114,7 @@ export const legal = {
   "ck.third.p1": "When a business pays its subscription online, payment happens on Stripe's own page, which uses its own cookies under Stripe's policy. The website on which a business shows the chat may use its own cookies; that business's own policy applies to them.",
   "ck.control.h": "How to remove them",
   "ck.control.p1": "You can remove cookies and stored data in your browser's settings at any time. Without wk_session you cannot stay signed in, and without wakeelak_visitor a chat starts afresh.",
+  "pp.data.l10": "if a team member connects a Google or Outlook calendar: the account's email address, access keys (stored encrypted) and the start and end times of the calendar's events, without titles, notes or guests.",
+  "pp.recipients.l6": "Google or Microsoft, only if a team member connects their calendar: appointment details (service, customer's name and phone number, notes) are written into that calendar.",
+  "pp.recipients.p3": "Wakeelak's use and transfer of information received from Google APIs adheres to the Google API Services User Data Policy, including the Limited Use requirements. Calendar data is used only to sync appointments and to work out which times are free; the assistant is told only the free times. It is not used for advertising or to train AI models.",
 } as const;

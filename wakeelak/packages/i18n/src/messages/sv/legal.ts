@@ -107,4 +107,7 @@ export const legal: Record<keyof typeof en, string> = {
   "ck.third.p1": "När ett företag betalar sitt abonnemang online sker betalningen på Stripes egen sida, som använder egna cookies enligt Stripes policy. Webbplatsen där ett företag visar chatten kan använda egna cookies; för dem gäller det företagets egen policy.",
   "ck.control.h": "Så tar du bort dem",
   "ck.control.p1": "Du kan när som helst ta bort cookies och sparade data i webbläsarens inställningar. Utan wk_session kan du inte vara inloggad, och utan wakeelak_visitor börjar chatten om från början.",
+  "pp.data.l10": "om en teammedlem kopplar en Google- eller Outlook-kalender: kontots e-postadress, åtkomstnycklar (krypterade) samt start- och sluttider för kalenderns händelser, utan rubriker, anteckningar eller gäster.",
+  "pp.recipients.l6": "Google eller Microsoft, endast om en teammedlem kopplar sin kalender: bokningsuppgifter (tjänst, kundens namn och telefonnummer, anteckningar) skrivs in i den kalendern.",
+  "pp.recipients.p3": "Wakeelaks användning och överföring av information från Googles API:er följer Google API Services User Data Policy, inklusive kraven på begränsad användning. Kalenderuppgifter används bara för att synkronisera bokningar och räkna ut vilka tider som är lediga; assistenten får bara veta de lediga tiderna. Uppgifterna används inte för reklam eller för att träna AI-modeller.",
 };

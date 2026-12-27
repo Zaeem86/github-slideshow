@@ -40,4 +40,5 @@ export const agent = {
   "tpl.invoice_before_3d": "Hi {name}, a reminder of {business} invoice {number} of {amount}, due on {due}. Pay here: {link} Thank you!",
   "tpl.invoice_due": "Good morning {name}, {business} invoice {number} of {amount} is due today. To pay: {link} Thank you!",
   "tpl.invoice_overdue_3d": "Hi {name}, {business} invoice {number} of {amount} hasn't been paid yet (it was due on {due}). If something is stopping you from paying, reply and we'll help; if you have already paid, let us know. To pay: {link} Thank you!",
+  "note.cancelledInCalendar": "Cancelled in the connected calendar",
 } as const;

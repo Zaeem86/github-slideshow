@@ -1,4 +1,5 @@
 import { and, asc, eq } from "drizzle-orm";
+import { revokeCalendars } from "@wakeelak/channels";
 import { db, sessions, users, type Role } from "@wakeelak/db";
 
 /** كل الدوال هنا تأخذ businessId وتقيّد به، فلا يمكن لمحل أن يلمس أعضاء محل آخر. */
@@ -19,6 +20,7 @@ export async function setMemberRole(businessId: string, userId: string, role: Ro
 }
 
 export async function removeMember(businessId: string, userId: string) {
+  await revokeCalendars({ businessId, userId }); // their calendar connection goes with them
   await db.transaction(async (tx) => {
     const gone = await tx.delete(users).where(and(eq(users.businessId, businessId), eq(users.id, userId))).returning({ id: users.id });
     if (gone.length) await tx.delete(sessions).where(eq(sessions.userId, userId));

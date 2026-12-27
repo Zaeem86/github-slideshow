@@ -3,13 +3,14 @@ import { msg } from "@wakeelak/i18n";
  * العامل الخلفي:
  * - inbound-messages: يشغّل الوكيل على رسائل العملاء ويحفظ ردوده.
  * - outbound-messages: يرسل ردود الوكيل والموظفين إلى واتساب.
- * - reminders: every minute, sends due reminders and review requests, and the owners' morning summaries.
+ * - reminders: every minute, sends due reminders and review requests and the owners' morning summaries,
+ *   and syncs connected Google and Outlook calendars.
  * التشغيل: npm run worker  (يحتاج DATABASE_URL وREDIS_URL وANTHROPIC_API_KEY، وENCRYPTION_KEY لواتساب)
  */
 import Anthropic from "@anthropic-ai/sdk";
 import { Queue, Worker } from "bullmq";
 import { ConversationBusyError, processConversation } from "@wakeelak/agent";
-import { deliverMessage, graphSender, notifyDraftWaiting, processDailyBriefs, processDueReminders } from "@wakeelak/channels";
+import { deliverMessage, graphSender, notifyDraftWaiting, processCalendarSync, processDailyBriefs, processDueReminders } from "@wakeelak/channels";
 import { conversations, db, handoffs, pool } from "@wakeelak/db";
 import {
   beatWorker, enqueueOutbound, INBOUND_QUEUE, OUTBOUND_QUEUE, redisConnection, REMINDERS_QUEUE, type InboundJob, type OutboundJob,
@@ -61,9 +62,18 @@ function runBriefs() {
     .catch((e) => console.error("[brief]", e.message))
     .finally(() => { briefs = null; });
 }
+// Calendars sync beside the reminders too: Google or Microsoft being slow never delays them
+let calendars: Promise<void> | null = null;
+function runCalendars() {
+  calendars ??= processCalendarSync()
+    .then((r) => { if (r.reconnect || r.failed) console.log(`[calendar] synced ${r.ok}, failed ${r.failed}, to reconnect ${r.reconnect}`); })
+    .catch((e) => console.error("[calendar]", e.message))
+    .finally(() => { calendars = null; });
+}
 const reminderWorker = new Worker(REMINDERS_QUEUE, async () => {
   await beatWorker(heartbeat);
   runBriefs();
+  runCalendars();
   const run = await processDueReminders(graphSender);
   if (run.sent || run.failed || run.cancelled) console.log(`[reminders] sent ${run.sent}, failed ${run.failed}, cancelled ${run.cancelled}`);
   return run;
@@ -74,7 +84,7 @@ console.log(`[worker] listening on "${INBOUND_QUEUE}", "${OUTBOUND_QUEUE}", "${R
 
 async function shutdown() {
   await Promise.all([inbound.close(), outbound.close(), reminderWorker.close(), remindersQueue.close()]);
-  await briefs;
+  await Promise.all([briefs, calendars]);
   heartbeat.disconnect();
   await pool.end();
   process.exit(0);

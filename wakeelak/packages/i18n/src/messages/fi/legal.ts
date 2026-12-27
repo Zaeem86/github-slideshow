@@ -107,4 +107,7 @@ export const legal: Record<keyof typeof en, string> = {
   "ck.third.p1": "Kun yritys maksaa tilauksensa verkossa, maksu tehdään Stripen omalla sivulla, joka käyttää omia evästeitään Stripen käytännön mukaisesti. Verkkosivusto, jolla yritys näyttää chatin, voi käyttää omia evästeitään; niihin sovelletaan kyseisen yrityksen omaa käytäntöä.",
   "ck.control.h": "Miten poistat ne",
   "ck.control.p1": "Voit poistaa evästeet ja tallennetut tiedot selaimesi asetuksista milloin tahansa. Ilman wk_session-evästettä et pysy kirjautuneena, ja ilman wakeelak_visitor-tunnistetta chat alkaa alusta.",
+  "pp.data.l10": "jos tiimin jäsen yhdistää Google- tai Outlook-kalenterin: tilin sähköpostiosoite, käyttöoikeusavaimet (salattuina) sekä kalenterimerkintöjen alkamis- ja päättymisajat ilman otsikoita, muistiinpanoja tai osallistujia.",
+  "pp.recipients.l6": "Google tai Microsoft, vain jos tiimin jäsen yhdistää kalenterinsa: ajanvarauksen tiedot (palvelu, asiakkaan nimi ja puhelinnumero, muistiinpanot) kirjoitetaan kyseiseen kalenteriin.",
+  "pp.recipients.p3": "Wakeelak käyttää ja siirtää Googlen rajapinnoista saatuja tietoja Google API Services User Data Policy -käytännön mukaisesti, mukaan lukien rajoitetun käytön vaatimukset. Kalenteritietoja käytetään vain aikojen synkronointiin ja vapaiden aikojen laskemiseen; avustajalle kerrotaan vain vapaat ajat. Tietoja ei käytetä mainontaan eikä tekoälymallien kouluttamiseen.",
 };

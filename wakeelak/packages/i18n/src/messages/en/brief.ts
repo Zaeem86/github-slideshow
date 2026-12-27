@@ -42,4 +42,5 @@ export const brief = {
   "note.reviewNotDone": "The appointment is no longer marked as done",
   "cal.review": "Review request:",
   "tpl.review_request": "Hi {name}, thank you for visiting {business}! We would love to hear how it went. You can leave a review here: {link} Reply STOP if you don't want these messages.",
+  "brief.calendars": "one:{count} calendar has stopped syncing and needs reconnecting.|other:{count} calendars have stopped syncing and need reconnecting.",
 } as const;

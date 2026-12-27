@@ -4,7 +4,7 @@ import { msg, translator, type Locale } from "@wakeelak/i18n";
  * قيود الاستبعاد في قاعدة البيانات هي الضمان الأخير ضد الحجز المزدوج إذا وصل طلبان معاً.
  */
 import { and, asc, eq, gt, inArray, lt, ne, sql } from "drizzle-orm";
-import { appointments, businessHours, businesses, customers, db, reminders, services, users } from "@wakeelak/db";
+import { appointments, businessHours, businesses, calendarBusy, calendarConnections, customers, db, reminders, services, users } from "@wakeelak/db";
 import { normalizeArabic } from "@wakeelak/db/arabic";
 import { computeSlots, type Slot } from "./availability";
 import { addDays, localDate, localTime, zonedTime } from "./time";
@@ -71,14 +71,26 @@ async function busyBetween(ex: Exec, businessId: string, from: Date, to: Date, e
     ));
 }
 
+/**
+ * Busy times from connected Google or Outlook calendars. A member who takes appointments blocks only their own
+ * time; any other member's calendar is the business's and blocks everyone.
+ */
+async function externalBusy(ex: Exec, businessId: string, from: Date, to: Date, staffIds: string[]) {
+  const rows = await ex.select({ userId: calendarConnections.userId, startsAt: calendarBusy.startsAt, endsAt: calendarBusy.endsAt })
+    .from(calendarBusy).innerJoin(calendarConnections, eq(calendarConnections.id, calendarBusy.connectionId))
+    .where(and(eq(calendarBusy.businessId, businessId), lt(calendarBusy.startsAt, to), gt(calendarBusy.endsAt, from)));
+  return rows.map(({ userId, ...r }) => (staffIds.includes(userId) ? { ...r, staffId: userId } : { ...r, staffId: null, everyone: true }));
+}
+
 /** الأوقات المتاحة لخدمة في يوم محلي. */
 export async function availableSlots(businessId: string, durationMin: number, date: string, now = new Date(), opts: { excludeId?: string; ex?: Exec } = {}) {
   const ex = opts.ex ?? db;
   const setup = await bookingSetup(businessId, ex);
   if (!setup) return [];
   const from = new Date(`${addDays(date, -1)}T00:00:00Z`), to = new Date(`${addDays(date, 2)}T00:00:00Z`);
-  const busy = await busyBetween(ex, businessId, from, to, opts.excludeId);
-  return computeSlots({ date, tz: setup.business.timezone, durationMin, hours: setup.hours, busy, staffIds: setup.staff.map((s) => s.id), now });
+  const staffIds = setup.staff.map((s) => s.id);
+  const busy = [...await busyBetween(ex, businessId, from, to, opts.excludeId), ...await externalBusy(ex, businessId, from, to, staffIds)];
+  return computeSlots({ date, tz: setup.business.timezone, durationMin, hours: setup.hours, busy, staffIds, now });
 }
 
 /** أقرب أيام فيها أوقات متاحة (للاقتراح حين يكون اليوم المطلوب ممتلئاً). */
@@ -214,7 +226,7 @@ async function alternativesFor(input: Pick<BookInput, "businessId" | "serviceId"
 }
 
 /** نقل موعد إلى وقت آخر (نفس الخدمة). */
-export async function rescheduleAppointment(opts: { businessId: string; id: string; startsAt: Date; customerId?: string; staffId?: string | null; enforceHours: boolean; now?: Date }) {
+export async function rescheduleAppointment(opts: { businessId: string; id: string; startsAt: Date; durationMin?: number; customerId?: string; staffId?: string | null; enforceHours: boolean; now?: Date }) {
   const now = opts.now ?? new Date();
   try {
     return await db.transaction(async (tx) => {
@@ -224,7 +236,7 @@ export async function rescheduleAppointment(opts: { businessId: string; id: stri
         opts.customerId ? eq(appointments.customerId, opts.customerId) : undefined,
       )).for("update").limit(1);
       if (!appt) throw new BookingNotFoundError();
-      const durationMin = Math.round((appt.endsAt.getTime() - appt.startsAt.getTime()) / 60000);
+      const durationMin = opts.durationMin ?? Math.round((appt.endsAt.getTime() - appt.startsAt.getTime()) / 60000);
       const endsAt = new Date(opts.startsAt.getTime() + durationMin * 60000);
       const setup = (await bookingSetup(opts.businessId, tx))!;
       const staffId = await pickStaff(tx, setup, { businessId: opts.businessId, startsAt: opts.startsAt, staffId: opts.staffId === undefined ? appt.staffId : opts.staffId, enforceHours: opts.enforceHours }, durationMin, endsAt, now, appt.id)

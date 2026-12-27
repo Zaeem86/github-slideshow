@@ -42,4 +42,5 @@ export const agent: Record<keyof typeof en, string> = {
   "tpl.invoice_before_3d": "Hei {name}, muistutus yrityksen {business} laskusta {number} ({amount}), jonka eräpäivä on {due}. Maksa tästä: {link} Kiitos!",
   "tpl.invoice_due": "Hyvää huomenta {name}, yrityksen {business} lasku {number} ({amount}) erääntyy tänään. Maksa tästä: {link} Kiitos!",
   "tpl.invoice_overdue_3d": "Hei {name}, yrityksen {business} lasku {number} ({amount}) on vielä maksamatta (eräpäivä oli {due}). Jos maksamisessa on ongelmia, vastaa tähän viestiin, niin autamme. Jos olet jo maksanut, kerro siitä meille. Maksa tästä: {link} Kiitos!",
+  "note.cancelledInCalendar": "Peruttu yhdistetyssä kalenterissa",
 };

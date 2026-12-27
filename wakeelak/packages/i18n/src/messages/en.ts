@@ -14,7 +14,8 @@ import { labels } from "./en/labels";
 import { legal } from "./en/legal";
 import { platform } from "./en/platform";
 import { settings } from "./en/settings";
+import { sync } from "./en/sync";
 import { validation } from "./en/validation";
 import { widget } from "./en/widget";
 
-export const en = { ...access, ...agent, ...analytics, ...approval, ...billing, ...brief, ...business, ...calendar, ...common, ...home, ...inbox, ...invoices, ...labels, ...legal, ...platform, ...settings, ...validation, ...widget } as const;
+export const en = { ...access, ...agent, ...analytics, ...approval, ...billing, ...brief, ...business, ...calendar, ...common, ...home, ...inbox, ...invoices, ...labels, ...legal, ...platform, ...settings, ...sync, ...validation, ...widget } as const;

@@ -9,7 +9,7 @@
 import { addDays, weekdayOf, zonedTime } from "./time";
 
 export type HoursRow = { staffId: string | null; weekday: number; opens: string; closes: string };
-export type Busy = { staffId: string | null; startsAt: Date; endsAt: Date };
+export type Busy = { staffId: string | null; startsAt: Date; endsAt: Date; /** takes everyone's time (the business's own calendar) */ everyone?: boolean };
 export type Slot = { start: Date; end: Date; staffIds: (string | null)[] };
 type Interval = [number, number];
 
@@ -63,7 +63,7 @@ export function computeSlots(o: {
 
   const slots = new Map<number, (string | null)[]>();
   for (const { staffId, intervals } of pool) {
-    const busy = o.busy.filter((b) => (o.staffIds.length ? b.staffId === staffId : true));
+    const busy = o.busy.filter((b) => (o.staffIds.length ? b.everyone || b.staffId === staffId : true));
     for (const [s, e] of intervals) {
       for (let t = s; t + dur <= e; t += step) {
         if (t < earliest) continue;

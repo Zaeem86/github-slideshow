@@ -71,6 +71,13 @@
       "when": 1798388130297,
       "tag": "0009_approval_mode",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798388751357,
+      "tag": "0010_calendar_sync",
+      "breakpoints": true
     }
   ]
 }

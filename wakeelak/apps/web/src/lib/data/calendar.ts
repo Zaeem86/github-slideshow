@@ -1,7 +1,7 @@
-import { and, asc, eq, gte, inArray, lt, sql } from "drizzle-orm";
+import { and, asc, eq, gt, gte, inArray, lt, sql } from "drizzle-orm";
 import { addDays, bookingSetup, zonedTime } from "@wakeelak/agent";
 import { remindersFor } from "@wakeelak/channels";
-import { appointments, customers, db, services, users } from "@wakeelak/db";
+import { appointments, calendarBusy, calendarConnections, customers, db, services, users } from "@wakeelak/db";
 
 export async function dayAppointments(businessId: string, date: string, tz: string) {
   const from = zonedTime(date, "00:00", tz), to = zonedTime(addDays(date, 1), "00:00", tz);
@@ -48,4 +48,31 @@ export async function findOrCreateCustomer(businessId: string, name: string, pho
   }
   const [c] = await db.insert(customers).values({ businessId, name }).returning({ id: customers.id });
   return c.id;
+}
+
+/** The team's connected calendars, without their tokens. */
+export async function listCalendarConnections(businessId: string) {
+  return db.select({
+    id: calendarConnections.id, userId: calendarConnections.userId, name: users.name, provider: calendarConnections.provider,
+    account: calendarConnections.account, status: calendarConnections.status, notice: calendarConnections.notice, lastSyncedAt: calendarConnections.lastSyncedAt,
+  }).from(calendarConnections).innerJoin(users, eq(users.id, calendarConnections.userId))
+    .where(eq(calendarConnections.businessId, businessId)).orderBy(asc(users.name));
+}
+
+export async function calendarConnection(businessId: string, by: { id: string } | { userId: string }) {
+  if ("id" in by && !/^[0-9a-f-]{36}$/.test(by.id)) return null;
+  const [c] = await db.select({ id: calendarConnections.id, userId: calendarConnections.userId }).from(calendarConnections)
+    .where(and(eq(calendarConnections.businessId, businessId), "id" in by ? eq(calendarConnections.id, by.id) : eq(calendarConnections.userId, by.userId))).limit(1);
+  return c ?? null;
+}
+
+/** Times taken by connected calendars on a local day, for the calendar page. */
+export async function dayBusy(businessId: string, date: string, tz: string) {
+  const from = zonedTime(date, "00:00", tz), to = zonedTime(addDays(date, 1), "00:00", tz);
+  return db.select({ userId: calendarConnections.userId, name: users.name, startsAt: calendarBusy.startsAt, endsAt: calendarBusy.endsAt })
+    .from(calendarBusy)
+    .innerJoin(calendarConnections, eq(calendarConnections.id, calendarBusy.connectionId))
+    .innerJoin(users, eq(users.id, calendarConnections.userId))
+    .where(and(eq(calendarBusy.businessId, businessId), lt(calendarBusy.startsAt, to), gt(calendarBusy.endsAt, from)))
+    .orderBy(asc(calendarBusy.startsAt));
 }

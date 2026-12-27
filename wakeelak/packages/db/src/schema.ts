@@ -238,6 +238,51 @@ export const appointments = pgTable("appointments", {
   createdAt: createdAt(),
 }, (t) => [index("appointments_business_start_idx").on(t.businessId, t.startsAt)]);
 
+/**
+ * A team member's Google or Outlook calendar, synced both ways. Tokens are encrypted.
+ * Whose time it blocks: the member's, if they take appointments themselves; otherwise the whole business's.
+ */
+export const calendarConnections = pgTable("calendar_connections", {
+  id: id(),
+  businessId: businessId(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  provider: text("provider").$type<"google" | "microsoft">().notNull(),
+  /** The calendar account's email, shown in the dashboard */
+  account: text("account"),
+  refreshToken: text("refresh_token").notNull(),
+  accessToken: text("access_token"),
+  accessExpiresAt: timestamp("access_expires_at", { withTimezone: true }),
+  /** reconnect = access was withdrawn or expired; only the member can fix it */
+  status: text("status").$type<"ok" | "error" | "reconnect">().notNull().default("ok"),
+  /** Message key of something the member should know about the last sync */
+  notice: text("notice"),
+  lastSyncedAt: timestamp("last_synced_at", { withTimezone: true }),
+  lastAttemptAt: timestamp("last_attempt_at", { withTimezone: true }),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("calendar_connections_user_uq").on(t.userId), index("calendar_connections_business_idx").on(t.businessId)]);
+
+/** Times taken by other events in a connected calendar. Only start and end are kept, never titles or guests. */
+export const calendarBusy = pgTable("calendar_busy", {
+  id: id(),
+  businessId: businessId(),
+  connectionId: uuid("connection_id").notNull().references(() => calendarConnections.id, { onDelete: "cascade" }),
+  startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+  endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
+}, (t) => [index("calendar_busy_business_start_idx").on(t.businessId, t.startsAt), index("calendar_busy_connection_idx").on(t.connectionId)]);
+
+/** An appointment's event in a connected calendar, with the times both sides last agreed on. */
+export const calendarLinks = pgTable("calendar_links", {
+  id: id(),
+  businessId: businessId(),
+  connectionId: uuid("connection_id").notNull().references(() => calendarConnections.id, { onDelete: "cascade" }),
+  appointmentId: uuid("appointment_id").notNull().references(() => appointments.id, { onDelete: "cascade" }),
+  externalId: text("external_id").notNull(),
+  startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+  endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
+  /** No longer synced in either direction (many events disappeared at once) */
+  detached: boolean("detached").notNull().default(false),
+}, (t) => [uniqueIndex("calendar_links_appointment_uq").on(t.connectionId, t.appointmentId)]);
+
 export const invoices = pgTable("invoices", {
   id: id(),
   businessId: businessId(),

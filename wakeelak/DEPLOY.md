@@ -145,6 +145,26 @@ curl -s https://app.example.com/api/health
 
 الملخص الصباحي يرسله **العامل الخلفي**، فيحتاج هو أيضاً `SMTP_URL` و`MAIL_FROM` و`APP_URL` (ملف `.env` نفسه يصل إليه في Docker).
 
+### مزامنة التقويم: Google وOutlook (اختياري)
+
+تحتاج `ENCRYPTION_KEY` و`APP_URL` بنطاقك الحقيقي. بلا هذه المفاتيح لا يظهر زر الربط.
+
+**Google** (في Google Cloud Console):
+1. أنشئ مشروعاً وفعّل **Google Calendar API**.
+2. أعد شاشة الموافقة (OAuth consent screen): النوع External، مع رابط سياسة الخصوصية `https://نطاقك/privacy`، والصلاحية `https://www.googleapis.com/auth/calendar.events` مع `openid` و`email`.
+3. أنشئ OAuth client من نوع Web application، ورابط الرجوع: `https://نطاقك/api/oauth/google/callback`.
+4. ضع القيمتين في `GOOGLE_CLIENT_ID` و`GOOGLE_CLIENT_SECRET`.
+5. **انشر التطبيق (In production) وقدّمه للتحقق.** في وضع Testing ينتهي الربط كل 7 أيام، وصلاحية التقويم تُعد حساسة فتحتاج مراجعة Google، وقبلها يرى المستخدم تحذيراً وعددهم محدود. ابدأ هذا مبكراً.
+
+**Outlook** (في Microsoft Entra admin center):
+1. App registrations ← New registration، والحسابات: حسابات أي مؤسسة والحسابات الشخصية.
+2. رابط الرجوع (Web): `https://نطاقك/api/oauth/microsoft/callback`.
+3. API permissions ← Microsoft Graph ← Delegated: `Calendars.ReadWrite` و`User.Read` و`offline_access` و`openid` و`email`.
+4. Certificates & secrets ← سر جديد، وضع قيمته في `MICROSOFT_CLIENT_SECRET` ومعرف التطبيق في `MICROSOFT_CLIENT_ID`. **للسر تاريخ انتهاء** فسجّله وجدده قبله.
+5. قد تمنع بعض المؤسسات موظفيها من الموافقة على تطبيق غير موثّق الناشر؛ وثّق الناشر (Publisher verification) إن ظهرت هذه الحالة.
+
+راجع الشروط الحالية في موقعي Google وMicrosoft قبل التقديم فهي تتغير. ثم جرّب بحساب حقيقي: احجز موعداً وتأكد من ظهوره، ثم انقله في التقويم وتأكد من انتقاله في المنصة.
+
 ### Stripe (اختياري)
 
 1. أنشئ ثلاثة منتجات بأسعار شهرية، وضع معرّفاتها في `STRIPE_PRICE_STARTER` و`_GROWTH` و`_BUSINESS`.

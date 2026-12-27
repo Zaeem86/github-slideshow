@@ -44,4 +44,5 @@ export const brief: Record<keyof typeof base, string> = {
   "note.reviewNotDone": "Aikaa ei ole enää merkitty tehdyksi",
   "cal.review": "Arviopyyntö:",
   "tpl.review_request": "Hei {name}, kiitos käynnistäsi: {business}! Haluaisimme kuulla, miten meni. Voit jättää arvion täällä: {link} Jos et halua näitä viestejä, vastaa LOPETA.",
+  "brief.calendars": "one:{count} kalenterin synkronointi on pysähtynyt, ja se on yhdistettävä uudelleen.|other:{count} kalenterin synkronointi on pysähtynyt, ja ne on yhdistettävä uudelleen.",
 };

@@ -5,7 +5,7 @@ import { bookManualAction, moveAction, setStatusAction } from "@/app/actions/cal
 import { ActionForm } from "@/components/ActionForm";
 import { AutoRefresh } from "@/components/AutoRefresh";
 import { requireUser } from "@/lib/auth";
-import { calendarSetup, dayAppointments, dayCounts } from "@/lib/data/calendar";
+import { calendarSetup, dayAppointments, dayBusy, dayCounts, listCalendarConnections } from "@/lib/data/calendar";
 import { formatter } from "@/lib/format";
 import { getT, pageTitle } from "@/lib/i18n";
 import { REMINDER_STATUS } from "@/lib/invoice-labels";
@@ -32,11 +32,15 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   const showCancelled = sp.cancelled === "1";
   const date = q && /^\d{4}-\d{2}-\d{2}$/.test(q) ? q : today;
   const weekStart = addDays(date, -((weekdayOf(date) - FIRST_DAY[locale] + 7) % 7));
-  const [allAppts, counts, setup] = await Promise.all([
+  const [allAppts, counts, setup, busy, connections] = await Promise.all([
     dayAppointments(user.business.id, date, tz),
     dayCounts(user.business.id, weekStart, 7, tz),
     calendarSetup(user.business.id),
+    dayBusy(user.business.id, date, tz),
+    listCalendarConnections(user.business.id),
   ]);
+  // a calendar that stopped syncing can mean double bookings, so say it here
+  const broken = connections.filter((c) => c.status === "reconnect" && (c.userId === user.id || can(user.role, "team:manage")));
   const cancelledCount = allAppts.filter((a) => a.status === "cancelled").length;
   const appts = showCancelled ? allAppts : allAppts.filter((a) => a.status !== "cancelled");
   const manage = can(user.role, "calendar:manage");
@@ -67,9 +71,14 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
             <input type="date" name="d" defaultValue={date} aria-label={t("cal.goToDate")} style={{ margin: 0, width: "auto" }} />
             <button className="btn ghost sm">{t("cal.go")}</button>
           </form>
+          {manage && <Link className="btn ghost sm" href="/dashboard/calendar/sync">{t("sync.title")}</Link>}
           {can(user.role, "settings:edit") && <Link className="btn ghost sm" href="/dashboard/hours">{t("hours.title")}</Link>}
         </div>
       </div>
+
+      {broken.length > 0 && (
+        <p className="msg warn plan-banner" role="status"><span>{t("sync.broken", { names: broken.map((c) => c.name).join(t("common.listSep")) })}</span><Link href="/dashboard/calendar/sync">{t("sync.title")}</Link></p>
+      )}
 
       <nav className="week" aria-label={t("cal.week")}>
         {Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)).map((d) => (
@@ -84,10 +93,12 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
       <div className="cal" style={{ gridTemplateColumns: `repeat(${columns.length}, minmax(240px, 1fr))` }}>
         {columns.map((col) => {
           const list = inColumn(col.id);
+          // a bookable member's own calendar shows in their column; anyone else's takes everyone's time
+          const taken = busy.filter((x) => x.userId === col.id || !setup.staff.some((s) => s.id === x.userId));
           return (
             <section key={col.id ?? "none"} className="card calcol">
               <h2>{col.name}</h2>
-              {list.length === 0 && <p className="empty">{t("cal.noneShort")}</p>}
+              {list.length === 0 && taken.length === 0 && <p className="empty">{t("cal.noneShort")}</p>}
               {list.map((a) => {
                 const [label, cls] = STATUS[a.status] ? [t(STATUS[a.status][0]), STATUS[a.status][1]] : [a.status, "co"];
                 const live = a.status === "pending" || a.status === "confirmed";
@@ -139,6 +150,12 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
                   </article>
                 );
               })}
+              {taken.map((x, i) => (
+                <div key={`busy-${i}`} className="appt busy small mute">
+                  <b dir="ltr">{localDate(x.startsAt, tz) < date ? "00:00" : localTime(x.startsAt, tz)}–{localDate(x.endsAt, tz) > date ? "24:00" : localTime(x.endsAt, tz)}</b>
+                  <span>{t("sync.busy", { name: x.name })}</span>
+                </div>
+              ))}
             </section>
           );
         })}

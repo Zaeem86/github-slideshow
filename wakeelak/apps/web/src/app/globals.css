@@ -50,7 +50,7 @@ input[dir=ltr]{text-align:left}
 .nav .who small{display:block;color:#c9d3ff}
 .nav .who button{margin-top:10px;background:transparent;color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:8px;min-height:36px;padding:0 12px;font:inherit;font-size:14px;cursor:pointer}
 .main{padding:clamp(16px,3vw,32px);display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-content:start;max-width:1200px;width:100%}
-@media(max-width:860px){.shell{grid-template-columns:minmax(0,1fr)}.nav{flex-direction:row;overflow-x:auto;align-items:center;padding:10px}.nav a{flex:none}.nav .logo{padding:0 8px}.nav .who{margin:0;border:0;padding:0 8px;display:flex;gap:8px;align-items:center;flex:none}.nav .who button{margin:0}.nav .soon{display:none}}
+@media(max-width:860px){.shell{grid-template-columns:minmax(0,1fr)}.nav{flex-direction:row;overflow-x:auto;position:relative;align-items:center;padding:10px}.nav a{flex:none}.nav .logo{padding:0 8px}.nav .who{margin:0;border:0;padding:0 8px;display:flex;gap:8px;align-items:center;flex:none}.nav .who button{margin:0}.nav .soon{display:none}}
 .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
 @media(max-width:900px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0;container-type:inline-size}
@@ -314,3 +314,5 @@ label.agree input{width:20px;height:20px;min-height:0;flex:none;margin-top:2px;p
 .card.draft{border-color:var(--warn);border-width:2px}
 .card.draft h2{margin-top:0}
 .card.draft > form + form{margin-top:10px}
+/* time taken by a connected calendar */
+.appt.busy{border-style:dashed;border-inline-start-color:var(--line)}

@@ -42,4 +42,5 @@ export const agent: Record<keyof typeof en, string> = {
   "tpl.invoice_before_3d": "مرحباً {name}، تذكير بفاتورة {business} رقم {number} بمبلغ {amount} المستحقة {due}. ادفع من هنا: {link} شكراً لك.",
   "tpl.invoice_due": "صباح الخير {name}، فاتورة {business} رقم {number} بمبلغ {amount} تستحق اليوم. للدفع: {link} شكراً لك.",
   "tpl.invoice_overdue_3d": "مرحباً {name}، فاتورة {business} رقم {number} بمبلغ {amount} لم تُسدد بعد (استحقت {due}). إن كان هناك ما يعيق الدفع فرد علينا ونساعدك، وإن كنت دفعت فأخبرنا. للدفع: {link} شكراً لك.",
+  "note.cancelledInCalendar": "أُلغي من التقويم المتصل",
 };

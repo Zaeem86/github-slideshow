@@ -42,4 +42,5 @@ export const agent: Record<keyof typeof en, string> = {
   "tpl.invoice_before_3d": "Hej {name}, en påminnelse om faktura {number} från {business} på {amount}, som förfaller {due}. Betala här: {link} Tack!",
   "tpl.invoice_due": "God morgon {name}, faktura {number} från {business} på {amount} förfaller i dag. Betala här: {link} Tack!",
   "tpl.invoice_overdue_3d": "Hej {name}, faktura {number} från {business} på {amount} är ännu obetald (den förföll {due}). Om något hindrar betalningen kan du svara på det här meddelandet, så hjälper vi dig. Om du redan har betalat, meddela oss. Betala här: {link} Tack!",
+  "note.cancelledInCalendar": "Avbokad i den kopplade kalendern",
 };

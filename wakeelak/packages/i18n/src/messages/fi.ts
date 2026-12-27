@@ -15,7 +15,8 @@ import { labels } from "./fi/labels";
 import { legal } from "./fi/legal";
 import { platform } from "./fi/platform";
 import { settings } from "./fi/settings";
+import { sync } from "./fi/sync";
 import { validation } from "./fi/validation";
 import { widget } from "./fi/widget";
 
-export const fi: Record<keyof typeof base, string> = { ...access, ...agent, ...analytics, ...approval, ...billing, ...brief, ...business, ...calendar, ...common, ...home, ...inbox, ...invoices, ...labels, ...legal, ...platform, ...settings, ...validation, ...widget };
+export const fi: Record<keyof typeof base, string> = { ...access, ...agent, ...analytics, ...approval, ...billing, ...brief, ...business, ...calendar, ...common, ...home, ...inbox, ...invoices, ...labels, ...legal, ...platform, ...settings, ...sync, ...validation, ...widget };
