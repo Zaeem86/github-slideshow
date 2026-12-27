@@ -15,8 +15,9 @@ import { labels } from "./sv/labels";
 import { legal } from "./sv/legal";
 import { platform } from "./sv/platform";
 import { settings } from "./sv/settings";
+import { support } from "./sv/support";
 import { sync } from "./sv/sync";
 import { validation } from "./sv/validation";
 import { widget } from "./sv/widget";
 
-export const sv: Record<keyof typeof base, string> = { ...access, ...agent, ...analytics, ...approval, ...billing, ...brief, ...business, ...calendar, ...common, ...home, ...inbox, ...invoices, ...labels, ...legal, ...platform, ...settings, ...sync, ...validation, ...widget };
+export const sv: Record<keyof typeof base, string> = { ...access, ...agent, ...analytics, ...approval, ...billing, ...brief, ...business, ...calendar, ...common, ...home, ...inbox, ...invoices, ...labels, ...legal, ...platform, ...settings, ...support, ...sync, ...validation, ...widget };

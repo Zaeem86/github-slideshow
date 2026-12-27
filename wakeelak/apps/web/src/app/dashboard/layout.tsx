@@ -5,6 +5,8 @@ import { requireUser } from "@/lib/auth";
 import { FeedbackButton } from "@/components/FeedbackButton";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { billingOverview } from "@/lib/data/billing";
+import { activeGrant } from "@/lib/data/support";
+import { formatter } from "@/lib/format";
 import { getT } from "@/lib/i18n";
 import { isPlatformAdmin } from "@/lib/platform";
 import { can, ROLE_KEYS } from "@/lib/permissions";
@@ -32,7 +34,11 @@ async function PlanBanner({ businessId, canBill }: { businessId: string; canBill
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
-  const { t } = await getT();
+  const { t, locale } = await getT();
+  const { dateTime } = formatter(locale);
+  const tz = user.business.timezone;
+  // the owner and admins are told while support can look
+  const grant = !user.support && can(user.role, "team:manage") ? await activeGrant(user.business.id) : null;
   const items: NavItem[] = [
     { href: "/dashboard", label: t("nav.home") },
     { href: "/dashboard/inbox", label: t("nav.inbox") },
@@ -44,7 +50,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
     ...(can(user.role, "analytics:view") ? [{ href: "/dashboard/analytics", label: t("nav.analytics") }] : []),
     ...(can(user.role, "settings:edit") ? [{ href: "/dashboard/settings", label: t("nav.settings") }] : []),
     ...(can(user.role, "billing:manage") ? [{ href: "/dashboard/billing", label: t("nav.billing") }] : []),
-    ...(isPlatformAdmin(user.email) ? [{ href: "/admin", label: t("nav.admin") }] : []),
+    { href: "/dashboard/support", label: t("sup.nav") },
+    ...(!user.support && isPlatformAdmin(user.email) ? [{ href: "/admin", label: t("nav.admin") }] : []),
   ];
   return (
     <div className="shell">
@@ -52,15 +59,43 @@ export default async function DashboardLayout({ children }: { children: React.Re
         <Link href="/dashboard" className="logo">{t("app.name")}</Link>
         <NavLinks items={items} />
         <div className="who">
-          <LanguageSwitcher className="nav-lang" />
-          <div>{user.name}<small>{t(ROLE_KEYS[user.role])} · {user.business.name}</small></div>
-          <form action={logout}><button type="submit">{t("nav.logout")}</button></form>
+          {user.support ? (
+            <>
+              <div>{user.support.adminName}<small>{user.business.name}</small></div>
+              <a href="/api/support/exit" className="exit">{t("sup.ro.exit")}</a>
+            </>
+          ) : (
+            <>
+              <LanguageSwitcher className="nav-lang" />
+              <div>{user.name}<small>{t(ROLE_KEYS[user.role])} · {user.business.name}</small></div>
+              <form action={logout}><button type="submit">{t("nav.logout")}</button></form>
+            </>
+          )}
         </div>
       </nav>
       <main className="main">
-        <PlanBanner businessId={user.business.id} canBill={can(user.role, "billing:manage")} />
-        {children}
-        <FeedbackButton />
+        {user.support ? (
+          <>
+            <div className="msg warn plan-banner" role="status">
+              <span>{t("sup.ro.banner", { business: user.business.name, time: dateTime(user.support.until, tz) })}</span>
+              <a href="/api/support/exit">{t("sup.ro.exit")}</a>
+            </div>
+            {/* every control is off: a support visit only looks */}
+            <fieldset className="read-only" disabled>{children}</fieldset>
+          </>
+        ) : (
+          <>
+            <PlanBanner businessId={user.business.id} canBill={can(user.role, "billing:manage")} />
+            {grant && (
+              <div className="msg warn plan-banner" role="status">
+                <span>{t("sup.banner", { time: dateTime(grant.expiresAt, tz) })}</span>
+                <Link href="/dashboard/support#access">{t("sup.banner.manage")}</Link>
+              </div>
+            )}
+            {children}
+            <FeedbackButton />
+          </>
+        )}
       </main>
     </div>
   );

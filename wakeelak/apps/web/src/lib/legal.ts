@@ -25,7 +25,7 @@ export const LEGAL_DOCS: Record<LegalDocName, { title: MessageKey; sections: Leg
       { h: "pp.ai.h", blocks: ["pp.ai.p1", "pp.ai.p2"] },
       { h: "pp.recipients.h", blocks: ["pp.recipients.p1", ul("pp.recipients.l1", "pp.recipients.l2", "pp.recipients.l3", "pp.recipients.l4", "pp.recipients.l5", "pp.recipients.l6"), "pp.recipients.p3", "pp.recipients.p2"] },
       { h: "pp.retention.h", blocks: ["pp.retention.p1"] },
-      { h: "pp.security.h", blocks: ["pp.security.p1"] },
+      { h: "pp.security.h", blocks: ["pp.security.p1", "pp.security.p2"] },
       { h: "pp.rights.h", blocks: ["pp.rights.p1", "pp.rights.p2"] },
       { h: "pp.changes.h", blocks: ["pp.changes.p1"] },
     ],

@@ -387,8 +387,32 @@ export const platformFeedback = pgTable("platform_feedback", {
   body: text("body").notNull(),
   page: text("page"),
   resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+  /** The platform team's answer, emailed to the author */
+  reply: text("reply"),
+  repliedAt: timestamp("replied_at", { withTimezone: true }),
   createdAt: createdAt(),
 }, (t) => [index("platform_feedback_created_idx").on(t.createdAt)]);
+
+/** The owner lets the platform team look at the business's dashboard (read-only) for a limited time. */
+export const supportGrants = pgTable("support_grants", {
+  id: id(),
+  businessId: businessId(),
+  grantedBy: uuid("granted_by").references(() => users.id, { onDelete: "set null" }),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  revokedAt: timestamp("revoked_at", { withTimezone: true }),
+  createdAt: createdAt(),
+}, (t) => [index("support_grants_business_idx").on(t.businessId, t.expiresAt)]);
+
+/** Each time someone from the platform team used a grant: shown to the owner. */
+export const supportVisits = pgTable("support_visits", {
+  id: id(),
+  businessId: businessId(),
+  grantId: uuid("grant_id").notNull().references(() => supportGrants.id, { onDelete: "cascade" }),
+  adminEmail: text("admin_email").notNull(),
+  tokenHash: text("token_hash").notNull(),
+  endedAt: timestamp("ended_at", { withTimezone: true }),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("support_visits_token_uq").on(t.tokenHash)]);
 
 export type ChannelConfig = {
   /** لغة قوالب واتساب المعتمدة (افتراضياً ar) */

@@ -11,7 +11,7 @@ const STATUS: Record<string, MessageKey> = { draft: "inv.draft", open: "invState
 /** Exports every invoice as a CSV that opens in Excel in the user's language. */
 export async function GET() {
   const user = await getCurrentUser();
-  if (!user || !can(user.role, "invoices:manage")) return new Response("forbidden", { status: 403 });
+  if (!user || user.support || !can(user.role, "invoices:manage")) return new Response("forbidden", { status: 403 });
   const { t, locale } = await getT();
   const { sep, dec } = csvStyle(locale);
   const tz = user.business.timezone;

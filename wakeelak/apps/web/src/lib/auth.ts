@@ -5,9 +5,13 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { and, eq, gt } from "drizzle-orm";
 import { businesses, db, sessions, users, type Role } from "@wakeelak/db";
+import { visitedBusiness } from "./data/support";
 import { can, type Action } from "./permissions";
+import { isPlatformAdmin } from "./platform";
 
 const COOKIE = "wk_session";
+/** Set while someone from the platform team looks at a business that allowed it (see src/proxy.ts). */
+export const SUPPORT_COOKIE = "wk_support";
 const TTL_DAYS = 30;
 
 const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
@@ -41,6 +45,8 @@ export type CurrentUser = {
   /** Dashboard language chosen by the user, or null */
   locale: string | null;
   business: { id: string; name: string; timezone: string; currency: string; locale: string };
+  /** A support visit: the dashboard of another business, read-only. */
+  support: { until: Date; adminName: string } | null;
 };
 
 /** المستخدم الحالي مع محله، أو null. مخزَّن مؤقتاً لكل طلب. */
@@ -58,11 +64,35 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     .where(and(eq(sessions.tokenHash, sha256(token)), gt(sessions.expiresAt, new Date())))
     .limit(1);
   if (!row) return null;
-  return {
-    id: row.id, name: row.name, email: row.email, role: row.role, locale: row.locale,
+  const self: CurrentUser = {
+    id: row.id, name: row.name, email: row.email, role: row.role, locale: row.locale, support: null,
     business: { id: row.bId, name: row.bName, timezone: row.tz, currency: row.cur, locale: row.bLocale },
   };
+  const visit = (await cookies()).get(SUPPORT_COOKIE)?.value;
+  return visit ? supportView(self, visit) : self;
 });
+
+/**
+ * What a support visit sees: the business as its owner does, minus billing and account deletion, in the
+ * visitor's own language. Needs the visitor's own sign-in as well as the visit's token. A visit that has
+ * ended goes to the exit route, which removes the cookie.
+ */
+async function supportView(admin: CurrentUser, token: string): Promise<CurrentUser> {
+  const visit = isPlatformAdmin(admin.email) ? await visitedBusiness(token, admin.email) : null;
+  if (!visit) redirect("/api/support/exit");
+  const [row] = await db
+    .select({ id: users.id, name: users.name, email: users.email, bId: businesses.id, bName: businesses.name, tz: businesses.timezone, cur: businesses.currency, bLocale: businesses.locale })
+    .from(users)
+    .innerJoin(businesses, eq(businesses.id, users.businessId))
+    .where(and(eq(users.businessId, visit.businessId), eq(users.role, "owner")))
+    .limit(1);
+  if (!row) redirect("/api/support/exit");
+  return {
+    id: row.id, name: row.name, email: row.email, role: "admin", locale: admin.locale,
+    business: { id: row.bId, name: row.bName, timezone: row.tz, currency: row.cur, locale: row.bLocale },
+    support: { until: visit.until, adminName: admin.name },
+  };
+}
 
 export async function requireUser(): Promise<CurrentUser> {
   const user = await getCurrentUser();
@@ -73,5 +103,6 @@ export async function requireUser(): Promise<CurrentUser> {
 /** للإجراءات (Server Actions): يعيد المستخدم إن كان يملك الصلاحية، وإلا null. */
 export async function userWith(action: Action): Promise<CurrentUser | null> {
   const user = await getCurrentUser();
-  return user && can(user.role, action) ? user : null;
+  // a support visit changes nothing
+  return user && !user.support && can(user.role, action) ? user : null;
 }

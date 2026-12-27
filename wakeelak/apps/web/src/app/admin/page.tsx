@@ -2,11 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PAID_PLANS, PLANS } from "@wakeelak/agent";
-import { INTL, type Locale, type MessageKey, type T } from "@wakeelak/i18n";
+import { INTL, type Locale, type T } from "@wakeelak/i18n";
 import { STATE_LABEL } from "@/lib/labels";
-import { extendTrialAction, resolveFeedbackAction, setPlanAction, suspendAction } from "@/app/actions/platform";
+import { extendTrialAction, replyFeedbackAction, resolveFeedbackAction, setPlanAction, suspendAction } from "@/app/actions/platform";
+import { ActionForm } from "@/components/ActionForm";
 import { requireUser } from "@/lib/auth";
 import { platformBusinesses, platformFeedbackList } from "@/lib/data/platform";
+import { FEEDBACK_KIND_KEYS } from "@/lib/data/feedback";
 import { formatter } from "@/lib/format";
 import { getT } from "@/lib/i18n";
 import { isPlatformAdmin } from "@/lib/platform";
@@ -16,8 +18,6 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("nav.admin"), robots: { index: false } };
 }
 export const dynamic = "force-dynamic";
-
-const KIND: Record<string, MessageKey> = { idea: "fb.idea", bug: "fb.bug", praise: "fb.praise", other: "fb.other" };
 
 function ago(d: Date | null, t: T, locale: Locale) {
   if (!d) return t("adm.noMessages");
@@ -57,7 +57,10 @@ export default async function AdminPage() {
             <tbody>
               {rows.map((r) => (
                 <tr key={r.b.id} data-business={r.b.name}>
-                  <td><b>{r.b.name}</b><br /><small className="hint">{r.owner ?? "—"} · {r.b.type}</small></td>
+                  <td><b>{r.b.name}</b><br /><small className="hint">{r.owner ?? "—"} · {r.b.type}</small><br />
+                    <Link href={`/admin/b/${r.b.id}`}>{t("adm.diagnose")}</Link>
+                    {r.supportAllowed && <span className="tag">{t("adm.accessAllowed")}</span>}
+                  </td>
                   <td>
                     {t(r.ent.plan.name)} <span className={`tag ${r.ent.active ? "ok" : "bad"}`}>{t(STATE_LABEL[r.ent.state])}</span>
                     <br /><small className="hint">{r.ent.state === "trialing" || r.ent.state === "trial_ended" ? t("adm.trialUntil", { date: longDate(r.b.trialEndsAt, TZ) }) : r.b.currentPeriodEnd ? t("adm.until", { date: longDate(r.b.currentPeriodEnd, TZ) }) : ""}</small>
@@ -92,8 +95,14 @@ export default async function AdminPage() {
         <ul className="feedback-list">
           {feedback.map(({ f, business, author }) => (
             <li key={f.id} className={f.resolvedAt ? "done" : ""}>
-              <div><span className="tag">{KIND[f.kind] ? t(KIND[f.kind]) : f.kind}</span> <b>{business}</b> <small className="hint">{author ?? ""} · {longDate(f.createdAt, TZ)}{f.page ? ` · ${f.page}` : ""}</small></div>
-              <p>{f.body}</p>
+              <div><span className="tag">{t(FEEDBACK_KIND_KEYS[f.kind] ?? "fb.other")}</span> <b>{business}</b> <small className="hint">{author ?? ""} · {longDate(f.createdAt, TZ)}{f.page ? ` · ${f.page}` : ""}</small></div>
+              <p dir="auto">{f.body}</p>
+              {f.reply ? <blockquote className="reply"><p dir="auto">{f.reply}</p></blockquote> : (
+                <ActionForm action={replyFeedbackAction} submit={t("adm.replySend")} pendingLabel={t("inbox.sending")} buttonClass="btn sm">
+                  <input type="hidden" name="id" value={f.id} />
+                  <textarea name="reply" rows={2} required maxLength={4000} aria-label={t("adm.replyLabel")} placeholder={t("adm.replyLabel")} />
+                </ActionForm>
+              )}
               {!f.resolvedAt && <form action={resolveFeedbackAction}><input type="hidden" name="id" value={f.id} /><button className="btn ghost sm">{t("adm.resolved")}</button></form>}
             </li>
           ))}

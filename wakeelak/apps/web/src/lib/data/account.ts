@@ -2,7 +2,7 @@ import { eq, inArray } from "drizzle-orm";
 import { cancelSubscriptionNow, revokeCalendars } from "@wakeelak/channels";
 import {
   appointments, businesses, businessHours, calendarConnections, channels, conversations, customers, db, handoffs, invoices,
-  knowledgeChunks, messages, reminders, replyDrafts, services, usage, users,
+  knowledgeChunks, messages, platformFeedback, reminders, replyDrafts, services, supportGrants, supportVisits, usage, users,
 } from "@wakeelak/db";
 
 /** كل بيانات المحل بصيغة JSON (حق المحل في نقل بياناته). لا أسرار: لا كلمات مرور ولا رموز. */
@@ -10,7 +10,7 @@ export async function exportBusiness(businessId: string) {
   const by = <T extends { businessId: unknown }>(t: T) => eq(t.businessId as never, businessId);
   const [b] = await db.select().from(businesses).where(eq(businesses.id, businessId));
   const { calendarToken: _c, stripeCustomerId: _s, stripeSubscriptionId: _ss, ...business } = b;
-  const [team, chans, cust, convs, svc, hours, appts, invs, know, rems, use, hand, drafts, calendars] = await Promise.all([
+  const [team, chans, cust, convs, svc, hours, appts, invs, know, rems, use, hand, drafts, calendars, supportMessages, grants, visits] = await Promise.all([
     db.select({ id: users.id, name: users.name, email: users.email, role: users.role, createdAt: users.createdAt }).from(users).where(by(users)),
     db.select({ id: channels.id, kind: channels.kind, displayName: channels.displayName, active: channels.active, createdAt: channels.createdAt }).from(channels).where(by(channels)),
     db.select().from(customers).where(by(customers)),
@@ -25,6 +25,9 @@ export async function exportBusiness(businessId: string) {
     db.select().from(handoffs).where(by(handoffs)),
     db.select().from(replyDrafts).where(by(replyDrafts)),
     db.select({ userId: calendarConnections.userId, provider: calendarConnections.provider, account: calendarConnections.account, createdAt: calendarConnections.createdAt }).from(calendarConnections).where(by(calendarConnections)),
+    db.select().from(platformFeedback).where(by(platformFeedback)),
+    db.select().from(supportGrants).where(by(supportGrants)),
+    db.select({ grantId: supportVisits.grantId, adminEmail: supportVisits.adminEmail, createdAt: supportVisits.createdAt, endedAt: supportVisits.endedAt }).from(supportVisits).where(by(supportVisits)),
   ]);
   const msgs = convs.length
     ? await db.select({ id: messages.id, conversationId: messages.conversationId, role: messages.role, body: messages.body, createdAt: messages.createdAt })
@@ -34,6 +37,7 @@ export async function exportBusiness(businessId: string) {
     exportedAt: new Date().toISOString(), format: "wakeelak-export-v1",
     business, team, channels: chans, services: svc, hours, knowledge: know, customers: cust,
     conversations: convs, messages: msgs, handoffs: hand, appointments: appts, invoices: invs, reminders: rems, usage: use, unsentDrafts: drafts, calendars,
+    supportMessages, supportAccess: grants, supportVisits: visits,
   };
 }
 

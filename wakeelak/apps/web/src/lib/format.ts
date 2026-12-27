@@ -8,6 +8,7 @@ export function formatter(locale: Locale) {
     time: (d: Date, timeZone: string) => fmtTime(locale, d, timeZone),
     date: (d: Date, timeZone: string) => fmtDate(locale, d, timeZone),
     longDate: (d: Date, timeZone: string) => fmtLongDate(locale, d, timeZone),
+    dateTime: (d: Date, timeZone: string) => `${fmtLongDate(locale, d, timeZone)} ${fmtTime(locale, d, timeZone)}`,
     day: (iso: string, month: "long" | "short" = "long") => fmtDay(locale, iso, month),
     weekday: (iso: string) => fmtWeekday(locale, iso),
   };

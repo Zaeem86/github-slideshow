@@ -1,13 +1,17 @@
 "use client";
+import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { sendFeedbackAction } from "@/app/actions/platform";
 import { ActionForm } from "./ActionForm";
 import { useI18n } from "./I18n";
 
-/** Floating button to send feedback to the platform team during the pilot. */
+/** Floating button to send a message to the platform team. */
 export function FeedbackButton() {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
+  const path = usePathname();
+  // the Support page has the same form
+  if (path === "/dashboard/support") return null;
   return (
     <div className="fb">
       {open && (

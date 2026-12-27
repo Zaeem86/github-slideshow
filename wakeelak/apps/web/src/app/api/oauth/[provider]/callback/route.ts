@@ -11,7 +11,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ provider
   const back = (result: string) => Response.redirect(`${base}/dashboard/calendar/sync?result=${result}`, 303);
 
   const user = await getCurrentUser();
-  if (!user || !can(user.role, "calendar:manage")) return Response.redirect(`${base}/login`, 303);
+  if (!user || user.support || !can(user.role, "calendar:manage")) return Response.redirect(`${base}/login`, 303);
   const q = new URL(req.url).searchParams;
   const code = q.get("code"), state = q.get("state");
   if (!code || !state) return back("refused");

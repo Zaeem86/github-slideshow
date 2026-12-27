@@ -17,6 +17,7 @@ export async function platformBusinesses() {
     whatsapp: sql<boolean>`exists(select 1 from channels c where c.business_id = ${B_ID} and c.kind = 'whatsapp' and c.active)`,
     services: sql<number>`(select count(*) from services s where s.business_id = ${B_ID})::int`,
     knowledge: sql<number>`(select count(*) from knowledge_chunks k where k.business_id = ${B_ID})::int`,
+    supportAllowed: sql<boolean>`exists(select 1 from support_grants g where g.business_id = ${B_ID} and g.revoked_at is null and g.expires_at > now())`,
     openHandoffs: sql<number>`(select count(*) from handoffs h where h.business_id = ${B_ID} and h.resolved_at is null)::int`,
   }).from(businesses).orderBy(desc(businesses.createdAt));
   return rows.map((r) => ({

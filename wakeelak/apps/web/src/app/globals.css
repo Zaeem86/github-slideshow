@@ -247,6 +247,19 @@ h2 .count{background:var(--bad);color:#fff;border-radius:99px;font-size:13px;pad
 .feedback-list li{border:1px solid var(--line);border-radius:12px;padding:12px}
 .feedback-list li.done{opacity:.6}
 .feedback-list p{margin:6px 0;white-space:pre-wrap}
+.feedback-list .reply{margin:8px 0 0;padding:6px 12px;border-inline-start:3px solid var(--co);background:var(--zone);border-radius:8px}
+.feedback-list form{display:grid;gap:6px;justify-items:start;margin-top:8px}
+.feedback-list textarea{width:100%}
+/* support */
+.read-only{border:0;padding:0;margin:0;min-width:0}
+.nav .who .exit{display:inline-block;margin-top:10px;color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:8px;padding:6px 12px;font-size:14px}
+.checks{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.checks li{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.checks li > span:first-child{flex:none;min-width:72px;text-align:center;font-size:12px;border-radius:99px;padding:2px 8px;background:var(--zone)}
+.checks .ok > span:first-child{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}
+.checks .bad > span:first-child{background:color-mix(in srgb,var(--bad) 12%,transparent);color:var(--bad)}
+.checks .warn > span:first-child{background:color-mix(in srgb,var(--warn) 14%,transparent);color:var(--warn)}
+.checks small{display:block;color:var(--mute)}
 /* تقييم ردود الوكيل */
 .rate{display:inline-flex;gap:4px;margin-top:2px}
 .rate button{background:transparent;border:1px solid var(--line);border-radius:99px;padding:0 8px;min-height:28px;cursor:pointer;filter:grayscale(1);opacity:.6;font-size:14px}

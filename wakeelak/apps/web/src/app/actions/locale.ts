@@ -12,6 +12,6 @@ export async function setLocaleAction(locale: string) {
   if (!isLocale(locale)) return;
   (await cookies()).set(LOCALE_COOKIE, locale, { path: "/", sameSite: "lax", maxAge: 60 * 60 * 24 * 365 });
   const user = await getCurrentUser();
-  if (user) await db.update(users).set({ locale }).where(eq(users.id, user.id));
+  if (user && !user.support) await db.update(users).set({ locale }).where(eq(users.id, user.id));
   revalidatePath("/", "layout");
 }

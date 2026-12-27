@@ -27,3 +27,11 @@ export const inviteEmail = (locale: Locale, p: { to: string; name: string; invit
 
 export const resetEmail = (locale: Locale, p: { to: string; name: string; link: string; minutes: number }) =>
   compose(locale, p.to, "mail.resetSubject", "mail.resetBody", "mail.resetButton", p.link, { name: p.name, minutes: p.minutes });
+
+/** To the platform team: a business sent a support message. */
+export const feedbackEmail = (locale: Locale, p: { to: string; author: string; email: string; business: string; kind: string; body: string; link: string }) =>
+  compose(locale, p.to, "mail.feedbackSubject", "mail.feedbackBody", "mail.feedbackButton", p.link, { author: p.author, email: p.email, business: p.business, kind: p.kind, body: p.body });
+
+/** The platform team's answer, to whoever wrote. */
+export const replyEmail = (locale: Locale, p: { to: string; name: string; message: string; reply: string; link: string }) =>
+  compose(locale, p.to, "mail.replySubject", "mail.replyBody", "mail.replyButton", p.link, { name: p.name, message: p.message, reply: p.reply });

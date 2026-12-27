@@ -1,31 +1,36 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
+import { after } from "next/server";
 import { eq } from "drizzle-orm";
 import { setSubscription, PAID_PLANS, type PlanId } from "@wakeelak/agent";
 import { businesses, db, platformFeedback } from "@wakeelak/db";
+import { appUrl } from "@/lib/app-url";
 import { requireUser } from "@/lib/auth";
+import { FEEDBACK_KINDS, notifyAdmins, replyToFeedback } from "@/lib/data/feedback";
 import { isPlatformAdmin } from "@/lib/platform";
 import { tooManyAttempts } from "@/lib/rate-limit";
 import { getT } from "@/lib/i18n";
 import type { FormState } from "@/lib/validation";
 
-const KINDS = ["idea", "bug", "praise", "other"] as const;
-
 /** Feedback from a business owner or their team to the platform team. */
 export async function sendFeedbackAction(_: FormState, form: FormData): Promise<FormState> {
   const user = await requireUser();
   const { t } = await getT();
-  const body = String(form.get("body") ?? "").trim();
+  if (user.support) return { error: t("common.denied") };
+  const body = String(form.get("body") ?? "").replaceAll("\u0000", "").trim();
   const kind = String(form.get("kind") ?? "other");
   if (body.length < 3) return { error: t("fb.required") };
   if (body.length > 2000) return { error: t("fb.tooLong") };
   if (tooManyAttempts(`feedback:${user.id}`, 20, 3_600_000)) return { error: t("fb.tooMany") };
   const page = (await headers()).get("referer")?.replace(/^https?:\/\/[^/]+/, "").slice(0, 200) ?? null;
-  await db.insert(platformFeedback).values({
+  const [saved] = await db.insert(platformFeedback).values({
     businessId: user.business.id, userId: user.id, body,
-    kind: (KINDS as readonly string[]).includes(kind) ? kind : "other", page,
-  });
+    kind: (FEEDBACK_KINDS as readonly string[]).includes(kind) ? kind : "other", page,
+  }).returning({ id: platformFeedback.id });
+  const url = await appUrl();
+  // after the response: a slow mail server doesn't keep the sender waiting
+  after(() => notifyAdmins(saved.id, url));
   return { ok: t("fb.thanks") };
 }
 
@@ -73,4 +78,16 @@ export async function resolveFeedbackAction(form: FormData) {
   await admin();
   await db.update(platformFeedback).set({ resolvedAt: new Date() }).where(eq(platformFeedback.id, String(form.get("id"))));
   revalidatePath("/admin");
+}
+
+export async function replyFeedbackAction(_: FormState, form: FormData): Promise<FormState> {
+  await admin();
+  const { t } = await getT();
+  const reply = String(form.get("reply") ?? "").replaceAll("\u0000", "").trim();
+  if (reply.length < 2) return { error: t("adm.replyRequired") };
+  if (reply.length > 4000) return { error: t("fb.tooLong") };
+  const result = await replyToFeedback(String(form.get("id")), reply, await appUrl());
+  revalidatePath("/admin");
+  if (result === "missing") return { error: t("common.denied") };
+  return { ok: t(result === "sent" ? "adm.replySent" : result === "saved" ? "adm.replySaved" : "adm.replyFailed") };
 }

@@ -14,10 +14,11 @@ export type Action =
   | "invoices:manage"
   | "billing:manage"
   | "analytics:view"
-  | "account:delete";
+  | "account:delete"
+  | "support:grant";
 
 const MATRIX: Record<Role, readonly Action[]> = {
-  owner: ["dashboard:view", "settings:edit", "services:manage", "team:view", "team:manage", "knowledge:manage", "inbox:reply", "calendar:manage", "invoices:manage", "billing:manage", "analytics:view", "account:delete"],
+  owner: ["dashboard:view", "settings:edit", "services:manage", "team:view", "team:manage", "knowledge:manage", "inbox:reply", "calendar:manage", "invoices:manage", "billing:manage", "analytics:view", "account:delete", "support:grant"],
   admin: ["dashboard:view", "settings:edit", "services:manage", "team:view", "team:manage", "knowledge:manage", "inbox:reply", "calendar:manage", "invoices:manage", "analytics:view"],
   staff: ["dashboard:view", "team:view", "inbox:reply", "calendar:manage"],
 };

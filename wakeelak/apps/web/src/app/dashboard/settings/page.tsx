@@ -177,6 +177,7 @@ export default async function SettingsPage() {
         </ActionForm>
       </section>
 
+      {!user.support && (
       <section className="card" style={{ maxWidth: 720 }}>
         <h2>{t("set.ics")}</h2>
         <p className="mute" style={{ marginTop: 0 }}>{t("set.icsBody")}</p>
@@ -187,6 +188,7 @@ export default async function SettingsPage() {
         </div>
         <p className="hint">{t("set.icsHint")}</p>
       </section>
+      )}
 
       {can(user.role, "account:delete") && (
         <section className="card" style={{ maxWidth: 720 }}>
