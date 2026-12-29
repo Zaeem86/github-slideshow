@@ -1580,7 +1580,8 @@ $('langBtn').addEventListener('click', () => {
     const g = drag; drag = null;
     dial.classList.remove('dragging');
     if (g.moved <= 6 && Date.now() - g.t < 600) return open();
-    const h = g.hist, span = h.length > 1 ? h[h.length - 1][0] - h[0][0] : 0;
+    const t0 = performance.now();                                         // held still before letting go: no fling
+    const h = g.hist.filter(x => t0 - x[0] <= 90), span = h.length > 1 ? h[h.length - 1][0] - h[0][0] : 0;
     let v = span > 10 ? h.reduce((s, x) => s + x[1], 0) / span : 0;          // degrees per ms
     v = Math.max(-2.2, Math.min(2.2, v));
     if (reduce || Math.abs(v) < 0.25) return snap();

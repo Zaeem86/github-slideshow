@@ -9,6 +9,7 @@ import { CITIES, CITY_NAMES, estimateKm, eur, priceFor } from "@/lib/domain";
 import { AddressInput, newSession } from "./address";
 import { RouteMap } from "./route-map";
 import { ThemeSwitch } from "./theme-switch";
+import { ModeDial, type DialItem } from "./mode-dial";
 import { useTheme } from "@/lib/theme";
 import type { Settings } from "@/lib/types";
 
@@ -77,6 +78,25 @@ const T = {
   }
 } as const;
 
+const DIAL: Record<Lang, DialItem[]> = {
+  fi: [
+    { short: "HINTA", title: "Hinta-arvio", desc: "Laske siirron hinta sekunneissa – ilman yllätyksiä.", href: "#quickQuote" },
+    { short: "TILAA", title: "Tilaa siirto", desc: "Tilaa siirto ja seuraa sitä reaaliajassa noudosta luovutukseen.", href: "/customer/create-order" },
+    { short: "YRITYS", title: "Yrityksille", desc: "Kaikki yrityksen autojen siirrot yhdestä paikasta.", href: "#yrityksille" },
+    { short: "KULJETTAJA", title: "Kuljettajille", desc: "Valitse siirrot itse, aja omaan tahtiisi ja seuraa ansioitasi.", href: "#kuljettajille" },
+    { short: "MEISTÄ", title: "Meistä", desc: "Tarkastetut kuljettajat ja digitaalinen tarkastus jokaisessa siirrossa.", href: "#meista" },
+    { short: "KIRJAUDU", title: "Kirjautuminen", desc: "Kuljettajan sovellus: tehtävät, kartta ja ansiot.", href: "/driver/login" }
+  ],
+  en: [
+    { short: "PRICE", title: "Price estimate", desc: "Get a transfer price in seconds – no surprises.", href: "#quickQuote" },
+    { short: "ORDER", title: "Order a transfer", desc: "Order a transfer and follow it live from pickup to delivery.", href: "/customer/create-order" },
+    { short: "BUSINESS", title: "For businesses", desc: "All your company's car transfers in one place.", href: "#yrityksille" },
+    { short: "DRIVERS", title: "For drivers", desc: "Choose your transfers, drive at your own pace, follow your earnings.", href: "#kuljettajille" },
+    { short: "ABOUT", title: "About us", desc: "Vetted drivers and a digital inspection on every transfer.", href: "#meista" },
+    { short: "LOGIN", title: "Driver login", desc: "The driver app: jobs, map and earnings.", href: "/driver/login" }
+  ]
+};
+
 const SECTIONS = ["etusivu", "yrityksille", "kuljettajille", "meista"] as const;
 
 const hm = (min: number) => (min >= 60 ? `${Math.floor(min / 60)} h ${min % 60} min` : `${min} min`);
@@ -100,13 +120,22 @@ export function HomeView({ settings, google }: { settings: Settings; google: boo
 
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
 
+  const scrollToId = (id: string) => {
+    const el = document.getElementById(id);
+    if (id === "etusivu" || !el) window.scrollTo({ top: 0, behavior: "smooth" });
+    else window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 74, behavior: "smooth" });
+  };
   const go = (id: string) => (e: React.MouseEvent) => {
     e.preventDefault();
     setMenu(false);
     setCurrent(id);
-    const el = document.getElementById(id);
-    if (id === "etusivu" || !el) window.scrollTo({ top: 0, behavior: "smooth" });
-    else window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 74, behavior: "smooth" });
+    scrollToId(id);
+  };
+  // The dial opens a section of this page; the price estimate also puts the cursor in the first field.
+  const openSection = (id: string) => {
+    if ((SECTIONS as readonly string[]).includes(id)) setCurrent(id);
+    scrollToId(id);
+    if (id === "quickQuote") window.setTimeout(() => document.getElementById("qFrom")?.focus({ preventScroll: true }), 650);
   };
 
   const km = shown ? estimateKm(shown[0], shown[1], settings) : null;
@@ -138,6 +167,7 @@ export function HomeView({ settings, google }: { settings: Settings; google: boo
     </nav>}
 
     <main id="etusivu">
+      <ModeDial items={DIAL[lang]} lang={lang} onSection={openSection} />
       <section className="home-wrap home-hero">
         <h1>{t.h1a} <span className="hl">{t.h1b}</span> {t.h1c}</h1>
         <p className="lead">{t.lead}</p>

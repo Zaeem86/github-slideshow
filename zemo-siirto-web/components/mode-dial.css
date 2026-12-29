@@ -1,0 +1,99 @@
+/* Mode dial: a large 3D rotary knob (machined aluminium, knurled side, glass display) set in a carbon-fibre console.
+   Turn it to pick a destination, press it to open. */
+.dial-stage{--md-orange:#f28a45;position:relative;overflow:hidden;color:#eef3f7;padding:34px 0 30px;
+  background:
+    radial-gradient(55% 60% at 50% 48%,rgba(90,150,200,.10),transparent 65%),
+    radial-gradient(120% 90% at 50% 0%,rgba(255,255,255,.07),transparent 60%),
+    repeating-linear-gradient(45deg,rgba(255,255,255,.035) 0 3px,transparent 3px 6px),
+    repeating-linear-gradient(-45deg,rgba(0,0,0,.35) 0 3px,transparent 3px 6px),
+    linear-gradient(180deg,#161b20,#090c0f)}
+.dial-stage::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(90% 80% at 50% 45%,transparent 40%,rgba(0,0,0,.65))}
+.dial-grid{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:18px}
+.dial-kicker{font:700 11px/1 var(--font-chakra),"Chakra Petch",system-ui,sans-serif;letter-spacing:.32em;text-transform:uppercase;color:#8fa2b2;margin:0}
+.dial-scene{--ds:min(74vw,420px);--dd:calc(var(--ds)*.13);width:min(calc(var(--ds)*1.3),100%);height:calc(var(--ds)*1.28);perspective:1100px;perspective-origin:50% 20%;display:grid;place-items:center}
+.dial{position:relative;width:var(--ds);height:var(--ds);border-radius:50%;transform-style:preserve-3d;cursor:grab;touch-action:none;outline:none;-webkit-user-select:none;user-select:none;
+  transform:rotateX(calc(24deg + var(--rx,0deg))) rotateY(var(--ry,0deg));transition:transform .6s cubic-bezier(.2,.9,.3,1)}
+.dial.dragging{cursor:grabbing}
+.dial>*{position:absolute;border-radius:50%}
+/* carbon-fibre console with a raised boss around the hole */
+.dial-plate{inset:-15%;transform:translateZ(calc(var(--dd)*-1 - 1px));
+  background:
+    radial-gradient(circle closest-side,#000 0 68%,rgba(0,0,0,.85) 70.5%,transparent 74%),
+    radial-gradient(circle closest-side at 42% 34%,rgba(255,255,255,.16),transparent 70%),
+    repeating-linear-gradient(45deg,#24292e 0 4px,#15191c 4px 8px),
+    repeating-linear-gradient(-45deg,#101315 0 4px,#2b3136 4px 8px);
+  background-blend-mode:normal,screen,overlay,normal;
+  box-shadow:0 0 0 1px rgba(255,255,255,.05),0 30px 60px rgba(0,0,0,.65),inset 0 2px 1px rgba(255,255,255,.08),inset 0 -10px 30px rgba(0,0,0,.6)}
+.dial-plate::after{content:"";position:absolute;inset:14.5%;border-radius:50%;box-shadow:0 0 0 2px rgba(0,0,0,.9),0 0 0 4px rgba(120,190,235,.10),0 0 26px 6px rgba(80,160,220,.12)}
+/* the cylinder: stacked slices give a real side wall; upper slices are polished, lower ones knurled */
+.dial-slice{inset:0;overflow:hidden}
+.dial-slice .knurl{position:absolute;inset:0;border-radius:50%;background:repeating-conic-gradient(from 0deg,#e9eef2 0 .9deg,#7b858e .9deg 1.8deg,#262c31 1.8deg 3deg)}
+.dial-slice.polish .knurl{background:conic-gradient(from 200deg,#f6f8fa,#8f989f 14%,#dfe5ea 30%,#5f676e 46%,#eef2f5 60%,#7a838b 76%,#f6f8fa)}
+.dial-slice::after{content:"";position:absolute;inset:0;border-radius:50%;background:linear-gradient(90deg,rgba(0,0,0,.85),rgba(0,0,0,.15) 26%,rgba(255,255,255,.22) 47%,rgba(0,0,0,.1) 62%,rgba(0,0,0,.9))}
+/* top face */
+.dial-top{inset:0;transform:translateZ(0);transition:transform .16s ease;
+  background:
+    repeating-radial-gradient(circle closest-side,rgba(255,255,255,.07) 0 1px,rgba(0,0,0,.06) 1px 2px),
+    conic-gradient(from var(--glint,200deg),#fbfcfd,#8a939b 10%,#d9dfe4 22%,#5c646b 36%,#eef2f5 50%,#7a838b 64%,#e7ecef 78%,#8a939b 90%,#fbfcfd);
+  box-shadow:inset 0 2px 1px rgba(255,255,255,.9),inset 0 -2px 2px rgba(0,0,0,.5)}
+.dial-top::before{content:"";position:absolute;inset:2.4%;border-radius:50%;
+  background:radial-gradient(circle closest-side,#0b1014 0 76%,#151c22 90%,#06090c 100%);
+  box-shadow:0 0 0 1px rgba(0,0,0,.7),inset 0 3px 8px rgba(0,0,0,.9),0 1px 0 rgba(255,255,255,.55)}
+.dial.pressed .dial-top{transform:translateZ(calc(var(--dd)*-.28))}
+.dial:focus-visible .dial-top{box-shadow:0 0 0 4px rgba(242,138,69,.6),inset 0 2px 1px rgba(255,255,255,.9)}
+.dial-ticks{position:absolute;inset:3.5%;border-radius:50%;
+  -webkit-mask:radial-gradient(circle closest-side,transparent 0 79%,#000 79.5% 95%,transparent 95.5%);mask:radial-gradient(circle closest-side,transparent 0 79%,#000 79.5% 95%,transparent 95.5%)}
+.dial-ticks::before,.dial-ticks::after{content:"";position:absolute;inset:0;border-radius:50%}
+.dial-ticks::before{background:repeating-conic-gradient(from -.3deg,rgba(225,233,240,.7) 0 .6deg,transparent .6deg 6deg);
+  -webkit-mask:radial-gradient(circle closest-side,transparent 0 86%,#000 86.5%);mask:radial-gradient(circle closest-side,transparent 0 86%,#000 86.5%)}
+.dial-ticks::after{background:repeating-conic-gradient(from -.6deg,#fff 0 1.2deg,transparent 1.2deg 30deg);filter:drop-shadow(0 0 2px rgba(255,255,255,.5))}
+.dial-rot{transition:transform .55s cubic-bezier(.25,1.45,.45,1)}
+.dial.dragging .dial-rot,.dial.spinning .dial-rot{transition:none}
+.dial-mark{position:absolute;left:50%;top:-1.4%;width:0;height:0;transform:translateX(-50%);border:8px solid transparent;border-top:11px solid var(--md-orange);filter:drop-shadow(0 0 6px rgba(242,138,69,.9));z-index:3}
+/* glass display: dark lens, a rolling drum of labels, reflections */
+.dial-glass{position:absolute;inset:15.5%;border-radius:50%;overflow:hidden;perspective:520px;
+  background:radial-gradient(circle at 50% 42%,#131c24 0%,#060a0d 66%,#010203 100%);
+  box-shadow:0 0 0 2px #030506,0 0 0 3.5px rgba(255,255,255,.12),inset 0 10px 24px rgba(0,0,0,.9),inset 0 -4px 14px rgba(90,170,230,.08)}
+.dial-glass::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;
+  background:repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 3px),linear-gradient(180deg,rgba(1,2,3,.95),transparent 30%,transparent 70%,rgba(1,2,3,.95))}
+.dial-glass::after{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;z-index:3;
+  background:radial-gradient(120% 70% at 30% -8%,rgba(255,255,255,.20),rgba(255,255,255,.05) 45%,transparent 46%),radial-gradient(40% 12% at 70% 88%,rgba(255,255,255,.06),transparent)}
+.dial-dots{position:absolute;top:12%;left:0;right:0;display:flex;justify-content:center;gap:6px;z-index:4}
+.dial-dots i{width:6px;height:6px;border-radius:50%;background:#2c3842;transition:background .25s,box-shadow .25s}
+.dial-dots i.on{background:var(--md-orange);box-shadow:0 0 8px rgba(242,138,69,.9)}
+.dial-screen{position:absolute;inset:0;display:grid;place-items:center;z-index:1}
+.dial-drum{position:relative;width:100%;height:calc(var(--ds)*.1);transform-style:preserve-3d;transition:transform .5s cubic-bezier(.25,1.35,.45,1)}
+.dial.dragging .dial-drum,.dial.spinning .dial-drum{transition:transform .14s ease-out}
+.dial-drum span{position:absolute;inset:0;display:grid;place-items:center;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  font:500 calc(var(--ds)*.056)/1 var(--font-chakra),"Chakra Petch","Eurostile",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#5fb3d9;text-shadow:0 0 10px rgba(95,179,217,.45);white-space:nowrap;transition:color .25s,font-size .25s}
+.dial-drum span.cur{font-weight:700;font-style:italic;font-size:calc(var(--ds)*.088);color:#fff;text-shadow:0 0 14px rgba(255,255,255,.45),0 0 2px #fff}
+.dial-line{position:absolute;left:24%;right:24%;top:calc(50% + var(--ds)*.062);height:3px;border-radius:3px;z-index:1;background:linear-gradient(90deg,transparent,var(--md-orange) 18%,#ff5a2a 82%,transparent);box-shadow:0 0 12px rgba(242,138,69,.9)}
+.dial-num{position:absolute;bottom:13%;left:0;right:0;text-align:center;z-index:4;font:600 calc(var(--ds)*.03)/1 var(--font-chakra),"Chakra Petch",system-ui,sans-serif;letter-spacing:.2em;color:#5f717f}
+.dial.pressed .dial-glass{box-shadow:0 0 0 2px #030506,0 0 0 3.5px rgba(242,138,69,.6),inset 0 10px 24px rgba(0,0,0,.9),inset 0 0 50px rgba(242,138,69,.35)}
+.dial-shadow{inset:6% 2% -8%;transform:translateZ(calc(var(--dd)*-1));background:radial-gradient(closest-side,rgba(0,0,0,.9),transparent);filter:blur(10px)}
+.dial-info{text-align:center;max-width:420px;min-height:122px}
+.dial-info h2{font:700 clamp(20px,4.4vw,26px)/1.2 var(--font-chakra),"Chakra Petch",Inter,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;margin:0 0 6px;color:#fff}
+.dial-info p{margin:0 0 16px;color:#a9b7c3;font-size:14px}
+.dial-open{display:inline-flex;align-items:center;gap:10px;background:rgba(0,0,0,.25);color:#eef3f7;border:1px solid rgba(238,243,247,.45);border-radius:3px;padding:11px 28px;font:600 13px/1 var(--font-chakra),"Chakra Petch",Inter,system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase;transition:background .2s,border-color .2s,color .2s}
+.dial-open:hover,.dial-open:focus-visible{background:var(--md-orange);border-color:var(--md-orange);color:#17110d;outline:none}
+.dial-open i{width:7px;height:7px;border-radius:50%;background:var(--md-orange);box-shadow:0 0 8px var(--md-orange)}
+.dial-open:hover i{background:#17110d;box-shadow:none}
+.dial-list{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 8px;margin:0;padding:0;list-style:none}
+.dial-list a{display:flex;gap:8px;align-items:center;text-decoration:none;color:#7f909e;font:600 11px/1 var(--font-chakra),"Chakra Petch",Inter,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;padding:9px 11px;border:1px solid rgba(255,255,255,.08);border-radius:3px;background:rgba(0,0,0,.2);transition:color .2s,border-color .2s}
+.dial-list a .n{color:#4f5f6c}
+.dial-list a.on{color:#fff;border-color:rgba(242,138,69,.7)}
+.dial-list a.on .n{color:var(--md-orange)}
+.dial-hint{margin:0;color:#6d7f8d;font-size:12px;letter-spacing:.06em}
+.dial-scene{order:1}.dial-info{order:2}.dial-list{order:3}.dial-hint{order:4}
+@media(min-width:900px){
+  .dial-stage{padding:30px 0}
+  .dial-grid{grid-template-columns:200px minmax(0,1fr) 260px;align-items:center;gap:20px;min-height:min(calc(100svh - 64px),660px)}
+  .dial-kicker{grid-column:1/-1;justify-self:center}
+  .dial-scene{--ds:min(36vw,430px);grid-column:2;grid-row:2}
+  .dial-list{grid-column:1;grid-row:2;flex-direction:column;flex-wrap:nowrap;gap:2px;border-left:1px solid rgba(255,255,255,.12);justify-self:start}
+  .dial-list a{border:0;border-left:2px solid transparent;margin-left:-1px;border-radius:0;padding:11px 14px;background:none}
+  .dial-list a.on{border-left-color:var(--md-orange)}
+  .dial-info{grid-column:3;grid-row:2;text-align:left;justify-self:start}
+  .dial-hint{grid-column:1/-1}
+}
+@media(prefers-reduced-motion:reduce){.dial,.dial-rot,.dial-top,.dial-drum{transition:none!important}}

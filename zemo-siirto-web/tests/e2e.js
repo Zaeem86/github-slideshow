@@ -250,6 +250,37 @@ const check = (cond, name) => { console.log((cond ? "PASS " : "FAIL ") + name); 
   const knob = () => p.getAttribute("[data-theme-switch]", "aria-checked");
   const noOverflow = () => p.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
   const shot = async name => { if (process.env.SHOTS_DIR) await p.screenshot({ path: `${process.env.SHOTS_DIR}/theme-${name}.png` }); };
+
+  // ---- Mode dial on the home page: turn (keys, drag) to choose, press (tap, list, Enter) to open
+  await go("/");
+  const dcur = async () => ((await p.textContent("#dialScreen .cur")) || "").trim();
+  const dialShot = async name => { if (process.env.SHOTS_DIR) await p.screenshot({ path: `${process.env.SHOTS_DIR}/dial-${name}.png` }); };
+  check((await dcur()) === "HINTA" && (await p.textContent("#dialTitle")) === "Hinta-arvio" && await noOverflow(), "dial: home starts on HINTA and fits the screen");
+  await dialShot("start");
+  await p.focus("#dial"); await p.keyboard.press("ArrowRight"); await p.waitForTimeout(500);
+  check((await dcur()) === "TILAA" && (await p.textContent("#dialList a.on .n")) === "02"
+    && (await p.locator(".dial-ticks").evaluate(e => e.style.transform)) === "rotate(30deg)", "dial: ArrowRight turns one detent to TILAA");
+  {
+    await p.evaluate(() => scrollTo(0, 0));
+    const b = await p.locator("#dial").boundingBox();
+    const cx = b.x + b.width / 2, cy = b.y + b.height / 2, R = b.width * 0.4;
+    await p.mouse.move(cx, cy - R); await p.mouse.down();
+    for (let i = 1; i <= 12; i++) { const a = -Math.PI / 2 + (Math.PI / 2) * i / 12; await p.mouse.move(cx + R * Math.cos(a), cy + R * Math.sin(a)); }
+    await p.waitForTimeout(150);                                    // hold still, then let go: no fling
+    await p.mouse.up(); await p.waitForTimeout(700);
+    check((await dcur()) === "MEISTÄ", `dial: a quarter turn by drag lands on MEISTÄ (${await dcur()})`);
+    await dialShot("meista");
+    await p.mouse.click(cx, cy); await p.waitForTimeout(1300);
+    const top = await p.locator("#meista").evaluate(e => e.getBoundingClientRect().top);
+    check(top > 0 && top < 200, `dial: pressing it opens Meistä (section at ${top.toFixed(0)}px)`);
+  }
+  await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(400);
+  await p.click("#langBtn");
+  check((await dcur()) === "ABOUT" && (await p.textContent("#dialTitle")) === "About us", "dial: English labels");
+  await p.click("#langBtn");
+  await p.click('#dialList a[href="/driver/login"]');
+  await p.waitForURL(/\/driver\/login/, { timeout: 10000 });
+  check(true, "dial: the list turns the dial and opens Kirjautuminen (driver login)");
   await p.evaluate(() => localStorage.removeItem("zemoTheme"));
   await go("/");
   check((await p.locator("[data-theme-switch]").count()) === 1 && (await theme()) === "" && (await p.locator(".home.dark").count()) === 0 && (await knob()) === "false",
