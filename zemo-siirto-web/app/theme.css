@@ -1,0 +1,131 @@
+/* Lunar (dark) / Solar (light) theme switch, and each page's other look.
+   data-theme on <html> is set only after someone switches; until then every page keeps its own look. */
+
+/* ---------- the switch ---------- */
+.zt-dock { display: inline-flex; align-items: center; flex: none; position: relative; }
+.zt-rig { position: relative; width: calc(232px * var(--zt)); height: calc(84px * var(--zt)); }
+.zt-scale { position: absolute; left: 0; top: 0; transform: scale(var(--zt)); transform-origin: 0 0; }
+.zt-theme { position: relative; display: block; padding: 0; border: 1px solid rgba(255,255,255,.22); border-radius: 999px; overflow: hidden; cursor: pointer;
+  background: #0c1222; box-shadow: inset 0 2px 10px rgba(0,0,0,.45), 0 6px 18px rgba(0,0,0,.25); -webkit-tap-highlight-color: transparent; }
+.zt-theme:focus-visible { outline: 4px solid #f28a45; outline-offset: 4px; }
+.zt-sky { position: absolute; inset: 0; pointer-events: none; }
+.zt-night { background: radial-gradient(circle at 78% 30%, #2b3a74 0%, transparent 55%), linear-gradient(135deg, #070b1d, #18204a 60%, #261c45); }
+.zt-day { background: radial-gradient(circle at 22% 30%, #fff8d6 0%, transparent 55%), linear-gradient(135deg, #8fd0ff, #c6e8ff 55%, #ffe7a3); }
+.zt-stars { position: absolute; inset: 0; pointer-events: none; }
+.zt-stars i { position: absolute; border-radius: 50%; background: #fff; box-shadow: 0 0 6px rgba(255,255,255,.9); animation: ztTwinkle 2.4s ease-in-out infinite; }
+@keyframes ztTwinkle { 0%, 100% { opacity: .35; transform: scale(.8); } 50% { opacity: 1; transform: scale(1.15); } }
+.zt-word { position: absolute; top: 50%; transform: translateY(-50%); font: 800 21px/1 Inter, system-ui, -apple-system, Arial, sans-serif; letter-spacing: .06em;
+  color: #dfe5ff; pointer-events: none; }
+.zt-word.gold { color: #8a5300; }
+.zt-knob { position: absolute; border-radius: 999px; pointer-events: none; will-change: transform, width, height; }
+.zt-kn, .zt-kd { position: absolute; inset: 0; border-radius: inherit; }
+.zt-kn { background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.32), rgba(255,255,255,.08) 60%), #2a3566; border: 1px solid rgba(255,255,255,.35);
+  box-shadow: 0 6px 16px rgba(0,0,0,.45), inset 0 -6px 12px rgba(0,0,0,.25); }
+.zt-kd { background: radial-gradient(circle at 35% 30%, #ffffff, #fff4d8 70%); border: 1px solid rgba(255,255,255,.9);
+  box-shadow: 0 6px 16px rgba(196,128,0,.35), inset 0 -6px 12px rgba(240,170,40,.18); }
+.zt-celestial { position: absolute; left: 50%; top: 50%; margin: -20px 0 0 -20px; }
+svg.zt-celestial[width="36"] { margin: -18px 0 0 -18px; }
+.zt-title { position: absolute; right: 0; top: calc(100% + 6px); display: grid; white-space: nowrap; padding: 5px 10px; border-radius: 8px; z-index: 70;
+  font: 800 12px/1.2 Inter, system-ui, Arial, sans-serif; letter-spacing: .04em; background: rgba(12,18,34,.92); color: #e9edff;
+  opacity: 0; transform: translateY(-4px); transition: opacity .25s, transform .25s; pointer-events: none; }
+.zt-title span { grid-area: 1 / 1; }
+.zt-title.show { opacity: 1; transform: none; }
+:root[data-theme="light"] .zt-title { background: #fff; color: #7a4b00; box-shadow: 0 4px 14px rgba(0,0,0,.15); }
+.zt-float { position: fixed; top: calc(14px + env(safe-area-inset-top)); right: 14px; z-index: 50; }
+@media (prefers-reduced-motion: reduce) { .zt-stars i { animation: none; } }
+
+/* ---------- customer + admin portals and sign-in pages: Lunar (dark) ---------- */
+@media screen {
+  :root[data-theme="dark"] body:has(.pt) { background: #0b1015; }
+  :root[data-theme="dark"] .pt { --cream: #0b1015; --ink: #f4f7fa; --line: #293642; --muted: #9baab7; --ok: #6bd1a0; --warn: #f5c46b; --bad: #ff9e9e; --info: #8ebcff;
+    --gold-ink: #ffb07a; color: var(--ink); }
+  :root[data-theme="dark"] .pt .portal-top { background: #070b0f; border-bottom: 1px solid #1c2630; }
+  :root[data-theme="dark"] .pt .brand-dark { color: var(--ink); }
+  :root[data-theme="dark"] .pt .card, :root[data-theme="dark"] .pt .invoice { background: #131b23; }
+  :root[data-theme="dark"] .pt .stat, :root[data-theme="dark"] .pt .price-box { background: #19232d; border-color: #34414d; }
+  :root[data-theme="dark"] .pt .field { color: #c3cdd5; }
+  :root[data-theme="dark"] .pt .field input, :root[data-theme="dark"] .pt .field select, :root[data-theme="dark"] .pt .field textarea, :root[data-theme="dark"] .pt select {
+    background: #0c1319; border-color: #34414d; color: var(--ink); }
+  :root[data-theme="dark"] .pt .notice { background: #26333e; color: #c9d8e3; }
+  :root[data-theme="dark"] .pt .notice.ok { background: #1c3a30; color: #a8f0ce; }
+  :root[data-theme="dark"] .pt .notice.error { background: #3a1d22; color: #ff9e9e; }
+  :root[data-theme="dark"] .pt .badge { background: transparent; border-color: #34414d; }
+  :root[data-theme="dark"] .pt .badge.ok { background: #1c3a30; border-color: #2c5a47; }
+  :root[data-theme="dark"] .pt .badge.warn { background: #3a3019; border-color: #5d4b22; }
+  :root[data-theme="dark"] .pt .badge.bad { background: #3a1d22; border-color: #5c2a31; }
+  :root[data-theme="dark"] .pt .badge.info { background: #1b324b; border-color: #2b4a6d; }
+  :root[data-theme="dark"] .pt .badge.gold { background: var(--gold); color: #17110d; border-color: var(--gold); }
+  :root[data-theme="dark"] .pt .btn-light { background: #19232d; color: var(--ink); border-color: #34414d; }
+  :root[data-theme="dark"] .pt .btn-danger { background: transparent; border-color: #5c2a31; }
+  :root[data-theme="dark"] .pt .timeline li::before { background: #34414d; }
+  :root[data-theme="dark"] .pt .timeline li::after { background: #293642; }
+  :root[data-theme="dark"] .pt .timeline li.done::before { background: var(--ok); }
+  :root[data-theme="dark"] .pt .timeline li.current::before { background: var(--gold); }
+  :root[data-theme="dark"] .pt code { background: #19232d; }
+  :root[data-theme="dark"] .pt .map { background: #0c1319; }
+  :root[data-theme="dark"] .pt .addr-list { background: #131b23; color: #f4f7fa; border-color: #293642; }
+  :root[data-theme="dark"] .pt .addr-list li span { color: #9baab7; }
+  :root[data-theme="dark"] .pt .addr-list li.active, :root[data-theme="dark"] .pt .addr-list li:hover { background: #19232d; }
+}
+.pt .auth-head .zt-dock { margin-left: auto; }
+
+/* ---------- driver app: Solar (light) ---------- */
+:root[data-theme="light"] .drv { --bg: #f3f5f8; --panel: #ffffff; --panel2: #f6f8fa; --line: #dde3ea; --ink: #121a22; --muted: #5b6b79; --green: #1e9e6a; --blue: #2f6fd6; --red: #d64545; }
+:root[data-theme="light"]:has(.drv), :root[data-theme="light"] body:has(.drv) { background: #f3f5f8; }
+:root[data-theme="light"] .drv .top { background: #ffffff; }
+:root[data-theme="light"] .drv .notch-glass { background: linear-gradient(180deg, rgba(255,255,255,.98), rgba(240,244,248,.98)); }
+:root[data-theme="light"] .drv .bottom-nav { filter: drop-shadow(0 10px 20px rgba(20,30,40,.22)); }
+:root[data-theme="light"] .drv .notch-tab { color: #44525e; }
+:root[data-theme="light"] .drv .notch-line path { stroke: rgba(226,112,40,.8); }
+:root[data-theme="light"] .drv .home-line { background: rgba(18,26,34,.18); }
+:root[data-theme="light"] .drv .field label, :root[data-theme="light"] .drv .field > span { color: #44525e; }
+:root[data-theme="light"] .drv .field input, :root[data-theme="light"] .drv .field select, :root[data-theme="light"] .drv .field textarea,
+:root[data-theme="light"] .drv select.plain, :root[data-theme="light"] .drv input.plain { background: #fff; border-color: #cfd8e1; }
+:root[data-theme="light"] .drv .trip-box, :root[data-theme="light"] .drv .contact-btns a:not(.call) { background: #f6f8fa; }
+:root[data-theme="light"] .drv .trip-map { background: #e7edf2; }
+:root[data-theme="light"] .drv .nav-box { background: linear-gradient(145deg, #ffffff, #f1f4f7); border-color: #d5dde5; }
+:root[data-theme="light"] .drv .photo-slot { background: #f6f8fa; border-color: #b9c5d0; color: #44525e; }
+:root[data-theme="light"] .drv .photo-slot svg { color: #33414d; }
+:root[data-theme="light"] .drv .pill { background: #e9eef3; color: #3d4c59; }
+:root[data-theme="light"] .drv .pill.orange, :root[data-theme="light"] .drv .modal-icon.warn { background: #fde9dc; color: #a24b12; }
+:root[data-theme="light"] .drv .pill.green, :root[data-theme="light"] .drv .modal-icon, :root[data-theme="light"] .drv .modal-status.on,
+:root[data-theme="light"] .drv .gps-badge.on, :root[data-theme="light"] .drv .gps-pill.on, :root[data-theme="light"] .drv .notice.ok { background: #ddf4ea; color: #146b48; }
+:root[data-theme="light"] .drv .pill.blue { background: #e3edff; color: #2457b3; }
+:root[data-theme="light"] .drv .pill.red, :root[data-theme="light"] .drv .modal-status.off, :root[data-theme="light"] .drv .gps-badge.off,
+:root[data-theme="light"] .drv .gps-pill.off, :root[data-theme="light"] .drv .notice.error { background: #fde3e3; color: #a32626; }
+:root[data-theme="light"] .drv .modal-status.wait, :root[data-theme="light"] .drv .notice { background: #e9eef3; color: #3d4c59; }
+:root[data-theme="light"] .drv .modal { background: rgba(20,30,40,.45); }
+:root[data-theme="light"] .drv .toast { background: #e3f6ed; border-color: #8fd3b2; color: #11563a; }
+:root[data-theme="light"] .drv .toast.error { background: #fde3e3; border-color: #f0b4b4; color: #8a1f1f; }
+:root[data-theme="light"] .drv .addr-list { background: #fff; color: #121a22; border-color: #e3e7ec; }
+:root[data-theme="light"] .drv .addr-list li span { color: #5b6b79; }
+:root[data-theme="light"] .drv .addr-list li.active, :root[data-theme="light"] .drv .addr-list li:hover { background: #f5f6f8; }
+.drv .top .zt-dock { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); }
+.drv .top:has(.zt-dock) .gps-badge { right: auto; left: 14px; }
+
+/* ---------- driver start (swipe + sign-in): Solar (light) ---------- */
+:root[data-theme="light"] .ds-page { background: #eef2f6; color: #121a22; }
+:root[data-theme="light"] .ds-splash { background: radial-gradient(circle at 50% 42%, rgba(242,138,69,.18) 0%, transparent 55%), radial-gradient(ellipse at 80% 15%, #ffffff 0%, #e9eef3 70%); }
+:root[data-theme="light"] .ds-login { background: radial-gradient(circle at 50% 18%, rgba(242,138,69,.14) 0%, #eef2f6 60%); }
+:root[data-theme="light"] .ds-word { color: #121a22; }
+:root[data-theme="light"] .ds-emblem { border-radius: 28px; }
+:root[data-theme="light"] .ds-track { background: linear-gradient(90deg, rgba(242,138,69,.18), #ffffff); box-shadow: 0 0 24px rgba(242,138,69,.18), inset 0 0 10px rgba(0,0,0,.08); }
+:root[data-theme="light"] .ds-input { background: #fff; border-color: #cfd8e1; color: #121a22; }
+:root[data-theme="light"] .ds-input::placeholder { color: #6b7a87; }
+:root[data-theme="light"] .ds-input:focus { background: #fff; }
+:root[data-theme="light"] .ds-forgot { color: #0f8a7b; }
+:root[data-theme="light"] .ds-apply { background: #fff; border-color: #dde3ea; }
+:root[data-theme="light"] .ds-apply p, :root[data-theme="light"] .ds-back { color: #5b6b79; }
+:root[data-theme="light"] .ds-apply .field, :root[data-theme="light"] .ds-apply .check { color: #44525e; }
+:root[data-theme="light"] .ds-apply .field input, :root[data-theme="light"] .ds-apply .field select { background: #fff; border-color: #cfd8e1; color: #121a22; }
+:root[data-theme="light"] .ds-back:hover { color: #121a22; }
+
+/* ---------- home ---------- */
+.home-actions .zt-dock { margin-right: 4px; }
+
+/* portal header on phones: keep the logo and badge readable next to the switch */
+.portal-bar .brand, .portal-bar .badge { flex: none; }
+@media (max-width: 480px) {
+  .portal-bar { gap: 8px; }
+  .portal-bar .zt-dock { --zt: .32 !important; }
+}
