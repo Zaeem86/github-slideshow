@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { dirOf, INTL, isLocale, MESSAGES, translator } from "@wakeelak/i18n";
 import { getLocale } from "@/lib/i18n";
-import { LEGAL_DOCS, LEGAL_VERSION, legalVars, type LegalDocName } from "@/lib/legal";
+import { LEGAL_DOCS, LEGAL_VERSION, legalVars, voiceRecipient, type LegalDocName } from "@/lib/legal";
 import { I18nProvider } from "./I18n";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { LegalLinks } from "./LegalLinks";
@@ -46,7 +46,7 @@ export async function LegalPage({ doc, searchParams }: { doc: LegalDocName; sear
               {s.h && <h2>{t(s.h, v)}</h2>}
               {s.blocks.map((b, j) => typeof b === "string"
                 ? <p key={j}>{t(b, v)}</p>
-                : <ul key={j}>{b.ul.map((k) => <li key={k}>{t(k, v)}</li>)}</ul>)}
+                : <ul key={j}>{b.ul.map((k) => <li key={k}>{t(voiceRecipient(k), v)}</li>)}</ul>)}
             </section>
           ))}
           <section className="card">

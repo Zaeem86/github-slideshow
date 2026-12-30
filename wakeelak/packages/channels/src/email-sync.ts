@@ -2,7 +2,7 @@
  * The connected mailbox: connecting it, reading what arrives, sorting it, handing customers' mail to the
  * assistant, sending the replies, moving unwanted mail to the trash, and telling the owner about new mail.
  */
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import type Anthropic from "@anthropic-ai/sdk";
 import MailComposer from "nodemailer/lib/mail-composer";
 import { and, desc, eq, inArray, isNull, lt, ne, or, sql } from "drizzle-orm";
@@ -279,19 +279,21 @@ export async function sendEmailReply(m: { id: string; businessId: string; conver
   const a = await getEmailAccount(m.businessId);
   if (!a) return { ok: false, note: msg("note.emailGone") };
   const [last] = await db.select().from(emails).where(and(eq(emails.conversationId, m.conversationId), eq(emails.accountId, a.id))).orderBy(desc(emails.receivedAt)).limit(1);
-  if (!last) return { ok: false, note: msg("note.emailGone") };
   const [b] = await db.select({ name: businesses.name }).from(businesses).where(eq(businesses.id, m.businessId)).limit(1);
-  const to = last.replyTo ?? last.fromAddress;
+  // a conversation the business started itself has nothing to answer yet
+  const to = last ? last.replyTo ?? last.fromAddress : (await db.select({ email: customers.email }).from(conversations)
+    .innerJoin(customers, eq(customers.id, conversations.customerId)).where(eq(conversations.id, m.conversationId)).limit(1))[0]?.email;
+  if (!to) return { ok: false, note: msg("note.emailGone") };
   const raw = await new MailComposer({
     from: { name: b.name, address: a.address }, to, text: m.body,
-    subject: /^re:/i.test(last.subject) ? last.subject : `Re: ${last.subject}`,
-    inReplyTo: last.messageId ?? undefined, references: last.messageId ?? undefined,
+    subject: !last ? b.name : /^re:/i.test(last.subject) ? last.subject : `Re: ${last.subject}`,
+    inReplyTo: last?.messageId ?? undefined, references: last?.messageId ?? undefined,
     headers: m.role === "agent" ? { "Auto-Submitted": "auto-replied" } : {},
   }).compile().build();
   let box: Mailbox | null = null;
   try {
     box = await openMailbox(a);
-    await box.send({ raw, from: a.address, to, threadId: last.threadId });
+    await box.send({ raw, from: a.address, to, threadId: last?.threadId ?? null });
     return { ok: true };
   } catch (e) {
     if (e instanceof MailboxAuthError) {
@@ -302,6 +304,37 @@ export async function sendEmailReply(m: { id: string; businessId: string; conver
   } finally {
     await box?.close();
   }
+}
+
+/**
+ * A new email from the business's mailbox, written by a member. It is kept as a conversation, so that the
+ * answer lands in the same place. Returns the conversation, or null without a working mailbox.
+ */
+export async function sendNewEmail(businessId: string, o: { to: string; subject: string; body: string }): Promise<string | null> {
+  const a = await getEmailAccount(businessId);
+  if (!a || a.status === "reconnect") return null;
+  const to = o.to.trim().toLowerCase();
+  const subject = o.subject.replace(/\s+/g, " ").trim();
+  const [b] = await db.select({ name: businesses.name }).from(businesses).where(eq(businesses.id, businessId)).limit(1);
+  const raw = await new MailComposer({ from: { name: b.name, address: a.address }, to, subject, text: o.body }).compile().build();
+  const box = await openMailbox(a);
+  try {
+    await box.send({ raw, from: a.address, to, threadId: null });
+  } finally {
+    await box.close();
+  }
+  return db.transaction(async (tx) => {
+    let [customer] = await tx.select({ id: customers.id }).from(customers)
+      .where(and(eq(customers.businessId, businessId), sql`lower(${customers.email}) = ${to}`)).limit(1);
+    if (!customer) [customer] = await tx.insert(customers).values({ businessId, email: to, name: to }).returning({ id: customers.id });
+    let [conv] = await tx.select({ id: conversations.id }).from(conversations)
+      .where(and(eq(conversations.businessId, businessId), eq(conversations.customerId, customer.id), eq(conversations.channelId, a.channelId), ne(conversations.status, "closed")))
+      .orderBy(desc(conversations.lastMessageAt)).limit(1);
+    if (!conv) [conv] = await tx.insert(conversations).values({ businessId, customerId: customer.id, channelId: a.channelId }).returning({ id: conversations.id });
+    await tx.insert(messages).values({ businessId, conversationId: conv.id, role: "staff", body: `${subject}\n\n${o.body}`, externalId: `email-out:${randomUUID()}`, deliveryStatus: "sent" });
+    await tx.update(conversations).set({ lastMessageAt: new Date() }).where(eq(conversations.id, conv.id));
+    return conv.id;
+  });
 }
 
 /* ---------- the dashboard's actions ---------- */

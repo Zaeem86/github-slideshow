@@ -183,3 +183,14 @@ export const emailConnectSchema = z.object({
   smtpHost: mailHost,
   smtpPort: z.enum(["", "465", "587"]).optional().transform((v) => (v ? Number(v) : undefined)),
 });
+
+export const composeSchema = z.object({
+  kind: z.enum(["email", "message"]),
+  language: z.enum(["fi", "sv", "en", "ar"]),
+  instruction: z.string().trim().min(3, "vo.say").max(2000, "vo.tooLongText"),
+});
+export const newEmailSchema = z.object({
+  to: z.string().trim().toLowerCase().pipe(z.email("val.email")),
+  subject: z.string().trim().min(1, "vo.subjectRequired").max(200, "vo.tooLongText"),
+  body: z.string().trim().min(1, "vo.say").max(5000, "vo.tooLongText"),
+});

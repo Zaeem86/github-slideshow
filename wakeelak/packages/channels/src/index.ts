@@ -13,3 +13,4 @@ export * from "./calendar-sync";
 export * from "./email-hosts";
 export * from "./email-api";
 export * from "./email-sync";
+export * from "./speech";

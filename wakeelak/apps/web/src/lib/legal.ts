@@ -23,7 +23,7 @@ export const LEGAL_DOCS: Record<LegalDocName, { title: MessageKey; sections: Leg
       { h: "pp.data.h", blocks: ["pp.data.p1", ul("pp.data.l1", "pp.data.l2", "pp.data.l3", "pp.data.l4", "pp.data.l10"), "pp.data.p2", ul("pp.data.l5", "pp.data.l6", "pp.data.l7", "pp.data.l8", "pp.data.l9", "pp.data.l11"), "pp.data.p3"] },
       { h: "pp.purposes.h", blocks: [ul("pp.purposes.l1", "pp.purposes.l2", "pp.purposes.l3", "pp.purposes.l4"), "pp.purposes.p1"] },
       { h: "pp.ai.h", blocks: ["pp.ai.p1", "pp.ai.p2"] },
-      { h: "pp.recipients.h", blocks: ["pp.recipients.p1", ul("pp.recipients.l1", "pp.recipients.l2", "pp.recipients.l3", "pp.recipients.l4", "pp.recipients.l5", "pp.recipients.l6", "pp.recipients.l7"), "pp.recipients.p3", "pp.recipients.p2"] },
+      { h: "pp.recipients.h", blocks: ["pp.recipients.p1", ul("pp.recipients.l1", "pp.recipients.l2", "pp.recipients.l3", "pp.recipients.l4", "pp.recipients.l5", "pp.recipients.l6", "pp.recipients.l7", "pp.recipients.l8"), "pp.recipients.p3", "pp.recipients.p2"] },
       { h: "pp.retention.h", blocks: ["pp.retention.p1"] },
       { h: "pp.security.h", blocks: ["pp.security.p1", "pp.security.p2"] },
       { h: "pp.rights.h", blocks: ["pp.rights.p1", "pp.rights.p2"] },
@@ -75,6 +75,12 @@ export function legalVars(env: Record<string, string | undefined> = process.env)
   const vars = Object.fromEntries(
     Object.entries(ENV).map(([k, name]) => [k, env[name]?.trim() || `[${name}]`]),
   ) as Record<keyof typeof ENV, string>;
-  const missing = Object.values(ENV).filter((name) => !env[name]?.trim());
-  return { vars, missing };
+  const missing: string[] = Object.values(ENV).filter((name) => !env[name]?.trim());
+  // the transcription service has to be named only where one is used
+  if (env.STT_URL && !env.LEGAL_STT?.trim()) missing.push("LEGAL_STT");
+  return { vars: { ...vars, stt: env.LEGAL_STT?.trim() || "[LEGAL_STT]" }, missing };
 }
+
+/** Voice typing goes to the browser's recognition, or to the service set up with STT_URL: say which. */
+export const voiceRecipient = (key: MessageKey, env: Record<string, string | undefined> = process.env): MessageKey =>
+  key === "pp.recipients.l8" && env.STT_URL ? "pp.recipients.l9" : key;

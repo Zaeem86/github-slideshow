@@ -358,3 +358,8 @@ label.agree input{width:20px;height:20px;min-height:0;flex:none;margin-top:2px;p
 .mail{padding:12px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
 .mail:first-of-type{border-top:0}
 .mail form{margin:0}
+
+/* the microphone under a text box */
+.voice{margin:-4px 0 12px}
+.voice select{width:auto;margin:0}
+.voice .hint{margin:4px 0 0}

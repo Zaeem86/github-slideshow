@@ -21,6 +21,7 @@ import { settings } from "./fi/settings";
 import { support } from "./fi/support";
 import { sync } from "./fi/sync";
 import { validation } from "./fi/validation";
+import { voice } from "./fi/voice";
 import { widget } from "./fi/widget";
 
-export const fi: Record<keyof typeof base, string> = { ...access, ...agent, ...alerts, ...analytics, ...approval, ...assistant, ...billing, ...brief, ...business, ...calendar, ...common, ...email, ...home, ...inbox, ...invoices, ...labels, ...legal, ...platform, ...settings, ...support, ...sync, ...validation, ...widget };
+export const fi: Record<keyof typeof base, string> = { ...access, ...agent, ...alerts, ...analytics, ...approval, ...assistant, ...billing, ...brief, ...business, ...calendar, ...common, ...email, ...home, ...inbox, ...invoices, ...labels, ...legal, ...platform, ...settings, ...support, ...sync, ...validation, ...voice, ...widget };

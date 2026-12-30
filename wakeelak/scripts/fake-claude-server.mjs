@@ -5,7 +5,8 @@
  * for words like "staff"/"henkilö"/"personal"/«موظف», books on "book … tomorrow at 17:00 my name is …"
  * ("varaa … huomenna klo 17:00 nimeni on …", "boka … imorgon kl 17:00 jag heter …"), lists and cancels
  * appointments, lists invoices ("how much do I owe?", "laskut", "fakturor") and records payments ("I paid", "maksoin", "betalat").
- * For the email assistant it also sorts mail by a few words (spam, newsletter, supplier; anything else is a customer).
+ * For the email assistant it also sorts mail by a few words (spam, newsletter, supplier; anything else is a customer),
+ * and for voice writing it turns the instruction into a simple draft.
  *
  *   node scripts/fake-claude-server.mjs            (listens on port 4010)
  *   ANTHROPIC_BASE_URL=http://localhost:4010 ANTHROPIC_API_KEY=fake npm run worker
@@ -115,6 +116,13 @@ function sortMail(body) {
   return { text: JSON.stringify({ category, summary: `${category}: ${subject}`.slice(0, 120) }) };
 }
 
+/** The voice writing request: the owner's words as a draft, addressed to the name after "to"/"لـ". */
+function composeDraft(body) {
+  const said = textOf(body.messages.at(-1).content);
+  const recipient = (said.match(/(?:اكتب|أرسل)\s+ل([\u0621-\u064A]+)/) ?? said.match(/\b(?:to|tell)\s+([A-Z][a-z]+)/))?.[1] ?? "";
+  return { text: JSON.stringify({ recipient, subject: "موعد جديد", body: `مرحباً ${recipient}،\n\n${said}\n\nمع التحية` }) };
+}
+
 function decide(body) {
   const all = body.messages;
   const msgs = all.filter((m) => m.role !== "system");
@@ -176,7 +184,8 @@ createServer((req, res) => {
   req.on("data", (c) => (raw += c));
   req.on("end", () => {
     const body = JSON.parse(raw);
-    const d = body.output_config?.format ? sortMail(body) : decide(body);
+    const format = body.output_config?.format;
+    const d = !format ? decide(body) : format.schema?.properties?.recipient ? composeDraft(body) : sortMail(body);
     const id = `msg_fake_${++n}`;
     const content = d.tool
       ? [{ type: "tool_use", id: `toolu_fake_${n}`, name: d.tool[0], input: d.tool[1] }]

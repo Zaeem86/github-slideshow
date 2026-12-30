@@ -4,6 +4,8 @@ import { z } from "zod";
 import { approveDraftAction, closeAction, discardDraftAction, rateReplyAction, replyAction, returnToBotAction, takeOverAction } from "@/app/actions/inbox";
 import { ActionForm } from "@/components/ActionForm";
 import { AutoRefresh } from "@/components/AutoRefresh";
+import { VoiceInput } from "@/components/VoiceInput";
+import { speechConfigured } from "@wakeelak/channels";
 import { requireUser } from "@/lib/auth";
 import { getConversation } from "@/lib/data/inbox";
 import { fmtWeekday, translateMsg, type MessageKey } from "@wakeelak/i18n";
@@ -122,6 +124,7 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
             <label>{t("appr.reply")}
               <textarea id="draft-body" name="body" required maxLength={2000} style={{ minHeight: 110 }} defaultValue={c.draft.body} dir="auto" />
             </label>
+            <VoiceInput target="draft-body" server={speechConfigured()} />
           </ActionForm>
           <form action={discardDraftAction}>
             <input type="hidden" name="id" value={c.id} />
@@ -136,8 +139,9 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
           <ActionForm action={replyAction} submit={t("inbox.send")} pendingLabel={t("inbox.sending")}>
             <input type="hidden" name="id" value={c.id} />
             <label>{t("inbox.replyLabel")}<span className="hint">{t("inbox.replyHint")}{c.channel === "whatsapp" ? ` ${t("inbox.replyWhatsapp")}` : c.channel === "email" ? ` ${t("eml.replyHint")}` : ""}</span>
-              <textarea id="reply-body" name="body" required maxLength={2000} style={{ minHeight: 80 }} />
+              <textarea id="reply-body" name="body" required maxLength={2000} style={{ minHeight: 80 }} dir="auto" />
             </label>
+            <VoiceInput target="reply-body" server={speechConfigured()} />
           </ActionForm>
         </section>
       ) : <p className="mute">{t("inbox.closedNote")}</p>}

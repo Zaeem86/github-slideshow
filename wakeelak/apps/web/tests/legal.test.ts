@@ -1,6 +1,6 @@
 import { LOCALES, translator } from "@wakeelak/i18n";
 import { describe, expect, it } from "vitest";
-import { LEGAL_DOCS, legalVars } from "@/lib/legal";
+import { LEGAL_DOCS, legalVars, voiceRecipient } from "@/lib/legal";
 
 const keysOf = (doc: keyof typeof LEGAL_DOCS) =>
   [LEGAL_DOCS[doc].title, ...LEGAL_DOCS[doc].sections.flatMap((s) => [...(s.h ? [s.h] : []), ...s.blocks.flatMap((b) => (typeof b === "string" ? [b] : b.ul))])];
@@ -31,5 +31,15 @@ describe("legal pages", () => {
     expect(translator("fi")("pp.rights.p1")).toContain("LOPETA");
     expect(translator("sv")("pp.rights.p1")).toContain("STOPPA");
     expect(translator("en")("pp.rights.p1")).toContain("STOP");
+  });
+});
+
+describe("voice typing in the privacy policy", () => {
+  it("names the transcription service only where one is set up", () => {
+    expect(voiceRecipient("pp.recipients.l8", {})).toBe("pp.recipients.l8");
+    expect(voiceRecipient("pp.recipients.l8", { STT_URL: "https://stt" })).toBe("pp.recipients.l9");
+    expect(legalVars({ STT_URL: "https://stt" }).missing).toContain("LEGAL_STT");
+    expect(legalVars({}).missing).not.toContain("LEGAL_STT");
+    expect(legalVars({ LEGAL_STT: "Speech Oy" }).vars.stt).toBe("Speech Oy");
   });
 });
