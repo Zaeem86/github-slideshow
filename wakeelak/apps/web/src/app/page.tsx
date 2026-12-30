@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { Hologram } from "@/components/Hologram";
+import { DEFAULT_ASSISTANT_NAME, holoTheme } from "@/lib/backdrop";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { LegalLinks } from "@/components/LegalLinks";
 import { getCurrentUser } from "@/lib/auth";
@@ -7,8 +9,10 @@ import { getT } from "@/lib/i18n";
 export default async function Home() {
   const user = await getCurrentUser();
   const { t } = await getT();
+  const theme = holoTheme(user?.business.backdrop ?? "cyan");
   return (
-    <>
+    <div className={theme ? "holo-on" : undefined}>
+      {theme && <Hologram theme={theme} name={user?.business.assistantName ?? DEFAULT_ASSISTANT_NAME} className="holo-page" />}
       <header className="top">
         <div className="in">
           <Link href="/" className="logo">{t("app.name")}</Link>
@@ -26,6 +30,7 @@ export default async function Home() {
         </div>
       </header>
       <main>
+        {theme && <div className="holo-anchor" data-holo-anchor />}
         <section className="hero">
           <div>
             <h1>{t("landing.heroTitle")}</h1>
@@ -49,6 +54,6 @@ export default async function Home() {
       <footer className="site-foot">
         <LegalLinks t={t} />
       </footer>
-    </>
+    </div>
   );
 }

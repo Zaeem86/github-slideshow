@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { dirOf, MESSAGES, translator, type Locale } from "@wakeelak/i18n";
 import { I18nProvider } from "./I18n";
+import { Hologram } from "./Hologram";
+import { DEFAULT_ASSISTANT_NAME } from "@/lib/backdrop";
 import { getT } from "@/lib/i18n";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { LegalLinks } from "./LegalLinks";
@@ -9,9 +11,11 @@ import { LegalLinks } from "./LegalLinks";
 export async function AuthShell({ title, children, locale }: { title: string; children: React.ReactNode; locale?: Locale }) {
   const t = locale ? translator(locale) : (await getT()).t;
   const shell = (
-    <div className="auth" {...(locale ? { lang: locale, dir: dirOf(locale) } : {})}>
+    <div className="auth holo-on" {...(locale ? { lang: locale, dir: dirOf(locale) } : {})}>
       <aside className="side">
+        <Hologram theme="cyan" name={DEFAULT_ASSISTANT_NAME} />
         <Link href="/" className="logo">{t("app.name")}</Link>
+        <div className="holo-anchor" data-holo-anchor />
         <div>
           <h2>{t("auth.sideTitle")}</h2>
           <ul>

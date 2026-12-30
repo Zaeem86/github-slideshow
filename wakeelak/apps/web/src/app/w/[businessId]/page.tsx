@@ -24,7 +24,7 @@ export default async function WidgetPage({ params }: { params: Promise<{ busines
   return (
     <I18nProvider locale={locale} messages={MESSAGES[locale]}>
       <div lang={locale} dir={dirOf(locale)} style={{ height: "100%" }}>
-        <WidgetChat businessId={b.id} businessName={b.name} approval={b.approvalMode} />
+        <WidgetChat businessId={b.id} businessName={b.name} assistantName={b.assistantName} approval={b.approvalMode} />
       </div>
     </I18nProvider>
   );

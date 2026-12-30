@@ -4,7 +4,8 @@ import { connectWhatsAppAction, disconnectWhatsAppAction, rotateCalendarAction, 
 import { calendarToken, whatsappChannel } from "@/lib/data/channels";
 import { saveInvoiceSettingsAction } from "@/app/actions/invoices";
 import { BRIEF_HOURS, mailConfigured, templateBodies, HANDOFF_ALERTS } from "@wakeelak/channels";
-import { saveApprovalAction, saveBriefSettingsAction, saveReviewSettingsAction, sendBriefNowAction, saveAlertSettingsAction } from "@/app/actions/growth";
+import { saveApprovalAction, saveBriefSettingsAction, saveReviewSettingsAction, sendBriefNowAction, saveAlertSettingsAction, saveAssistantAction } from "@/app/actions/growth";
+import { ASSISTANT_NAME_MAX, BACKDROPS, DEFAULT_ASSISTANT_NAME } from "@/lib/backdrop";
 import { LOCALES, LOCALE_NAMES, toLocale } from "@wakeelak/i18n";
 import { CopyButton } from "@/components/CopyButton";
 import { ActionForm } from "@/components/ActionForm";
@@ -34,6 +35,21 @@ export default async function SettingsPage() {
   return (
     <>
       <h1>{t("set.title")}</h1>
+      <section className="card" style={{ maxWidth: 720 }} id="assistant">
+        <h2>{t("asst.title")}</h2>
+        <p className="mute" style={{ marginTop: 0 }}>{t("asst.body")}</p>
+        <ActionForm action={saveAssistantAction} submit={t("common.save")} keepOnSuccess>
+          <label>{t("asst.name")}<span className="hint">{t("asst.nameHint")}</span>
+            <input id="assistant-name" name="name" defaultValue={b.assistantName ?? ""} maxLength={ASSISTANT_NAME_MAX} dir="auto" autoComplete="off" placeholder={DEFAULT_ASSISTANT_NAME} />
+          </label>
+          <label>{t("asst.look")}<span className="hint">{t("asst.lookHint")}</span>
+            <select id="assistant-backdrop" name="backdrop" defaultValue={b.backdrop}>
+              {BACKDROPS.map((v) => <option key={v} value={v}>{t(`asst.${v}`)}</option>)}
+            </select>
+          </label>
+        </ActionForm>
+      </section>
+
       <section className="card" style={{ maxWidth: 720 }}>
         <ActionForm action={saveSettings} submit={t("set.save")} keepOnSuccess>
           <div className="grid2">

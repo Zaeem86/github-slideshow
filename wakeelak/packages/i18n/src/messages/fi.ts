@@ -4,6 +4,7 @@ import { agent } from "./fi/agent";
 import { alerts } from "./fi/alerts";
 import { analytics } from "./fi/analytics";
 import { approval } from "./fi/approval";
+import { assistant } from "./fi/assistant";
 import { billing } from "./fi/billing";
 import { brief } from "./fi/brief";
 import { business } from "./fi/business";
@@ -21,4 +22,4 @@ import { sync } from "./fi/sync";
 import { validation } from "./fi/validation";
 import { widget } from "./fi/widget";
 
-export const fi: Record<keyof typeof base, string> = { ...access, ...agent, ...alerts, ...analytics, ...approval, ...billing, ...brief, ...business, ...calendar, ...common, ...home, ...inbox, ...invoices, ...labels, ...legal, ...platform, ...settings, ...support, ...sync, ...validation, ...widget };
+export const fi: Record<keyof typeof base, string> = { ...access, ...agent, ...alerts, ...analytics, ...approval, ...assistant, ...billing, ...brief, ...business, ...calendar, ...common, ...home, ...inbox, ...invoices, ...labels, ...legal, ...platform, ...settings, ...support, ...sync, ...validation, ...widget };

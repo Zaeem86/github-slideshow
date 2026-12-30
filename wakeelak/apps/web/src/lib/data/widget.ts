@@ -4,7 +4,7 @@ import { businesses, channels, conversations, customers, db, messages, replyDraf
 /** Public website-widget data. Everything is scoped to the business + the random visitor id. */
 
 export async function widgetBusiness(businessId: string) {
-  const [b] = await db.select({ id: businesses.id, name: businesses.name, locale: businesses.locale, approvalMode: businesses.approvalMode }).from(businesses).where(eq(businesses.id, businessId)).limit(1);
+  const [b] = await db.select({ id: businesses.id, name: businesses.name, locale: businesses.locale, approvalMode: businesses.approvalMode, assistantName: businesses.assistantName }).from(businesses).where(eq(businesses.id, businessId)).limit(1);
   return b ?? null;
 }
 

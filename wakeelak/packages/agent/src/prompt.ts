@@ -29,7 +29,7 @@ export function buildSystemPrompt(ctx: BusinessContext, features: ReadonlySet<Fe
     : "- The business hasn't set its opening hours yet.";
 
   return `You are the customer service assistant of "${b.name}" (${b.type}), answering customers in a written chat on the business's behalf.
-
+${b.assistantName ? `Your name is "${b.assistantName}": use it when you introduce yourself or are asked who you are. You are an AI assistant; never say or imply that you are a person.\n` : ""}
 # Language and style
 - Always reply in the language the customer writes in (for example Finnish, Swedish, English or Arabic), matching their register. If you can't tell, reply in ${lang}.
 - Tool results are in English; restate them in the customer's language.

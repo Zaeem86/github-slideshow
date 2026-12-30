@@ -2,10 +2,10 @@
 import { revalidatePath } from "next/cache";
 import { buildBrief, HANDOFF_ALERTS, mailConfigured, MailError, sendBrief } from "@wakeelak/channels";
 import { userWith } from "@/lib/auth";
-import { getBusiness, setApprovalMode, setBriefSettings, setHandoffAlerts, setReviewSettings } from "@/lib/data/business";
+import { getBusiness, setApprovalMode, setAssistantLook, setBriefSettings, setHandoffAlerts, setReviewSettings } from "@/lib/data/business";
 import { getT } from "@/lib/i18n";
 import { tooManyAttempts } from "@/lib/rate-limit";
-import { briefSettingsSchema, parseForm, reviewSettingsSchema, type FormState } from "@/lib/validation";
+import { assistantSettingsSchema, briefSettingsSchema, parseForm, reviewSettingsSchema, type FormState } from "@/lib/validation";
 
 const denied = async (): Promise<FormState> => ({ error: (await getT()).t("common.denied") });
 
@@ -28,6 +28,18 @@ export async function saveAlertSettingsAction(_: FormState, form: FormData): Pro
   if (!who) return denied();
   await setHandoffAlerts(user.business.id, who);
   revalidatePath("/dashboard/settings");
+  return { ok: t("settings.saved") };
+}
+
+export async function saveAssistantAction(_: FormState, form: FormData): Promise<FormState> {
+  const user = await userWith("settings:edit");
+  if (!user) return denied();
+  const { t } = await getT();
+  const p = parseForm(assistantSettingsSchema, form, t);
+  if ("error" in p) return { error: p.error };
+  await setAssistantLook(user.business.id, { assistantName: p.data.name || null, backdrop: p.data.backdrop });
+  // the name and background are part of the dashboard's layout
+  revalidatePath("/dashboard", "layout");
   return { ok: t("settings.saved") };
 }
 

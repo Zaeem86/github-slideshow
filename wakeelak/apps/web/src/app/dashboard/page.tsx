@@ -1,3 +1,4 @@
+import { holoTheme } from "@/lib/backdrop";
 import Link from "next/link";
 import { translateMsg, type MessageKey } from "@wakeelak/i18n";
 import { requireUser } from "@/lib/auth";
@@ -40,6 +41,8 @@ export default async function DashboardHome() {
         <h1 style={{ margin: 0 }}>{t("home.hello", { name: user.name })}</h1>
         <span className="mute">{f.date(now, tz)}</span>
       </div>
+
+      {holoTheme(user.business.backdrop) && <div className="holo-anchor" data-holo-anchor />}
 
       <div className="kpis">
         <div className="kpi"><span>{t("home.kpiReplies")}</span><b>{c.agentRepliesToday}</b></div>

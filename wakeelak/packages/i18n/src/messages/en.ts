@@ -3,6 +3,7 @@ import { agent } from "./en/agent";
 import { alerts } from "./en/alerts";
 import { analytics } from "./en/analytics";
 import { approval } from "./en/approval";
+import { assistant } from "./en/assistant";
 import { billing } from "./en/billing";
 import { brief } from "./en/brief";
 import { business } from "./en/business";
@@ -20,4 +21,4 @@ import { sync } from "./en/sync";
 import { validation } from "./en/validation";
 import { widget } from "./en/widget";
 
-export const en = { ...access, ...agent, ...alerts, ...analytics, ...approval, ...billing, ...brief, ...business, ...calendar, ...common, ...home, ...inbox, ...invoices, ...labels, ...legal, ...platform, ...settings, ...support, ...sync, ...validation, ...widget } as const;
+export const en = { ...access, ...agent, ...alerts, ...analytics, ...approval, ...assistant, ...billing, ...brief, ...business, ...calendar, ...common, ...home, ...inbox, ...invoices, ...labels, ...legal, ...platform, ...settings, ...support, ...sync, ...validation, ...widget } as const;

@@ -18,7 +18,7 @@ function newVisitorId(): string {
   return v;
 }
 
-export function WidgetChat({ businessId, businessName, approval }: { businessId: string; businessName: string; approval?: boolean }) {
+export function WidgetChat({ businessId, businessName, assistantName, approval }: { businessId: string; businessName: string; assistantName?: string | null; approval?: boolean }) {
   const { t, locale } = useI18n();
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [status, setStatus] = useState<string | null>(null);
@@ -84,11 +84,11 @@ export function WidgetChat({ businessId, businessName, approval }: { businessId:
   return (
     <div className="wchat">
       <header>
-        <b>{businessName}</b>
+        <b>{assistantName ? <><bdi>{assistantName}</bdi> · </> : null}<bdi>{businessName}</bdi></b>
         <small>{human ? t("widget.human") : approval ? t("legal.aiNotice") : `${t("legal.aiNotice")} · ${t("widget.fast")}`}</small>
       </header>
       <div className="wlist" ref={list} aria-live="polite">
-        <div className="wm a">{t("widget.greeting")}</div>
+        <div className="wm a">{assistantName ? t("asst.greeting", { name: assistantName }) : t("widget.greeting")}</div>
         {msgs.filter((m) => m.role !== "system").map((m) => (
           <div key={m.id} className={`wm ${m.role === "customer" ? "c" : m.role === "staff" ? "s" : "a"}`}>
             {m.role === "staff" && <small>{t("widget.staff")}</small>}

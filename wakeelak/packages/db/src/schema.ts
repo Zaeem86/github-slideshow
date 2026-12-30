@@ -53,6 +53,10 @@ export const businesses = pgTable("businesses", {
   /** Who is emailed when a conversation needs a person: "off", "managers" (owner and admins) or "team" */
   handoffAlerts: text("handoff_alerts").notNull().default("managers"),
   handoffNoticeAt: timestamp("handoff_notice_at", { withTimezone: true }),
+  /** What the owner calls the AI assistant; null = no name */
+  assistantName: text("assistant_name"),
+  /** Color of the hologram behind the dashboard, or "off" */
+  backdrop: text("backdrop").notNull().default("cyan"),
   dailyBriefHour: smallint("daily_brief_hour").notNull().default(7),
   lastBriefOn: text("last_brief_on"),
   /** Ask the customer for a review (at reviewUrl) after an appointment is marked completed */

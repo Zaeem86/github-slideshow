@@ -3,10 +3,12 @@ import { logout } from "@/app/actions/auth";
 import { NavLinks, type NavItem } from "@/components/NavLinks";
 import { requireUser } from "@/lib/auth";
 import { FeedbackButton } from "@/components/FeedbackButton";
+import { Hologram } from "@/components/Hologram";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { billingOverview } from "@/lib/data/billing";
 import { activeGrant } from "@/lib/data/support";
 import { formatter } from "@/lib/format";
+import { DEFAULT_ASSISTANT_NAME, holoTheme } from "@/lib/backdrop";
 import { INSTALL_VIEWPORT, INSTALLABLE } from "@/lib/install";
 import { getT } from "@/lib/i18n";
 import { isPlatformAdmin } from "@/lib/platform";
@@ -57,8 +59,10 @@ export default async function DashboardLayout({ children }: { children: React.Re
     { href: "/dashboard/support", label: t("sup.nav") },
     ...(!user.support && isPlatformAdmin(user.email) ? [{ href: "/admin", label: t("nav.admin") }] : []),
   ];
+  const theme = holoTheme(user.business.backdrop);
   return (
-    <div className="shell">
+    <div className={theme ? "shell holo-on" : "shell"}>
+      {theme && <Hologram theme={theme} name={user.business.assistantName ?? DEFAULT_ASSISTANT_NAME} className="holo-page" />}
       <nav className="nav" aria-label={t("nav.label")}>
         <Link href="/dashboard" className="logo">{t("app.name")}</Link>
         <NavLinks items={items} />

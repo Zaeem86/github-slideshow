@@ -1,3 +1,4 @@
+import { ASSISTANT_NAME_MAX, BACKDROPS } from "./backdrop";
 import { z } from "zod";
 import { LOCALES, msg, translateMsg, type MessageKey, type T } from "@wakeelak/i18n";
 
@@ -167,3 +168,9 @@ export function parseForm<S extends z.ZodType>(schema: S, form: FormData, t?: T)
 
 /** `link`: a link for the user to copy (for example an invitation, when email sending is off). */
 export type FormState = { ok?: string; error?: string; link?: string } | null;
+
+/** Letters, digits, spaces and a little punctuation: the name goes into the chat and the assistant's instructions. */
+export const assistantSettingsSchema = z.object({
+  name: z.string().transform((v) => v.replace(/\s+/g, " ").trim()).pipe(z.string().max(ASSISTANT_NAME_MAX, "asst.invalidName").regex(/^[\p{L}\p{M}\p{N} ._'’-]*$/u, "asst.invalidName")),
+  backdrop: z.enum(BACKDROPS),
+});
