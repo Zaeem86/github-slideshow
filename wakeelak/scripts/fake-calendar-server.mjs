@@ -1,6 +1,6 @@
 /**
- * Local server that imitates the parts of Google Calendar and Microsoft Graph (Outlook) that calendar sync uses,
- * for demos and tests without real accounts. Sign-in is approved at once. It is not a full imitation.
+ * Local server that imitates the parts of Google Calendar, Gmail and Microsoft Graph (Outlook) that calendar sync
+ * and the email assistant use, for demos and tests without real accounts. Sign-in is approved at once. It is not a full imitation.
  *
  *   node scripts/fake-calendar-server.mjs            (listens on port 4050)
  *   GOOGLE_URL=http://localhost:4050 GOOGLE_CLIENT_ID=fake GOOGLE_CLIENT_SECRET=fake npm run dev   (and the worker)
@@ -9,6 +9,8 @@
  * To act as the calendar's owner:  GET /admin/events?provider=google&account=…
  *   POST /admin/events {provider, account, start, end, title?, free?} · PATCH /admin/events/:id {…, start, end}
  *   DELETE /admin/events/:id · POST /admin/account {email} (who signs in next) · POST /admin/revoke {provider, account}
+ * Gmail (GMAIL_SIGN_IN=1): POST /admin/mail {account, raw} delivers a message; GET /admin/mail?account=… shows
+ *   {inbox, trash, sent} with their raw text.
  */
 import { createHash, randomUUID } from "node:crypto";
 import { createServer } from "node:http";
@@ -24,7 +26,18 @@ export function createFakeCalendar() {
     revoked: new Set(),
     codes: new Map(),
     calls: [],
+    mail: new Map(),
   };
+  const mailbox = (account) => {
+    if (!state.mail.has(account)) state.mail.set(account, { inbox: [], trash: [], sent: [] });
+    return state.mail.get(account);
+  };
+  /** A message arrives in the Gmail inbox. */
+  function addMail(account, raw, at = Date.now()) {
+    const id = randomUUID().replaceAll("-", "").slice(0, 16);
+    mailbox(account).inbox.push({ id, raw, at: Number(at) });
+    return id;
+  }
   const calendar = (provider, account) => {
     const key = `${provider}:${account}`;
     if (!state.calendars.has(key)) state.calendars.set(key, new Map());
@@ -72,7 +85,7 @@ export function createFakeCalendar() {
     // --- sign-in ---
     if (url.pathname === "/o/oauth2/v2/auth" || url.pathname === "/common/oauth2/v2.0/authorize") {
       const code = randomUUID();
-      state.codes.set(code, { account: state.account, challenge: url.searchParams.get("code_challenge"), redirect: url.searchParams.get("redirect_uri") });
+      state.codes.set(code, { account: state.account, scope: url.searchParams.get("scope"), challenge: url.searchParams.get("code_challenge"), redirect: url.searchParams.get("redirect_uri") });
       const to = new URL(url.searchParams.get("redirect_uri"));
       to.searchParams.set("code", code);
       to.searchParams.set("state", url.searchParams.get("state"));
@@ -82,19 +95,20 @@ export function createFakeCalendar() {
     if (url.pathname === "/token" || url.pathname === "/common/oauth2/v2.0/token") {
       const provider = url.pathname === "/token" ? "google" : "microsoft";
       const p = new URLSearchParams(raw);
-      let account;
+      let account, asked;
       if (p.get("grant_type") === "authorization_code") {
         const c = state.codes.get(p.get("code"));
         state.codes.delete(p.get("code"));
         const challenge = createHash("sha256").update(p.get("code_verifier") ?? "").digest("base64url");
         if (!c || c.challenge !== challenge || c.redirect !== p.get("redirect_uri")) return send(400, { error: "invalid_grant" });
         account = c.account;
+        asked = c.scope;
         state.revoked.delete(`${provider}:${account}`);
       } else {
         account = p.get("refresh_token")?.split("|")[1];
         if (!account || state.revoked.has(`${provider}:${account}`)) return send(400, { error: "invalid_grant" });
       }
-      const scope = provider === "google" ? "openid email https://www.googleapis.com/auth/calendar.events.owned" : "openid email User.Read Calendars.ReadWrite";
+      const scope = asked ?? (provider === "google" ? "openid email https://www.googleapis.com/auth/calendar.events.owned" : "openid email User.Read Calendars.ReadWrite");
       return send(200, {
         access_token: `at|${account}|${provider}`, expires_in: 3600, refresh_token: `rt|${account}|${randomUUID()}`,
         scope: state.denyCalendar ? "openid email" : scope,
@@ -114,15 +128,42 @@ export function createFakeCalendar() {
       const id = url.pathname.split("/")[3];
       if (url.pathname === "/admin/account") { state.account = body.email; return send(200, {}); }
       if (url.pathname === "/admin/revoke") { state.revoked.add(`${provider}:${account}`); return send(200, {}); }
+      if (url.pathname === "/admin/mail") {
+        if (req.method === "GET") return send(200, mailbox(account));
+        return send(200, { id: addMail(account, body.raw, body.at) });
+      }
       if (req.method === "GET") return send(200, events(provider, account));
       if (req.method === "POST") return send(200, { id: addEvent(provider, account, body) });
       if (req.method === "PATCH") { moveEvent(provider, account, id, body.start, body.end); return send(200, {}); }
       if (req.method === "DELETE") { removeEvent(provider, account, id); return send(200, {}); }
     }
 
-    // --- calendar APIs ---
+    // --- APIs ---
     const [, account, provider] = (req.headers.authorization ?? "").split("|");
     if (!account || state.revoked.has(`${provider}:${account}`)) return send(401, { error: "unauthorized" });
+
+    const mail = url.pathname.match(/^\/gmail\/v1\/users\/me\/messages(?:\/([^/]+?))?(\/trash)?$/);
+    if (mail) {
+      const box = mailbox(account);
+      const id = mail[1];
+      if (id === "send" && req.method === "POST") {
+        const body = json();
+        box.sent.push({ id: randomUUID(), raw: Buffer.from(body.raw, "base64url").toString("utf8"), threadId: body.threadId });
+        return send(200, {});
+      }
+      if (!id) {
+        const after = Number(url.searchParams.get("q")?.match(/after:(\d+)/)?.[1] ?? 0) * 1000;
+        return send(200, { messages: box.inbox.filter((m) => m.at >= after).sort((a, b) => b.at - a.at).map((m) => ({ id: m.id })) });
+      }
+      const m = box.inbox.find((x) => x.id === id);
+      if (!m) return send(404, { error: "not found" });
+      if (mail[2]) {
+        box.inbox.splice(box.inbox.indexOf(m), 1);
+        box.trash.push(m);
+        return send(200, {});
+      }
+      return send(200, { id, threadId: `t${id}`, internalDate: String(m.at), sizeEstimate: m.raw.length, raw: Buffer.from(m.raw).toString("base64url") });
+    }
     const cal = calendar(provider, account);
 
     const g = url.pathname.match(/^\/calendar\/v3\/calendars\/primary\/events(?:\/([^/]+))?$/);
@@ -177,7 +218,7 @@ export function createFakeCalendar() {
     send(404, { error: "unknown path" });
   });
 
-  return { server, state, addEvent, moveEvent, removeEvent, events };
+  return { server, state, addEvent, moveEvent, removeEvent, events, addMail, mailbox };
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {

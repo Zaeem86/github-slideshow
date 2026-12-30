@@ -48,9 +48,9 @@ const SCOPES: Record<Provider, string> = {
 /** The permission the sync cannot work without (Google lets people untick it). */
 export const grantedCalendar = (p: Provider, scope: string) => (p === "google" ? scope.includes("/auth/calendar.events.owned") : /calendars\.readwrite/i.test(scope));
 
-export function authorizeUrl(p: Provider, o: { redirectUri: string; state: string; challenge: string }): string {
+export function authorizeUrl(p: Provider, o: { redirectUri: string; state: string; challenge: string; scope?: string }): string {
   const q = new URLSearchParams({
-    client_id: env(p).id!, redirect_uri: o.redirectUri, response_type: "code", scope: SCOPES[p], state: o.state,
+    client_id: env(p).id!, redirect_uri: o.redirectUri, response_type: "code", scope: o.scope ?? SCOPES[p], state: o.state,
     code_challenge: o.challenge, code_challenge_method: "S256",
     // a refresh token, every time the member connects
     ...(p === "google" ? { access_type: "offline", prompt: "consent" } : { response_mode: "query", prompt: "select_account" }),

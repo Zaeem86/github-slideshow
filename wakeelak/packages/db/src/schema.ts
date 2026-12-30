@@ -443,3 +443,66 @@ export type Appointment = typeof appointments.$inferSelect;
 export type Channel = typeof channels.$inferSelect;
 export type Customer = typeof customers.$inferSelect;
 export type Invoice = typeof invoices.$inferSelect;
+
+/**
+ * The business's own mailbox (one per business), read and answered by the assistant. "gmail" signs in with
+ * Google (OAuth); "imap" is any other provider with an app password. Secrets are encrypted.
+ */
+export const emailAccounts = pgTable("email_accounts", {
+  id: id(),
+  businessId: businessId(),
+  channelId: uuid("channel_id").notNull().references(() => channels.id, { onDelete: "cascade" }),
+  provider: text("provider").$type<"gmail" | "imap">().notNull(),
+  address: text("address").notNull(),
+  /** Gmail: the refresh token. IMAP: the app password. */
+  secret: text("secret").notNull(),
+  accessToken: text("access_token"),
+  accessExpiresAt: timestamp("access_expires_at", { withTimezone: true }),
+  imapHost: text("imap_host"),
+  imapPort: integer("imap_port"),
+  smtpHost: text("smtp_host"),
+  smtpPort: integer("smtp_port"),
+  /** Send replies without approval (calendar changes still wait for approval) */
+  autoReply: boolean("auto_reply").notNull().default(false),
+  /** Email the owner about new mail: "all", "customers" or "off" */
+  notify: text("notify").$type<"all" | "customers" | "off">().notNull().default("all"),
+  notifiedAt: timestamp("notified_at", { withTimezone: true }),
+  status: text("status").$type<"ok" | "error" | "reconnect">().notNull().default("ok"),
+  /** Where the next sync starts; mail from before connecting is never read */
+  cursor: text("cursor").notNull(),
+  lastSyncedAt: timestamp("last_synced_at", { withTimezone: true }),
+  lastAttemptAt: timestamp("last_attempt_at", { withTimezone: true }),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("email_accounts_business_uq").on(t.businessId)]);
+
+export const emails = pgTable("emails", {
+  id: id(),
+  businessId: businessId(),
+  accountId: uuid("account_id").notNull().references(() => emailAccounts.id, { onDelete: "cascade" }),
+  /** The message in the mailbox: Gmail's id, or "uidvalidity:uid" over IMAP */
+  remoteId: text("remote_id").notNull(),
+  threadId: text("thread_id"),
+  /** The Message-ID header, to thread the reply */
+  messageId: text("message_id"),
+  fromAddress: text("from_address").notNull(),
+  fromName: text("from_name"),
+  replyTo: text("reply_to"),
+  subject: text("subject").notNull(),
+  body: text("body").notNull(),
+  /** customer | personal | newsletter | spam | other */
+  category: text("category").notNull(),
+  summary: text("summary"),
+  /** Sent by a machine (list, bulk, no-reply): never answered automatically */
+  automated: boolean("automated").notNull().default(false),
+  conversationId: uuid("conversation_id").references(() => conversations.id, { onDelete: "set null" }),
+  /** Moved to the mailbox's trash from the dashboard */
+  trashedAt: timestamp("trashed_at", { withTimezone: true }),
+  /** When the owner was told about it, or it needed no notice */
+  notifiedAt: timestamp("notified_at", { withTimezone: true }),
+  receivedAt: timestamp("received_at", { withTimezone: true }).notNull(),
+  createdAt: createdAt(),
+}, (t) => [
+  uniqueIndex("emails_account_remote_uq").on(t.accountId, t.remoteId),
+  index("emails_business_received_idx").on(t.businessId, t.receivedAt),
+  index("emails_conversation_idx").on(t.conversationId),
+]);

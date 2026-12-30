@@ -69,6 +69,7 @@ export async function runAgent(opts: {
   defer?: boolean;
   /** Changes prepared for an earlier reply that was never sent; this reply replaces it */
   unsent?: DraftAction[];
+  channel?: "chat" | "email";
   /** Overrides plan features (tests). Default: from the business's subscription. */
   features?: ReadonlySet<Feature>;
 }): Promise<AgentResult> {
@@ -83,7 +84,7 @@ export async function runAgent(opts: {
     { role: "system", content: nowLine(ctx.business.timezone, opts.now ?? new Date()) + unsentNote(opts.unsent) },
   ];
   const system: Anthropic.Beta.BetaTextBlockParam[] = [
-    { type: "text", text: buildSystemPrompt(ctx, features), cache_control: { type: "ephemeral" } },
+    { type: "text", text: buildSystemPrompt(ctx, features, opts.channel), cache_control: { type: "ephemeral" } },
   ];
   const toolCtx: ToolContext = {
     businessId: ctx.business.id, customerId: opts.customerId ?? null, conversationId: opts.conversationId ?? null,

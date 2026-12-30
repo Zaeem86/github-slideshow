@@ -8,7 +8,7 @@ import nodemailer, { type Transporter } from "nodemailer";
  * Without SMTP_URL nothing is sent, and the app shows links to copy instead.
  */
 
-export type Mail = { to: string; subject: string; text: string; html: string };
+export type Mail = { to: string; subject: string; text: string; html: string; headers?: Record<string, string> };
 
 export class MailError extends Error {}
 
@@ -42,7 +42,7 @@ export async function sendMail(mail: Mail): Promise<void> {
   }
   const from = process.env.MAIL_FROM?.trim() || "Wakeelak <no-reply@localhost>";
   try {
-    await transport(url).sendMail({ from, to: mail.to, subject: mail.subject, text: mail.text, html: mail.html });
+    await transport(url).sendMail({ from, to: mail.to, subject: mail.subject, text: mail.text, html: mail.html, headers: mail.headers });
   } catch (e) {
     throw new MailError(`Sending email failed: ${(e as Error).message}`);
   }

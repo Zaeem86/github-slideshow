@@ -5,6 +5,7 @@ import type { Role } from "@wakeelak/db/schema";
 export type Action =
   | "dashboard:view"
   | "settings:edit"
+  | "email:manage"
   | "services:manage"
   | "team:view"
   | "team:manage"
@@ -18,8 +19,8 @@ export type Action =
   | "support:grant";
 
 const MATRIX: Record<Role, readonly Action[]> = {
-  owner: ["dashboard:view", "settings:edit", "services:manage", "team:view", "team:manage", "knowledge:manage", "inbox:reply", "calendar:manage", "invoices:manage", "billing:manage", "analytics:view", "account:delete", "support:grant"],
-  admin: ["dashboard:view", "settings:edit", "services:manage", "team:view", "team:manage", "knowledge:manage", "inbox:reply", "calendar:manage", "invoices:manage", "analytics:view"],
+  owner: ["dashboard:view", "settings:edit", "email:manage", "services:manage", "team:view", "team:manage", "knowledge:manage", "inbox:reply", "calendar:manage", "invoices:manage", "billing:manage", "analytics:view", "account:delete", "support:grant"],
+  admin: ["dashboard:view", "settings:edit", "email:manage", "services:manage", "team:view", "team:manage", "knowledge:manage", "inbox:reply", "calendar:manage", "invoices:manage", "analytics:view"],
   staff: ["dashboard:view", "team:view", "inbox:reply", "calendar:manage"],
 };
 

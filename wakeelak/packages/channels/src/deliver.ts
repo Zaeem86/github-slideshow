@@ -3,6 +3,7 @@ import { and, desc, eq } from "drizzle-orm";
 import { msg as encode } from "@wakeelak/i18n";
 import { channels, conversations, customers, db, messages, type Channel } from "@wakeelak/db";
 import { decryptSecret } from "./crypto";
+import { sendEmailReply } from "./email-sync";
 import { WhatsAppError, type WaChannel, type WhatsAppSender } from "./whatsapp";
 
 export const WINDOW_MS = 24 * 60 * 60 * 1000;
@@ -24,13 +25,20 @@ export async function deliverMessage(messageId: string, sender: WhatsAppSender, 
   if (!row) return "noop";
   const { msg, channel, phone } = row;
   if (msg.role !== "agent" && msg.role !== "staff") return "noop";
-  if (!channel || channel.kind !== "whatsapp") return "noop"; // the widget fetches messages itself
+  if (!channel || (channel.kind !== "whatsapp" && channel.kind !== "email")) return "noop"; // the widget fetches messages itself
   if (msg.externalId) return "already";
 
   const fail = async (error: string) => {
     await db.update(messages).set({ deliveryStatus: "failed", deliveryError: error }).where(eq(messages.id, msg.id));
     return "failed" as const;
   };
+  if (channel.kind === "email") {
+    const sent = await sendEmailReply(msg);
+    if (!sent.ok) return fail(sent.note);
+    await db.update(messages).set({ externalId: `email-out:${msg.id}`, deliveryStatus: "sent", deliveryError: null }).where(eq(messages.id, msg.id));
+    return "sent";
+  }
+
   if (!channel.active) return fail(encode("note.waInactive"));
   if (!phone) return fail(encode("note.noPhone"));
 

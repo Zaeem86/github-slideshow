@@ -25,7 +25,7 @@ function Meter({ label, used, max, fmt }: { label: string; used: number; max: nu
   );
 }
 
-const ALL: Feature[] = ["whatsapp", "booking", "invoices"];
+const ALL: Feature[] = ["whatsapp", "booking", "invoices", "email"];
 
 export default async function BillingPage({ searchParams }: { searchParams: Promise<{ done?: string }> }) {
   const user = await requireUser();

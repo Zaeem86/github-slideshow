@@ -63,7 +63,7 @@ export const legal: Record<keyof typeof en, string> = {
 
   "tos.intro": "Näitä ehtoja sovelletaan palveluntarjoajan {operator} (”me”) ja Wakeelak-tilin luovan yrityksen (”sinä”) välillä. Palvelu on tarkoitettu yrityksille, ei kuluttajille. Luomalla tilin hyväksyt nämä ehdot yrityksesi puolesta.",
   "tos.service.h": "1. Palvelu",
-  "tos.service.p1": "Wakeelak tarjoaa tekoälyavustajan, joka vastaa asiakkaillesi verkkosivusi chatissa ja WhatsAppissa, varaa aikoja kalenteriisi ja muistuttaa asiakkaita ajanvarauksista ja laskuista. Käytettävissä olevat ominaisuudet riippuvat paketistasi.",
+  "tos.service.p1": "Wakeelak tarjoaa tekoälyavustajan, joka vastaa asiakkaillesi verkkosivusi chatissa, WhatsAppissa ja sähköpostitse, varaa aikoja kalenteriisi ja muistuttaa asiakkaita ajanvarauksista ja laskuista. Käytettävissä olevat ominaisuudet riippuvat paketistasi.",
   "tos.account.h": "2. Tilisi",
   "tos.account.p1": "Pidä tilisi tiedot ajan tasalla ja salasanasi turvassa. Vastaat siitä, mitä tililläsi tehdään, ja lisäämistäsi tiimin jäsenistä. Ilmoita meille viipymättä osoitteeseen {email}, jos epäilet väärinkäyttöä.",
   "tos.trial.h": "3. Kokeilu, paketit ja maksaminen",
@@ -109,6 +109,8 @@ export const legal: Record<keyof typeof en, string> = {
   "ck.control.h": "Miten poistat ne",
   "ck.control.p1": "Voit poistaa evästeet ja tallennetut tiedot selaimesi asetuksista milloin tahansa. Ilman wk_session-evästettä et pysy kirjautuneena, ja ilman wakeelak_visitor-tunnistetta chat alkaa alusta.",
   "pp.data.l10": "jos tiimin jäsen yhdistää Google- tai Outlook-kalenterin: tilin sähköpostiosoite, käyttöoikeusavaimet (salattuina) sekä kalenterimerkintöjen alkamis- ja päättymisajat ilman otsikoita, muistiinpanoja tai osallistujia.",
+  "pp.data.l11": "jos yritys yhdistää postilaatikkonsa: siitä lähtien saapuvat sähköpostit (lähettäjä, aihe ja teksti ilman liitteitä), kunkin viestin laji ja lyhyt yhteenveto sekä postilaatikon käyttöavain tai sovellussalasana (salattuna). Tätä viestiluetteloa säilytetään enintään 90 päivää; keskustelut asiakkaiden kanssa säilytetään kuten muut keskustelut.",
   "pp.recipients.l6": "Google tai Microsoft, vain jos tiimin jäsen yhdistää kalenterinsa: ajanvarauksen tiedot (palvelu, asiakkaan nimi ja puhelinnumero, muistiinpanot) kirjoitetaan kyseiseen kalenteriin.",
-  "pp.recipients.p3": "Wakeelak käyttää ja siirtää Googlen rajapinnoista saatuja tietoja Google API Services User Data Policy -käytännön mukaisesti, mukaan lukien rajoitetun käytön vaatimukset. Kalenteritietoja käytetään vain aikojen synkronointiin ja vapaiden aikojen laskemiseen; avustajalle kerrotaan vain vapaat ajat. Tietoja ei käytetä mainontaan eikä tekoälymallien kouluttamiseen.",
+  "pp.recipients.l7": "yrityksen oma sähköpostipalvelu (esimerkiksi Google tai Microsoft): vain jos yritys yhdistää postilaatikkonsa, uusien viestien lukemiseen, vastausten lähettämiseen ja viestien siirtämiseen roskakoriin. Ihmisiltä saapuvat uudet viestit lähetetään Anthropicille lajittelua ja vastausten kirjoittamista varten.",
+  "pp.recipients.p3": "Wakeelak käyttää ja siirtää Googlen rajapinnoista saatuja tietoja Google API Services User Data Policy -käytännön mukaisesti, mukaan lukien rajoitetun käytön vaatimukset. Kalenteritietoja käytetään vain aikojen synkronointiin ja vapaiden aikojen laskemiseen; avustajalle kerrotaan vain vapaat ajat. Gmail-tietoja käytetään vain yrityksen postin näyttämiseen, lajitteluun ja siihen vastaamiseen kyseisen yrityksen puolesta. Googlen tietoja ei käytetä mainontaan eikä tekoälymallien kouluttamiseen.",
 };

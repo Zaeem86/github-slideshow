@@ -51,6 +51,7 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
           <span className={`st ${cls}`}>{t(label)}</span>
           {c.channel && <span className="tag">{CHANNEL[c.channel] ? t(CHANNEL[c.channel]) : c.channel}</span>}
           {c.phone && <span className="small mute" dir="ltr"> {c.phone}</span>}
+          {c.channel === "email" && c.email && <span className="small mute" dir="ltr"> {c.email}</span>}
           {c.assignedName && <span className="small mute"> · {t("inbox.with", { name: c.assignedName })}</span>}
         </div>
         <div className="inline">
@@ -134,7 +135,7 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
         <section className="card">
           <ActionForm action={replyAction} submit={t("inbox.send")} pendingLabel={t("inbox.sending")}>
             <input type="hidden" name="id" value={c.id} />
-            <label>{t("inbox.replyLabel")}<span className="hint">{t("inbox.replyHint")}{c.channel === "whatsapp" ? ` ${t("inbox.replyWhatsapp")}` : ""}</span>
+            <label>{t("inbox.replyLabel")}<span className="hint">{t("inbox.replyHint")}{c.channel === "whatsapp" ? ` ${t("inbox.replyWhatsapp")}` : c.channel === "email" ? ` ${t("eml.replyHint")}` : ""}</span>
               <textarea id="reply-body" name="body" required maxLength={2000} style={{ minHeight: 80 }} />
             </label>
           </ActionForm>

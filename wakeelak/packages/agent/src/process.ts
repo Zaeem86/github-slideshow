@@ -1,6 +1,6 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { and, asc, desc, eq, sql } from "drizzle-orm";
-import { channels, conversations, customers, db, handoffs, messages, pool, replyDrafts, usage } from "@wakeelak/db";
+import { channels, conversations, customers, db, emailAccounts, emails, handoffs, messages, pool, replyDrafts, usage } from "@wakeelak/db";
 import { canStartConversation, entitlements, usageMonth } from "./plans";
 import { normalizeArabic } from "@wakeelak/db/arabic";
 import { loadBusinessContext } from "./context";
@@ -72,7 +72,12 @@ async function processLocked(client: Anthropic, conversationId: string): Promise
   const ctx = await loadBusinessContext(conv.businessId);
   if (!ctx) return { status: "skipped", reason: "not_found" };
 
-  const keyword = optKeyword(history.at(-1)!.body);
+  // the latest email of an email conversation, and whether the owner lets replies go out by themselves
+  const [mail] = await db.select({ autoReply: emailAccounts.autoReply, automated: emails.automated, from: emails.fromAddress, replyTo: emails.replyTo })
+    .from(emails).innerJoin(emailAccounts, eq(emailAccounts.id, emails.accountId))
+    .where(eq(emails.conversationId, conversationId)).orderBy(desc(emails.receivedAt)).limit(1);
+
+  const keyword = mail ? null : optKeyword(history.at(-1)!.body);
   if (keyword) {
     return db.transaction(async (tx) => {
       await tx.update(customers).set({ optOut: keyword === "out" }).where(eq(customers.id, conv.customerId));
@@ -94,11 +99,12 @@ async function processLocked(client: Anthropic, conversationId: string): Promise
   else if (conv.channelId) {
     const [ch] = await db.select({ kind: channels.kind }).from(channels).where(eq(channels.id, conv.channelId)).limit(1);
     if (ch?.kind === "whatsapp" && !ent.features.has("whatsapp")) blocked = encode("agent.blockedWhatsapp", { plan: `@${ent.plan.name}` });
+    if (ch?.kind === "email" && !ent.features.has("email")) blocked = encode("agent.blockedEmail", { plan: `@${ent.plan.name}` });
   }
   const counted = !!answered || conv.agentCounted;
   if (!blocked && !counted) {
     const can = await canStartConversation(ctx.business);
-    if (!can.ok) silent = false;
+    if (!can.ok) silent = !!mail; // by email nothing goes out that nobody asked for
     if (!can.ok) blocked = encode("agent.blockedQuota", { plan: `@${ent.plan.name}`, count: ent.plan.conversations });
   }
   if (blocked) {
@@ -119,8 +125,14 @@ async function processLocked(client: Anthropic, conversationId: string): Promise
   }
 
   const [waiting] = await db.select({ actions: replyDrafts.actions }).from(replyDrafts).where(eq(replyDrafts.conversationId, conversationId)).limit(1);
-  const approval = ctx.business.approvalMode;
-  const result = await runAgent({ client, ctx, history, customerId: conv.customerId, conversationId, features: ent.features, defer: approval, unsent: waiting?.actions });
+  // Email waits for approval unless the owner chose otherwise, and never answers a machine or a redirected reply
+  const hold = ctx.business.approvalMode || (!!mail && !(mail.autoReply && await safeToAutoReply(conversationId, mail)));
+  const result = await runAgent({
+    client, ctx, history, customerId: conv.customerId, conversationId, features: ent.features, unsent: waiting?.actions,
+    // a sender's address can be forged, so calendar changes asked for by email always wait for the team
+    defer: hold || !!mail, channel: mail ? "email" : "chat",
+  });
+  const approval = hold || (!!mail && !!result.actions?.length);
 
   return db.transaction(async (tx) => {
     const reply = {
@@ -168,4 +180,14 @@ async function processLocked(client: Anthropic, conversationId: string): Promise
 /** سجل المحادثة للعرض (اللوحة والودجت). */
 export function conversationMessages(conversationId: string) {
   return db.select().from(messages).where(eq(messages.conversationId, conversationId)).orderBy(asc(messages.createdAt));
+}
+
+/** Auto-replies to one address in a day, so two automatic mail systems can't answer each other for ever */
+const AUTO_REPLIES_PER_DAY = 3;
+
+async function safeToAutoReply(conversationId: string, mail: { automated: boolean; from: string; replyTo: string | null }) {
+  if (mail.automated || (mail.replyTo && mail.replyTo.toLowerCase() !== mail.from.toLowerCase())) return false;
+  const [{ n }] = await db.select({ n: sql<number>`count(*)::int` }).from(messages)
+    .where(and(eq(messages.conversationId, conversationId), eq(messages.role, "agent"), sql`${messages.createdAt} > now() - interval '1 day'`));
+  return n < AUTO_REPLIES_PER_DAY;
 }

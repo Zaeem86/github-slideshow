@@ -48,6 +48,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const items: NavItem[] = [
     { href: "/dashboard", label: t("nav.home") },
     { href: "/dashboard/inbox", label: t("nav.inbox") },
+    ...(can(user.role, "email:manage") && !user.support ? [{ href: "/dashboard/email", label: t("eml.nav") }] : []),
     { href: "/dashboard/calendar", label: t("nav.calendar") },
     ...(can(user.role, "invoices:manage") ? [{ href: "/dashboard/invoices", label: t("nav.invoices") }] : []),
     { href: "/dashboard/knowledge", label: t("nav.knowledge") },

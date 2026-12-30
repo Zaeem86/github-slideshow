@@ -3,7 +3,7 @@ import { businesses, db, invitations, usage, users, type Business } from "@wakee
 import { msg, type MessageKey } from "@wakeelak/i18n";
 
 export type PlanId = "trial" | "starter" | "growth" | "business";
-export type Feature = "whatsapp" | "booking" | "invoices";
+export type Feature = "whatsapp" | "booking" | "invoices" | "email";
 
 export type Plan = {
   id: PlanId;
@@ -20,14 +20,14 @@ export type Plan = {
 
 /** الباقات كما في المخطط. التجربة تفتح كل شيء بحد محادثات أقل حتى يجرّب المحل المنتج كاملاً. */
 export const PLANS: Record<PlanId, Plan> = {
-  trial: { id: "trial", name: "plan.trial", price: 0, conversations: 200, members: 5, features: ["whatsapp", "booking", "invoices"], blurb: "plan.trialBlurb" },
+  trial: { id: "trial", name: "plan.trial", price: 0, conversations: 200, members: 5, features: ["whatsapp", "booking", "invoices", "email"], blurb: "plan.trialBlurb" },
   starter: { id: "starter", name: "plan.starter", price: 29, conversations: 500, members: 2, features: [], blurb: "plan.starterBlurb" },
-  growth: { id: "growth", name: "plan.growth", price: 79, conversations: 2000, members: 5, features: ["whatsapp", "booking", "invoices"], blurb: "plan.growthBlurb" },
-  business: { id: "business", name: "plan.business", price: 149, conversations: 6000, members: 15, features: ["whatsapp", "booking", "invoices"], blurb: "plan.businessBlurb" },
+  growth: { id: "growth", name: "plan.growth", price: 79, conversations: 2000, members: 5, features: ["whatsapp", "booking", "invoices", "email"], blurb: "plan.growthBlurb" },
+  business: { id: "business", name: "plan.business", price: 149, conversations: 6000, members: 15, features: ["whatsapp", "booking", "invoices", "email"], blurb: "plan.businessBlurb" },
 };
 export const PAID_PLANS: PlanId[] = ["starter", "growth", "business"];
 
-export const FEATURE_LABELS: Record<Feature, MessageKey> = { whatsapp: "feature.whatsapp", booking: "feature.booking", invoices: "feature.invoices" };
+export const FEATURE_LABELS: Record<Feature, MessageKey> = { whatsapp: "feature.whatsapp", booking: "feature.booking", invoices: "feature.invoices", email: "feature.email" };
 
 /** Currency the plan prices are charged in (must match the Stripe prices). */
 export const billingCurrency = () => process.env.BILLING_CURRENCY ?? "EUR";

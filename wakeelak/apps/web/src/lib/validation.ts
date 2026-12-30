@@ -174,3 +174,12 @@ export const assistantSettingsSchema = z.object({
   name: z.string().transform((v) => v.replace(/\s+/g, " ").trim()).pipe(z.string().max(ASSISTANT_NAME_MAX, "asst.invalidName").regex(/^[\p{L}\p{M}\p{N} ._'’-]*$/u, "asst.invalidName")),
   backdrop: z.enum(BACKDROPS),
 });
+
+const mailHost = z.string().trim().max(200).optional().transform((v) => v || undefined);
+export const emailConnectSchema = z.object({
+  address: z.string().trim().toLowerCase().pipe(z.email("val.email")),
+  password: z.string().trim().min(1, "eml.result.login").max(200),
+  imapHost: mailHost,
+  smtpHost: mailHost,
+  smtpPort: z.enum(["", "465", "587"]).optional().transform((v) => (v ? Number(v) : undefined)),
+});

@@ -31,7 +31,7 @@ describe("حالة الاشتراك", () => {
     const e = entitlements(b({ plan: "starter", subscriptionStatus: "active" }), NOW);
     expect([...e.features]).toEqual([]);
     expect(e.plan.conversations).toBe(500);
-    expect([...entitlements(b({ plan: "growth", subscriptionStatus: "active" }), NOW).features].sort()).toEqual(["booking", "invoices", "whatsapp"]);
+    expect([...entitlements(b({ plan: "growth", subscriptionStatus: "active" }), NOW).features].sort()).toEqual(["booking", "email", "invoices", "whatsapp"]);
   });
   it("باقة غير معروفة لا تفتح مزايا", () => {
     expect(entitlements(b({ plan: "gold", subscriptionStatus: "active" }), NOW).plan.id).toBe("starter");

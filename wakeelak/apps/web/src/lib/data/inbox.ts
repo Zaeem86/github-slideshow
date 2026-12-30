@@ -38,7 +38,7 @@ export async function inboxCounts(businessId: string) {
 
 export async function getConversation(businessId: string, id: string) {
   const [conv] = await db.select({
-    id: conversations.id, status: conversations.status, customer: customers.name, phone: customers.phone,
+    id: conversations.id, status: conversations.status, customer: customers.name, phone: customers.phone, email: customers.email,
     assignedName: users.name, createdAt: conversations.createdAt, channel: channels.kind, customerId: customers.id,
   })
     .from(conversations)

@@ -9,6 +9,7 @@ import { brief } from "./en/brief";
 import { business } from "./en/business";
 import { calendar } from "./en/calendar";
 import { common } from "./en/common";
+import { email } from "./en/email";
 import { home } from "./en/home";
 import { inbox } from "./en/inbox";
 import { invoices } from "./en/invoices";
@@ -21,4 +22,4 @@ import { sync } from "./en/sync";
 import { validation } from "./en/validation";
 import { widget } from "./en/widget";
 
-export const en = { ...access, ...agent, ...alerts, ...analytics, ...approval, ...assistant, ...billing, ...brief, ...business, ...calendar, ...common, ...home, ...inbox, ...invoices, ...labels, ...legal, ...platform, ...settings, ...support, ...sync, ...validation, ...widget } as const;
+export const en = { ...access, ...agent, ...alerts, ...analytics, ...approval, ...assistant, ...billing, ...brief, ...business, ...calendar, ...common, ...email, ...home, ...inbox, ...invoices, ...labels, ...legal, ...platform, ...settings, ...support, ...sync, ...validation, ...widget } as const;

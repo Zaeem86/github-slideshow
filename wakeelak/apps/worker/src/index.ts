@@ -4,16 +4,16 @@ import { msg } from "@wakeelak/i18n";
  * - inbound-messages: يشغّل الوكيل على رسائل العملاء ويحفظ ردوده.
  * - outbound-messages: يرسل ردود الوكيل والموظفين إلى واتساب.
  * - reminders: every minute, sends due reminders and review requests, the owners' morning summaries and any held handoff alerts,
- *   and syncs connected Google and Outlook calendars.
+ *   syncs connected Google and Outlook calendars, and reads the connected mailboxes.
  * التشغيل: npm run worker  (يحتاج DATABASE_URL وREDIS_URL وANTHROPIC_API_KEY، وENCRYPTION_KEY لواتساب)
  */
 import Anthropic from "@anthropic-ai/sdk";
 import { Queue, Worker } from "bullmq";
 import { ConversationBusyError, processConversation } from "@wakeelak/agent";
-import { deliverMessage, graphSender, notifyDraftWaiting, notifyHandoffsFor, processCalendarSync, processDailyBriefs, processDueReminders, processHandoffAlerts } from "@wakeelak/channels";
-import { conversations, db, handoffs, pool } from "@wakeelak/db";
+import { deliverMessage, graphSender, notifyDraftWaiting, notifyHandoffsFor, processCalendarSync, processEmailSync, processDailyBriefs, processDueReminders, processHandoffAlerts } from "@wakeelak/channels";
+import { conversations, db, emailAccounts, handoffs, pool } from "@wakeelak/db";
 import {
-  beatWorker, enqueueOutbound, INBOUND_QUEUE, OUTBOUND_QUEUE, redisConnection, REMINDERS_QUEUE, type InboundJob, type OutboundJob,
+  beatWorker, enqueueInbound, enqueueOutbound, INBOUND_QUEUE, OUTBOUND_QUEUE, redisConnection, REMINDERS_QUEUE, type InboundJob, type OutboundJob,
 } from "@wakeelak/queue";
 import { and, eq } from "drizzle-orm";
 
@@ -28,6 +28,13 @@ function alertTeam(conversationId: string) {
   });
 }
 
+async function emailNoticeOn(conversationId: string) {
+  const [row] = await db.select({ notify: emailAccounts.notify }).from(conversations)
+    .innerJoin(emailAccounts, eq(emailAccounts.channelId, conversations.channelId))
+    .where(eq(conversations.id, conversationId)).limit(1);
+  return !!row && row.notify !== "off";
+}
+
 const inbound = new Worker<InboundJob>(INBOUND_QUEUE, async (job) => {
   const started = Date.now();
   const res = await processConversation(client, job.data.conversationId);
@@ -36,7 +43,8 @@ const inbound = new Worker<InboundJob>(INBOUND_QUEUE, async (job) => {
   // the reply is saved: a failing mail server must not run the agent again
   const alert = await alertTeam(job.data.conversationId);
   // a draft that also needs a person gets one email, not two
-  if (res.status === "drafted" && !(res.handoff && alert.on)) await notifyDraftWaiting(res.businessId).catch((e) => console.error("[draft-notice]", e.message));
+  // nor does a drafted reply to an email whose arrival the owner is told about anyway
+  if (res.status === "drafted" && !(res.handoff && alert.on) && !(await emailNoticeOn(job.data.conversationId))) await notifyDraftWaiting(res.businessId).catch((e) => console.error("[draft-notice]", e.message));
   return res;
 }, { connection: redisConnection(), concurrency });
 
@@ -83,6 +91,14 @@ function runCalendars() {
     .catch((e) => console.error("[calendar]", e.message))
     .finally(() => { calendars = null; });
 }
+// Mailboxes beside the reminders as well
+let mailboxes: Promise<void> | null = null;
+function runMailboxes() {
+  mailboxes ??= processEmailSync(client, (id) => enqueueInbound(id))
+    .then((r) => { if (r.reconnect || r.failed) console.log(`[email] synced ${r.ok}, failed ${r.failed}, to reconnect ${r.reconnect}`); })
+    .catch((e) => console.error("[email]", e.message))
+    .finally(() => { mailboxes = null; });
+}
 // Alerts held back by the five-minute limit
 let alerts: Promise<void> | null = null;
 function runAlerts() {
@@ -96,6 +112,7 @@ const reminderWorker = new Worker(REMINDERS_QUEUE, async () => {
   runBriefs();
   runAlerts();
   runCalendars();
+  runMailboxes();
   const run = await processDueReminders(graphSender);
   if (run.sent || run.failed || run.cancelled) console.log(`[reminders] sent ${run.sent}, failed ${run.failed}, cancelled ${run.cancelled}`);
   return run;
@@ -106,7 +123,7 @@ console.log(`[worker] listening on "${INBOUND_QUEUE}", "${OUTBOUND_QUEUE}", "${R
 
 async function shutdown() {
   await Promise.all([inbound.close(), outbound.close(), reminderWorker.close(), remindersQueue.close()]);
-  await Promise.all([briefs, calendars, alerts]);
+  await Promise.all([briefs, calendars, alerts, mailboxes]);
   heartbeat.disconnect();
   await pool.end();
   process.exit(0);

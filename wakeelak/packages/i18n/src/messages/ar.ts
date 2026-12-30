@@ -10,6 +10,7 @@ import { brief } from "./ar/brief";
 import { business } from "./ar/business";
 import { calendar } from "./ar/calendar";
 import { common } from "./ar/common";
+import { email } from "./ar/email";
 import { home } from "./ar/home";
 import { inbox } from "./ar/inbox";
 import { invoices } from "./ar/invoices";
@@ -22,4 +23,4 @@ import { sync } from "./ar/sync";
 import { validation } from "./ar/validation";
 import { widget } from "./ar/widget";
 
-export const ar: Record<keyof typeof base, string> = { ...access, ...agent, ...alerts, ...analytics, ...approval, ...assistant, ...billing, ...brief, ...business, ...calendar, ...common, ...home, ...inbox, ...invoices, ...labels, ...legal, ...platform, ...settings, ...support, ...sync, ...validation, ...widget };
+export const ar: Record<keyof typeof base, string> = { ...access, ...agent, ...alerts, ...analytics, ...approval, ...assistant, ...billing, ...brief, ...business, ...calendar, ...common, ...email, ...home, ...inbox, ...invoices, ...labels, ...legal, ...platform, ...settings, ...support, ...sync, ...validation, ...widget };

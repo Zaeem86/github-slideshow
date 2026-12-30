@@ -11,9 +11,7 @@ import { and, eq, gt, inArray, isNull, lt, ne, or } from "drizzle-orm";
 import {
   ACTIVE_STATUSES, BookingNotFoundError, cancelAppointment, entitlements, rescheduleAppointment, SlotUnavailableError, zonedTime,
 } from "@wakeelak/agent";
-import {
-  appointments, businesses, businessHours, calendarBusy, calendarConnections, calendarLinks, customers, db, pool, services, users, type Business,
-} from "@wakeelak/db";
+import { appointments, businesses, businessHours, calendarBusy, calendarConnections, calendarLinks, customers, db, pool, services, users, type Business, emailAccounts } from "@wakeelak/db";
 import { msg, toLocale, translator } from "@wakeelak/i18n";
 import {
   authorizeUrl, CalendarAuthError, createEvent, deleteEvent, exchangeCode, getEvent, grantedCalendar, listEvents, providerConfigured, refreshAccess,
@@ -95,7 +93,7 @@ export async function disconnectCalendar(businessId: string, connectionId: strin
       const ours = await db.select({ externalId: calendarLinks.externalId }).from(calendarLinks)
         .where(and(eq(calendarLinks.connectionId, c.id), eq(calendarLinks.detached, false), gt(calendarLinks.endsAt, now)));
       for (const l of ours) await deleteEvent(c.provider, token, l.externalId);
-      await revokeToken(c.provider, decryptSecret(c.refreshToken));
+      await revokeGrant(c);
     } catch (e) {
       console.error("[calendar] disconnect:", (e as Error).message);
     }
@@ -105,12 +103,19 @@ export async function disconnectCalendar(businessId: string, connectionId: strin
 }
 
 /** Withdraws access for members (or a whole business) about to be deleted. Their calendars keep the events. */
+async function revokeGrant(c: { provider: Provider; account: string | null; refreshToken: string }) {
+  // revoking at Google withdraws every permission of that account, the connected mailbox's too
+  const [mailbox] = c.provider === "google" && c.account ? await db.select({ id: emailAccounts.id }).from(emailAccounts)
+    .where(and(eq(emailAccounts.provider, "gmail"), eq(emailAccounts.address, c.account.toLowerCase()))).limit(1) : [];
+  if (!mailbox) await revokeToken(c.provider, decryptSecret(c.refreshToken));
+}
+
 export async function revokeCalendars(o: { businessId: string; userId?: string }) {
   const list = await db.select().from(calendarConnections)
     .where(and(eq(calendarConnections.businessId, o.businessId), o.userId ? eq(calendarConnections.userId, o.userId) : undefined));
   for (const c of list) {
     try {
-      await revokeToken(c.provider, decryptSecret(c.refreshToken));
+      await revokeGrant(c);
     } catch (e) {
       console.error("[calendar] revoke:", (e as Error).message);
     }

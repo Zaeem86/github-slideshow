@@ -1,4 +1,5 @@
 // A tiny SMTP server for local testing: accepts every message and keeps it in memory.
+// Any login works, unless the password contains "wrong".
 //   node scripts/fake-smtp-server.mjs     → SMTP on :2525, messages as JSON on http://localhost:4040/messages
 //   SMTP_URL=smtp://localhost:2525
 import net from "node:net";
@@ -41,7 +42,8 @@ net.createServer((sock) => {
       if (nl < 0) return;
       const line = buf.slice(0, nl); buf = buf.slice(nl + 2);
       const cmd = line.slice(0, 4).toUpperCase();
-      if (cmd === "EHLO" || cmd === "HELO") say("250-fake-smtp\r\n250 8BITMIME");
+      if (cmd === "EHLO" || cmd === "HELO") say("250-fake-smtp\r\n250-AUTH PLAIN\r\n250 8BITMIME");
+      else if (cmd === "AUTH") say(Buffer.from(line.split(" ")[2] ?? "", "base64").toString().includes("wrong") ? "535 Bad login" : "235 OK");
       else if (cmd === "MAIL") { env.from = line; say("250 OK"); }
       else if (cmd === "RCPT") { env.to.push(/<(.*)>/.exec(line)?.[1] ?? line); say("250 OK"); }
       else if (cmd === "DATA") { inData = true; say("354 End data with <CR><LF>.<CR><LF>"); }

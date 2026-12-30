@@ -5,6 +5,7 @@
  * for words like "staff"/"henkilö"/"personal"/«موظف», books on "book … tomorrow at 17:00 my name is …"
  * ("varaa … huomenna klo 17:00 nimeni on …", "boka … imorgon kl 17:00 jag heter …"), lists and cancels
  * appointments, lists invoices ("how much do I owe?", "laskut", "fakturor") and records payments ("I paid", "maksoin", "betalat").
+ * For the email assistant it also sorts mail by a few words (spam, newsletter, supplier; anything else is a customer).
  *
  *   node scripts/fake-claude-server.mjs            (listens on port 4010)
  *   ANTHROPIC_BASE_URL=http://localhost:4010 ANTHROPIC_API_KEY=fake npm run worker
@@ -104,6 +105,16 @@ function bookingIntent(q, body, msgs) {
   return { tool: ["book_appointment", { service, date, time: `${t[1].padStart(2, "0")}:${t[2]}`, customer_name: name }] };
 }
 
+/** The email sorting request (structured output). */
+function sortMail(body) {
+  const mail = textOf(body.messages.at(-1).content);
+  const category = /lottery|you won|prize|voitit|viagra|ربحت/i.test(mail) ? "spam"
+    : /unsubscribe|newsletter|offer|tarjous|عرض خاص/i.test(mail) ? "newsletter"
+    : /supplier|toimittaja|leverantör|مورد/i.test(mail) ? "personal" : "customer";
+  const subject = mail.match(/^Subject: (.*)$/m)?.[1] ?? "";
+  return { text: JSON.stringify({ category, summary: `${category}: ${subject}`.slice(0, 120) }) };
+}
+
 function decide(body) {
   const all = body.messages;
   const msgs = all.filter((m) => m.role !== "system");
@@ -165,7 +176,7 @@ createServer((req, res) => {
   req.on("data", (c) => (raw += c));
   req.on("end", () => {
     const body = JSON.parse(raw);
-    const d = decide(body);
+    const d = body.output_config?.format ? sortMail(body) : decide(body);
     const id = `msg_fake_${++n}`;
     const content = d.tool
       ? [{ type: "tool_use", id: `toolu_fake_${n}`, name: d.tool[0], input: d.tool[1] }]

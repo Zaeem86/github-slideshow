@@ -63,7 +63,7 @@ export const legal: Record<keyof typeof en, string> = {
 
   "tos.intro": "Dessa villkor gäller mellan {operator} (”vi”) och det företag som skapar ett Wakeelak-konto (”du”). Tjänsten är avsedd för företag, inte konsumenter. Genom att skapa ett konto godkänner du villkoren för ditt företags räkning.",
   "tos.service.h": "1. Tjänsten",
-  "tos.service.p1": "Wakeelak tillhandahåller en AI-assistent som svarar dina kunder i chatten på din webbplats och på WhatsApp, bokar tider i din kalender och påminner kunder om bokningar och fakturor. Vilka funktioner som ingår beror på ditt paket.",
+  "tos.service.p1": "Wakeelak tillhandahåller en AI-assistent som svarar dina kunder i chatten på din webbplats, på WhatsApp och via e-post, bokar tider i din kalender och påminner kunder om bokningar och fakturor. Vilka funktioner som ingår beror på ditt paket.",
   "tos.account.h": "2. Ditt konto",
   "tos.account.p1": "Håll dina kontouppgifter korrekta och dina lösenord säkra. Du ansvarar för det som görs med ditt konto och för de teammedlemmar du lägger till. Meddela oss utan dröjsmål på {email} om du misstänker missbruk.",
   "tos.trial.h": "3. Provperiod, paket och betalning",
@@ -109,6 +109,8 @@ export const legal: Record<keyof typeof en, string> = {
   "ck.control.h": "Så tar du bort dem",
   "ck.control.p1": "Du kan när som helst ta bort cookies och sparade data i webbläsarens inställningar. Utan wk_session kan du inte vara inloggad, och utan wakeelak_visitor börjar chatten om från början.",
   "pp.data.l10": "om en teammedlem kopplar en Google- eller Outlook-kalender: kontots e-postadress, åtkomstnycklar (krypterade) samt start- och sluttider för kalenderns händelser, utan rubriker, anteckningar eller gäster.",
+  "pp.data.l11": "om företaget ansluter sin e-postlåda: inkommande e-post från och med då (avsändare, ämne och text, utan bilagor), vilken sort varje meddelande är och en kort sammanfattning, samt e-postlådans åtkomstnyckel eller applösenord (krypterat). E-postlistan sparas i högst 90 dagar; konversationer med kunder sparas som andra konversationer.",
   "pp.recipients.l6": "Google eller Microsoft, endast om en teammedlem kopplar sin kalender: bokningsuppgifter (tjänst, kundens namn och telefonnummer, anteckningar) skrivs in i den kalendern.",
-  "pp.recipients.p3": "Wakeelaks användning och överföring av information från Googles API:er följer Google API Services User Data Policy, inklusive kraven på begränsad användning. Kalenderuppgifter används bara för att synkronisera bokningar och räkna ut vilka tider som är lediga; assistenten får bara veta de lediga tiderna. Uppgifterna används inte för reklam eller för att träna AI-modeller.",
+  "pp.recipients.l7": "företagets egen e-postleverantör (till exempel Google eller Microsoft): bara om företaget ansluter sin e-postlåda, för att läsa ny e-post, skicka svar och flytta meddelanden till papperskorgen. Ny e-post från människor skickas till Anthropic för sortering och för att skriva svar.",
+  "pp.recipients.p3": "Wakeelaks användning och överföring av information från Googles API:er följer Google API Services User Data Policy, inklusive kraven på begränsad användning. Kalenderuppgifter används bara för att synkronisera bokningar och räkna ut vilka tider som är lediga; assistenten får bara veta de lediga tiderna. Gmail-uppgifter används bara för att visa, sortera och besvara företagets e-post åt det företaget. Uppgifter från Google används inte för reklam eller för att träna AI-modeller.",
 };

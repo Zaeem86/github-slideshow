@@ -69,7 +69,7 @@ export const legal = {
   // ---- Terms of service ----
   "tos.intro": "These terms apply between {operator} (“we”) and the business that creates a Wakeelak account (“you”). The service is meant for businesses, not consumers. By creating an account, you accept these terms on behalf of your business.",
   "tos.service.h": "1. The service",
-  "tos.service.p1": "Wakeelak provides an AI assistant that answers your customers on your website chat and WhatsApp, books appointments in your calendar, and reminds customers of appointments and invoices. The features available depend on your plan.",
+  "tos.service.p1": "Wakeelak provides an AI assistant that answers your customers on your website chat, WhatsApp and email, books appointments in your calendar, and reminds customers of appointments and invoices. The features available depend on your plan.",
   "tos.account.h": "2. Your account",
   "tos.account.p1": "Keep your account details accurate and your passwords safe. You are responsible for what happens with your account and for the team members you add. Tell us without delay at {email} if you suspect misuse.",
   "tos.trial.h": "3. Trial, plans and payment",
@@ -116,6 +116,8 @@ export const legal = {
   "ck.control.h": "How to remove them",
   "ck.control.p1": "You can remove cookies and stored data in your browser's settings at any time. Without wk_session you cannot stay signed in, and without wakeelak_visitor a chat starts afresh.",
   "pp.data.l10": "if a team member connects a Google or Outlook calendar: the account's email address, access keys (stored encrypted) and the start and end times of the calendar's events, without titles, notes or guests.",
+  "pp.data.l11": "if the business connects its mailbox: the incoming emails from then on (sender, subject and text, without attachments), what kind each one is and a short summary of it, and the mailbox's access key or app password (stored encrypted). This mail list is kept for at most 90 days; conversations with customers are kept like other conversations.",
   "pp.recipients.l6": "Google or Microsoft, only if a team member connects their calendar: appointment details (service, customer's name and phone number, notes) are written into that calendar.",
-  "pp.recipients.p3": "Wakeelak's use and transfer of information received from Google APIs adheres to the Google API Services User Data Policy, including the Limited Use requirements. Calendar data is used only to sync appointments and to work out which times are free; the assistant is told only the free times. It is not used for advertising or to train AI models.",
+  "pp.recipients.l7": "the business's own email provider (for example Google or Microsoft): only if the business connects its mailbox, to read new mail, send replies and move messages to the trash. New emails from people are sent to Anthropic to sort them and write replies.",
+  "pp.recipients.p3": "Wakeelak's use and transfer of information received from Google APIs adheres to the Google API Services User Data Policy, including the Limited Use requirements. Calendar data is used only to sync appointments and to work out which times are free; the assistant is told only the free times. Gmail data is used only to show, sort and answer the business's mail for that business. Google data is not used for advertising or to train AI models.",
 } as const;

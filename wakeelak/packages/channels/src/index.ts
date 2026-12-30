@@ -10,3 +10,6 @@ export * from "./draft-notice";
 export * from "./handoff-notice";
 export * from "./calendar-api";
 export * from "./calendar-sync";
+export * from "./email-hosts";
+export * from "./email-api";
+export * from "./email-sync";
