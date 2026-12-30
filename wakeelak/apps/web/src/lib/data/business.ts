@@ -1,5 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { REVIEW_TEMPLATE } from "@wakeelak/agent";
+import type { HandoffAlerts } from "@wakeelak/channels";
 import { businesses, db, reminders } from "@wakeelak/db";
 import { msg } from "@wakeelak/i18n";
 
@@ -17,6 +18,10 @@ export async function updateBusiness(businessId: string, values: {
 
 export async function setBriefSettings(businessId: string, values: { dailyBriefEnabled: boolean; dailyBriefHour: number }) {
   await db.update(businesses).set(values).where(eq(businesses.id, businessId));
+}
+
+export async function setHandoffAlerts(businessId: string, handoffAlerts: HandoffAlerts) {
+  await db.update(businesses).set({ handoffAlerts }).where(eq(businesses.id, businessId));
 }
 
 /** Turning review requests off also drops the ones still waiting to be sent. */

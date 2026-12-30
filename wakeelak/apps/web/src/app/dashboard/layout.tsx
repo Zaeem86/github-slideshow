@@ -7,9 +7,13 @@ import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { billingOverview } from "@/lib/data/billing";
 import { activeGrant } from "@/lib/data/support";
 import { formatter } from "@/lib/format";
+import { INSTALL_VIEWPORT, INSTALLABLE } from "@/lib/install";
 import { getT } from "@/lib/i18n";
 import { isPlatformAdmin } from "@/lib/platform";
 import { can, ROLE_KEYS } from "@/lib/permissions";
+
+export const metadata = INSTALLABLE;
+export const viewport = INSTALL_VIEWPORT;
 
 async function PlanBanner({ businessId, canBill }: { businessId: string; canBill: boolean }) {
   const { t } = await getT();

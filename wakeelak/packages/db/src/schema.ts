@@ -50,6 +50,9 @@ export const businesses = pgTable("businesses", {
   draftNoticeAt: timestamp("draft_notice_at", { withTimezone: true }),
   /** Morning summary emailed to the owner, at this local hour. lastBriefOn (YYYY-MM-DD, local) stops a second one the same day. */
   dailyBriefEnabled: boolean("daily_brief_enabled").notNull().default(true),
+  /** Who is emailed when a conversation needs a person: "off", "managers" (owner and admins) or "team" */
+  handoffAlerts: text("handoff_alerts").notNull().default("managers"),
+  handoffNoticeAt: timestamp("handoff_notice_at", { withTimezone: true }),
   dailyBriefHour: smallint("daily_brief_hour").notNull().default(7),
   lastBriefOn: text("last_brief_on"),
   /** Ask the customer for a review (at reviewUrl) after an appointment is marked completed */
@@ -353,8 +356,13 @@ export const handoffs = pgTable("handoffs", {
   reason: handoffReasonEnum("reason").notNull(),
   summary: text("summary").notNull(),
   resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+  /** When the team was emailed about it, or it no longer needed an email */
+  notifiedAt: timestamp("notified_at", { withTimezone: true }),
   createdAt: createdAt(),
-}, (t) => [index("handoffs_open_idx").on(t.businessId, t.resolvedAt)]);
+}, (t) => [
+  index("handoffs_open_idx").on(t.businessId, t.resolvedAt),
+  index("handoffs_unnotified_idx").on(t.businessId).where(sql`${t.notifiedAt} is null`),
+]);
 
 export const usage = pgTable("usage", {
   id: id(),

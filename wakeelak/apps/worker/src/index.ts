@@ -3,14 +3,14 @@ import { msg } from "@wakeelak/i18n";
  * العامل الخلفي:
  * - inbound-messages: يشغّل الوكيل على رسائل العملاء ويحفظ ردوده.
  * - outbound-messages: يرسل ردود الوكيل والموظفين إلى واتساب.
- * - reminders: every minute, sends due reminders and review requests and the owners' morning summaries,
+ * - reminders: every minute, sends due reminders and review requests, the owners' morning summaries and any held handoff alerts,
  *   and syncs connected Google and Outlook calendars.
  * التشغيل: npm run worker  (يحتاج DATABASE_URL وREDIS_URL وANTHROPIC_API_KEY، وENCRYPTION_KEY لواتساب)
  */
 import Anthropic from "@anthropic-ai/sdk";
 import { Queue, Worker } from "bullmq";
 import { ConversationBusyError, processConversation } from "@wakeelak/agent";
-import { deliverMessage, graphSender, notifyDraftWaiting, processCalendarSync, processDailyBriefs, processDueReminders } from "@wakeelak/channels";
+import { deliverMessage, graphSender, notifyDraftWaiting, notifyHandoffsFor, processCalendarSync, processDailyBriefs, processDueReminders, processHandoffAlerts } from "@wakeelak/channels";
 import { conversations, db, handoffs, pool } from "@wakeelak/db";
 import {
   beatWorker, enqueueOutbound, INBOUND_QUEUE, OUTBOUND_QUEUE, redisConnection, REMINDERS_QUEUE, type InboundJob, type OutboundJob,
@@ -20,13 +20,23 @@ import { and, eq } from "drizzle-orm";
 const client = new Anthropic();
 const concurrency = Number(process.env.WORKER_CONCURRENCY ?? 5);
 
+/** Emails the team if this conversation now needs a person. */
+function alertTeam(conversationId: string) {
+  return notifyHandoffsFor(conversationId).catch((e) => {
+    console.error("[handoff-alert]", e.message);
+    return { on: false, sent: 0 };
+  });
+}
+
 const inbound = new Worker<InboundJob>(INBOUND_QUEUE, async (job) => {
   const started = Date.now();
   const res = await processConversation(client, job.data.conversationId);
   console.log(`[inbound] ${job.data.conversationId} ${res.status}${"reason" in res ? `:${res.reason}` : ""}${"handoff" in res && res.handoff ? " (handoff)" : ""} ${Date.now() - started}ms`);
   if (res.status === "replied") await enqueueOutbound(res.messageId);
-  // the draft is saved: a failing mail server must not run the agent again
-  if (res.status === "drafted") await notifyDraftWaiting(res.businessId).catch((e) => console.error("[draft-notice]", e.message));
+  // the reply is saved: a failing mail server must not run the agent again
+  const alert = await alertTeam(job.data.conversationId);
+  // a draft that also needs a person gets one email, not two
+  if (res.status === "drafted" && !(res.handoff && alert.on)) await notifyDraftWaiting(res.businessId).catch((e) => console.error("[draft-notice]", e.message));
   return res;
 }, { connection: redisConnection(), concurrency });
 
@@ -39,7 +49,10 @@ inbound.on("failed", async (job, err) => {
     const id = job.data.conversationId;
     const [conv] = await db.update(conversations).set({ status: "needs_human" })
       .where(and(eq(conversations.id, id), eq(conversations.status, "bot"))).returning();
-    if (conv) await db.insert(handoffs).values({ businessId: conv.businessId, conversationId: id, reason: "unknown", summary: msg("agent.workerFailed") });
+    if (conv) {
+      await db.insert(handoffs).values({ businessId: conv.businessId, conversationId: id, reason: "unknown", summary: msg("agent.workerFailed") });
+      await alertTeam(id);
+    }
   }
 });
 
@@ -70,9 +83,18 @@ function runCalendars() {
     .catch((e) => console.error("[calendar]", e.message))
     .finally(() => { calendars = null; });
 }
+// Alerts held back by the five-minute limit
+let alerts: Promise<void> | null = null;
+function runAlerts() {
+  alerts ??= processHandoffAlerts()
+    .then((r) => { if (r.sent || r.failed) console.log(`[handoff-alert] sent ${r.sent}, failed ${r.failed}`); })
+    .catch((e) => console.error("[handoff-alert]", e.message))
+    .finally(() => { alerts = null; });
+}
 const reminderWorker = new Worker(REMINDERS_QUEUE, async () => {
   await beatWorker(heartbeat);
   runBriefs();
+  runAlerts();
   runCalendars();
   const run = await processDueReminders(graphSender);
   if (run.sent || run.failed || run.cancelled) console.log(`[reminders] sent ${run.sent}, failed ${run.failed}, cancelled ${run.cancelled}`);
@@ -84,7 +106,7 @@ console.log(`[worker] listening on "${INBOUND_QUEUE}", "${OUTBOUND_QUEUE}", "${R
 
 async function shutdown() {
   await Promise.all([inbound.close(), outbound.close(), reminderWorker.close(), remindersQueue.close()]);
-  await Promise.all([briefs, calendars]);
+  await Promise.all([briefs, calendars, alerts]);
   heartbeat.disconnect();
   await pool.end();
   process.exit(0);

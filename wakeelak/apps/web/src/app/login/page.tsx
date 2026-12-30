@@ -6,11 +6,13 @@ import { AuthShell } from "@/components/AuthShell";
 import { SupportContact } from "@/components/SupportContact";
 import { getCurrentUser } from "@/lib/auth";
 import { getT } from "@/lib/i18n";
+import { INSTALL_VIEWPORT, INSTALLABLE } from "@/lib/install";
 
 export async function generateMetadata() {
   const { t } = await getT();
-  return { title: t("auth.loginMeta") };
+  return { ...INSTALLABLE, title: t("auth.loginMeta") };
 }
+export const viewport = INSTALL_VIEWPORT;
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ deleted?: string }> }) {
   if (await getCurrentUser()) redirect("/dashboard");

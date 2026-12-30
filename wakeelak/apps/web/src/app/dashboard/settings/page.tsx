@@ -3,8 +3,8 @@ import { saveSettings } from "@/app/actions/dashboard";
 import { connectWhatsAppAction, disconnectWhatsAppAction, rotateCalendarAction, toggleRemindersAction } from "@/app/actions/channels";
 import { calendarToken, whatsappChannel } from "@/lib/data/channels";
 import { saveInvoiceSettingsAction } from "@/app/actions/invoices";
-import { BRIEF_HOURS, mailConfigured, templateBodies } from "@wakeelak/channels";
-import { saveApprovalAction, saveBriefSettingsAction, saveReviewSettingsAction, sendBriefNowAction } from "@/app/actions/growth";
+import { BRIEF_HOURS, mailConfigured, templateBodies, HANDOFF_ALERTS } from "@wakeelak/channels";
+import { saveApprovalAction, saveBriefSettingsAction, saveReviewSettingsAction, sendBriefNowAction, saveAlertSettingsAction } from "@/app/actions/growth";
 import { LOCALES, LOCALE_NAMES, toLocale } from "@wakeelak/i18n";
 import { CopyButton } from "@/components/CopyButton";
 import { ActionForm } from "@/components/ActionForm";
@@ -144,6 +144,19 @@ export default async function SettingsPage() {
           </label>
         </ActionForm>
         <p className="hint">{t("rev.needsWa")}</p>
+      </section>
+
+      <section className="card" style={{ maxWidth: 720 }} id="alerts">
+        <h2>{t("alert.title")}</h2>
+        <p className="mute" style={{ marginTop: 0 }}>{t("alert.body")}</p>
+        {!mailConfigured() && <p className="hint">{t("alert.noMail")}</p>}
+        <ActionForm action={saveAlertSettingsAction} submit={t("common.save")} keepOnSuccess>
+          <label>{t("alert.who")}
+            <select id="alert-who" name="who" defaultValue={b.handoffAlerts}>
+              {HANDOFF_ALERTS.map((v) => <option key={v} value={v}>{t(`alert.${v}`)}</option>)}
+            </select>
+          </label>
+        </ActionForm>
       </section>
 
       <section className="card" style={{ maxWidth: 720 }} id="brief">

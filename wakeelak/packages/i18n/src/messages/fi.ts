@@ -1,6 +1,7 @@
 import type { en as base } from "./en";
 import { access } from "./fi/access";
 import { agent } from "./fi/agent";
+import { alerts } from "./fi/alerts";
 import { analytics } from "./fi/analytics";
 import { approval } from "./fi/approval";
 import { billing } from "./fi/billing";
@@ -20,4 +21,4 @@ import { sync } from "./fi/sync";
 import { validation } from "./fi/validation";
 import { widget } from "./fi/widget";
 
-export const fi: Record<keyof typeof base, string> = { ...access, ...agent, ...analytics, ...approval, ...billing, ...brief, ...business, ...calendar, ...common, ...home, ...inbox, ...invoices, ...labels, ...legal, ...platform, ...settings, ...support, ...sync, ...validation, ...widget };
+export const fi: Record<keyof typeof base, string> = { ...access, ...agent, ...alerts, ...analytics, ...approval, ...billing, ...brief, ...business, ...calendar, ...common, ...home, ...inbox, ...invoices, ...labels, ...legal, ...platform, ...settings, ...support, ...sync, ...validation, ...widget };

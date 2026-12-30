@@ -1,8 +1,8 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { buildBrief, mailConfigured, MailError, sendBrief } from "@wakeelak/channels";
+import { buildBrief, HANDOFF_ALERTS, mailConfigured, MailError, sendBrief } from "@wakeelak/channels";
 import { userWith } from "@/lib/auth";
-import { getBusiness, setApprovalMode, setBriefSettings, setReviewSettings } from "@/lib/data/business";
+import { getBusiness, setApprovalMode, setBriefSettings, setHandoffAlerts, setReviewSettings } from "@/lib/data/business";
 import { getT } from "@/lib/i18n";
 import { tooManyAttempts } from "@/lib/rate-limit";
 import { briefSettingsSchema, parseForm, reviewSettingsSchema, type FormState } from "@/lib/validation";
@@ -16,6 +16,17 @@ export async function saveBriefSettingsAction(_: FormState, form: FormData): Pro
   const p = parseForm(briefSettingsSchema, form, t);
   if ("error" in p) return { error: p.error };
   await setBriefSettings(user.business.id, { dailyBriefEnabled: form.get("enabled") === "on", dailyBriefHour: p.data.hour });
+  revalidatePath("/dashboard/settings");
+  return { ok: t("settings.saved") };
+}
+
+export async function saveAlertSettingsAction(_: FormState, form: FormData): Promise<FormState> {
+  const user = await userWith("settings:edit");
+  if (!user) return denied();
+  const { t } = await getT();
+  const who = HANDOFF_ALERTS.find((v) => v === form.get("who"));
+  if (!who) return denied();
+  await setHandoffAlerts(user.business.id, who);
   revalidatePath("/dashboard/settings");
   return { ok: t("settings.saved") };
 }
