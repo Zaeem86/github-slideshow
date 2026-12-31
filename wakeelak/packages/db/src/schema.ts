@@ -128,6 +128,16 @@ export const passwordResets = pgTable("password_resets", {
   createdAt: createdAt(),
 }, (t) => [uniqueIndex("password_resets_token_uq").on(t.tokenHash)]);
 
+/** A new sign-in email waiting for the link sent to it. One per user; only a hash of the link's token is stored. */
+export const emailChanges = pgTable("email_changes", {
+  id: id(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  email: text("email").notNull(),
+  tokenHash: text("token_hash").notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("email_changes_token_uq").on(t.tokenHash), uniqueIndex("email_changes_user_uq").on(t.userId)]);
+
 export const channels = pgTable("channels", {
   id: id(),
   businessId: businessId(),

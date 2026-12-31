@@ -32,18 +32,57 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("my account and editing a servic
   }
   const session = async (userId: string, tokenHash: string) => { await dbm.db.insert(dbm.sessions).values({ userId, tokenHash, expiresAt: new Date(Date.now() + 60_000) }); };
 
-  it("changes the email only with the password, and never to a taken or a platform address", async () => {
+  it("asks for the email change with the password, and never for a taken or a platform address", async () => {
     const a = await owner(), b = await owner();
-    const link = (await resets.createPasswordReset(a.email))!.token;
-    await expect(profile.changeEmail(a.userId, mail(), "wrong-password")).rejects.toBeInstanceOf(profile.WrongPasswordError);
-    await expect(profile.changeEmail(a.userId, b.email.toUpperCase(), "12345678")).rejects.toBeInstanceOf(accounts.EmailTakenError);
-    await expect(profile.changeEmail(a.userId, "boss@platform.test", "12345678")).rejects.toBeInstanceOf(accounts.EmailTakenError);
-    expect(await profile.changeEmail(a.userId, a.email.toUpperCase(), "12345678")).toBeNull();
+    await expect(profile.requestEmailChange(a.userId, mail(), "wrong-password")).rejects.toBeInstanceOf(profile.WrongPasswordError);
+    await expect(profile.requestEmailChange(a.userId, b.email.toUpperCase(), "12345678")).rejects.toBeInstanceOf(accounts.EmailTakenError);
+    await expect(profile.requestEmailChange(a.userId, "boss@platform.test", "12345678")).rejects.toBeInstanceOf(accounts.EmailTakenError);
+    expect(await profile.requestEmailChange(a.userId, a.email.toUpperCase(), "12345678")).toBeNull();
+    expect(await profile.pendingEmail(a.userId)).toBeNull();
+  });
+
+  it("changes the email only when the link is used with the password, once", async () => {
+    const a = await owner();
+    const reset = (await resets.createPasswordReset(a.email))!.token;
+    const first = (await profile.requestEmailChange(a.userId, mail(), "12345678"))!;
     const next = mail();
-    expect(await profile.changeEmail(a.userId, next.toUpperCase(), "12345678")).toBe(a.email);
+    const link = (await profile.requestEmailChange(a.userId, next.toUpperCase(), "12345678"))!;
+    // nothing has changed yet, and only the latest link counts
+    expect(await accounts.checkCredentials(a.email, "12345678")).toBe(a.userId);
+    expect(await profile.pendingEmail(a.userId)).toBe(next);
+    expect(await profile.emailChangeByToken(first)).toBeNull();
+    await expect(profile.confirmEmailChange(link, "wrong-password")).rejects.toBeInstanceOf(profile.WrongPasswordError);
+    expect(await profile.confirmEmailChange(link, "12345678")).toMatchObject({ oldEmail: a.email, email: next });
     expect(await accounts.checkCredentials(next, "12345678")).toBe(a.userId);
     expect(await accounts.checkCredentials(a.email, "12345678")).toBeNull();
-    expect(await resets.passwordResetIsValid(link)).toBe(false);
+    expect(await resets.passwordResetIsValid(reset)).toBe(false);
+    await expect(profile.confirmEmailChange(link, "12345678")).rejects.toBeInstanceOf(profile.ChangeInvalidError);
+  });
+
+  it("drops a waiting change when it is cancelled, expires, or the password changes", async () => {
+    const a = await owner();
+    const ask = async () => (await profile.requestEmailChange(a.userId, mail(), "12345678"))!;
+    let link = await ask();
+    await profile.cancelEmailChange(a.userId);
+    expect(await profile.emailChangeByToken(link)).toBeNull();
+    link = await ask();
+    await dbm.db.update(dbm.emailChanges).set({ expiresAt: new Date(Date.now() - 1000) }).where(orm.eq(dbm.emailChanges.userId, a.userId));
+    await expect(profile.confirmEmailChange(link, "12345678")).rejects.toBeInstanceOf(profile.ChangeInvalidError);
+    link = await ask();
+    await profile.changePassword(a.userId, "12345678", "new-password", null);
+    expect(await profile.emailChangeByToken(link)).toBeNull();
+    link = (await profile.requestEmailChange(a.userId, mail(), "new-password"))!;
+    await resets.completePasswordReset((await resets.createPasswordReset(a.email))!.token, "third-password");
+    expect(await profile.emailChangeByToken(link)).toBeNull();
+  });
+
+  it("refuses the link when the address was taken in the meantime", async () => {
+    const a = await owner();
+    const wanted = mail();
+    const link = (await profile.requestEmailChange(a.userId, wanted, "12345678"))!;
+    await accounts.createBusinessWithOwner({ businessName: "Other", businessType: "Kahvila", timezone: "Europe/Helsinki", ownerName: "Ville", email: wanted, password: "12345678", locale: "en" });
+    await expect(profile.confirmEmailChange(link, "12345678")).rejects.toBeInstanceOf(accounts.EmailTakenError);
+    expect(await accounts.checkCredentials(a.email, "12345678")).toBe(a.userId);
   });
 
   it("changes the password and signs out the other devices only", async () => {

@@ -39,3 +39,7 @@ export const replyEmail = (locale: Locale, p: { to: string; name: string; messag
 /** To the address an account no longer signs in with. */
 export const emailChangedEmail = (locale: Locale, p: { to: string; name: string; email: string }) =>
   compose(locale, p.to, "mail.emailChangedSubject", "mail.emailChangedBody", "mail.resetButton", "", { name: p.name, email: p.email });
+
+/** To the new address: the sign-in email changes only when this link is used. */
+export const confirmEmailEmail = (locale: Locale, p: { to: string; name: string; link: string; minutes: number }) =>
+  compose(locale, p.to, "mail.confirmEmailSubject", "mail.confirmEmailBody", "mail.confirmEmailButton", p.link, { name: p.name, minutes: p.minutes });
