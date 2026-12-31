@@ -16,6 +16,7 @@ import { invoices } from "./en/invoices";
 import { labels } from "./en/labels";
 import { legal } from "./en/legal";
 import { platform } from "./en/platform";
+import { profile } from "./en/profile";
 import { settings } from "./en/settings";
 import { support } from "./en/support";
 import { sync } from "./en/sync";
@@ -23,4 +24,4 @@ import { validation } from "./en/validation";
 import { voice } from "./en/voice";
 import { widget } from "./en/widget";
 
-export const en = { ...access, ...agent, ...alerts, ...analytics, ...approval, ...assistant, ...billing, ...brief, ...business, ...calendar, ...common, ...email, ...home, ...inbox, ...invoices, ...labels, ...legal, ...platform, ...settings, ...support, ...sync, ...validation, ...voice, ...widget } as const;
+export const en = { ...access, ...agent, ...alerts, ...analytics, ...approval, ...assistant, ...billing, ...brief, ...business, ...calendar, ...common, ...email, ...home, ...inbox, ...invoices, ...labels, ...legal, ...platform, ...profile, ...settings, ...support, ...sync, ...validation, ...voice, ...widget } as const;

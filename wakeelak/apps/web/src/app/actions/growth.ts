@@ -37,7 +37,7 @@ export async function saveAssistantAction(_: FormState, form: FormData): Promise
   const { t } = await getT();
   const p = parseForm(assistantSettingsSchema, form, t);
   if ("error" in p) return { error: p.error };
-  await setAssistantLook(user.business.id, { assistantName: p.data.name || null, backdrop: p.data.backdrop });
+  await setAssistantLook(user.business.id, { assistantName: p.data.name || null, backdrop: p.data.backdrop, palette: p.data.palette });
   // the name and background are part of the dashboard's layout
   revalidatePath("/dashboard", "layout");
   return { ok: t("settings.saved") };

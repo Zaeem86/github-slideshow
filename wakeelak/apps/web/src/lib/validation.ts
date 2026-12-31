@@ -1,4 +1,4 @@
-import { ASSISTANT_NAME_MAX, BACKDROPS } from "./backdrop";
+import { ASSISTANT_NAME_MAX, BACKDROPS, PALETTES } from "./backdrop";
 import { z } from "zod";
 import { LOCALES, msg, translateMsg, type MessageKey, type T } from "@wakeelak/i18n";
 
@@ -173,6 +173,7 @@ export type FormState = { ok?: string; error?: string; link?: string } | null;
 export const assistantSettingsSchema = z.object({
   name: z.string().transform((v) => v.replace(/\s+/g, " ").trim()).pipe(z.string().max(ASSISTANT_NAME_MAX, "asst.invalidName").regex(/^[\p{L}\p{M}\p{N} ._'’-]*$/u, "asst.invalidName")),
   backdrop: z.enum(BACKDROPS),
+  palette: z.enum(PALETTES).default("blue"),
 });
 
 const mailHost = z.string().trim().max(200).optional().transform((v) => v || undefined);
@@ -194,3 +195,7 @@ export const newEmailSchema = z.object({
   subject: z.string().trim().min(1, "vo.subjectRequired").max(200, "vo.tooLongText"),
   body: z.string().trim().min(1, "vo.say").max(5000, "vo.tooLongText"),
 });
+
+export const accountNameSchema = z.object({ name: name("f.name") });
+export const accountEmailSchema = z.object({ email, current: z.string().min(1, msg("v.passwordRequired")).max(200) });
+export const accountPasswordSchema = z.object({ current: z.string().min(1, msg("v.passwordRequired")).max(200), password });

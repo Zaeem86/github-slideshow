@@ -34,6 +34,8 @@ export const businesses = pgTable("businesses", {
   phone: text("phone"),
   tone: toneEnum("tone").notNull().default("friendly"),
   agentInstructions: text("agent_instructions"),
+  /** Colours of the dashboard: blue | teal | bluegray | purple | gray */
+  palette: text("palette").notNull().default("blue"),
   /** trial | starter | growth | business */
   plan: text("plan").notNull().default("trial"),
   /** trialing | active | past_due | canceled */

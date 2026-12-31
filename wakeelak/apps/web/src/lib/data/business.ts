@@ -3,7 +3,7 @@ import { REVIEW_TEMPLATE } from "@wakeelak/agent";
 import type { HandoffAlerts } from "@wakeelak/channels";
 import { businesses, db, reminders } from "@wakeelak/db";
 import { msg } from "@wakeelak/i18n";
-import type { Backdrop } from "@/lib/backdrop";
+import type { Backdrop, Palette } from "@/lib/backdrop";
 
 export async function getBusiness(businessId: string) {
   const [b] = await db.select().from(businesses).where(eq(businesses.id, businessId)).limit(1);
@@ -25,7 +25,7 @@ export async function setHandoffAlerts(businessId: string, handoffAlerts: Handof
   await db.update(businesses).set({ handoffAlerts }).where(eq(businesses.id, businessId));
 }
 
-export async function setAssistantLook(businessId: string, values: { assistantName: string | null; backdrop: Backdrop }) {
+export async function setAssistantLook(businessId: string, values: { assistantName: string | null; backdrop: Backdrop; palette: Palette }) {
   await db.update(businesses).set(values).where(eq(businesses.id, businessId));
 }
 

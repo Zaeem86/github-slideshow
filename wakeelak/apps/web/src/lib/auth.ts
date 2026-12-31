@@ -37,6 +37,12 @@ export async function endSession() {
   jar.delete(COOKIE);
 }
 
+/** The hash of this browser's session, to keep it when the account's other sessions are ended. */
+export async function sessionHash() {
+  const token = (await cookies()).get(COOKIE)?.value;
+  return token ? sha256(token) : null;
+}
+
 export type CurrentUser = {
   id: string;
   name: string;
@@ -44,7 +50,7 @@ export type CurrentUser = {
   role: Role;
   /** Dashboard language chosen by the user, or null */
   locale: string | null;
-  business: { id: string; name: string; timezone: string; currency: string; locale: string; assistantName: string | null; backdrop: string };
+  business: { id: string; name: string; timezone: string; currency: string; locale: string; assistantName: string | null; backdrop: string; palette: string };
   /** A support visit: the dashboard of another business, read-only. */
   support: { until: Date; adminName: string } | null;
 };
@@ -56,7 +62,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   const [row] = await db
     .select({
       id: users.id, name: users.name, email: users.email, role: users.role, locale: users.locale,
-      bId: businesses.id, bName: businesses.name, tz: businesses.timezone, cur: businesses.currency, bLocale: businesses.locale, assistant: businesses.assistantName, backdrop: businesses.backdrop,
+      bId: businesses.id, bName: businesses.name, tz: businesses.timezone, cur: businesses.currency, bLocale: businesses.locale, assistant: businesses.assistantName, backdrop: businesses.backdrop, palette: businesses.palette,
     })
     .from(sessions)
     .innerJoin(users, eq(users.id, sessions.userId))
@@ -66,7 +72,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   if (!row) return null;
   const self: CurrentUser = {
     id: row.id, name: row.name, email: row.email, role: row.role, locale: row.locale, support: null,
-    business: { id: row.bId, name: row.bName, timezone: row.tz, currency: row.cur, locale: row.bLocale, assistantName: row.assistant, backdrop: row.backdrop },
+    business: { id: row.bId, name: row.bName, timezone: row.tz, currency: row.cur, locale: row.bLocale, assistantName: row.assistant, backdrop: row.backdrop, palette: row.palette },
   };
   const visit = (await cookies()).get(SUPPORT_COOKIE)?.value;
   return visit ? supportView(self, visit) : self;
@@ -81,7 +87,7 @@ async function supportView(admin: CurrentUser, token: string): Promise<CurrentUs
   const visit = isPlatformAdmin(admin.email) ? await visitedBusiness(token, admin.email) : null;
   if (!visit) redirect("/api/support/exit");
   const [row] = await db
-    .select({ id: users.id, name: users.name, email: users.email, bId: businesses.id, bName: businesses.name, tz: businesses.timezone, cur: businesses.currency, bLocale: businesses.locale, assistant: businesses.assistantName, backdrop: businesses.backdrop })
+    .select({ id: users.id, name: users.name, email: users.email, bId: businesses.id, bName: businesses.name, tz: businesses.timezone, cur: businesses.currency, bLocale: businesses.locale, assistant: businesses.assistantName, backdrop: businesses.backdrop, palette: businesses.palette })
     .from(users)
     .innerJoin(businesses, eq(businesses.id, users.businessId))
     .where(and(eq(users.businessId, visit.businessId), eq(users.role, "owner")))
@@ -89,7 +95,7 @@ async function supportView(admin: CurrentUser, token: string): Promise<CurrentUs
   if (!row) redirect("/api/support/exit");
   return {
     id: row.id, name: row.name, email: row.email, role: "admin", locale: admin.locale,
-    business: { id: row.bId, name: row.bName, timezone: row.tz, currency: row.cur, locale: row.bLocale, assistantName: row.assistant, backdrop: row.backdrop },
+    business: { id: row.bId, name: row.bName, timezone: row.tz, currency: row.cur, locale: row.bLocale, assistantName: row.assistant, backdrop: row.backdrop, palette: row.palette },
     support: { until: visit.until, adminName: admin.name },
   };
 }

@@ -1,7 +1,16 @@
 :root{color-scheme:light dark;
 --bg:light-dark(#f5f7ff,#0a0d18);--card:light-dark(#fff,#10152a);--ink:light-dark(#0b0d14,#e9ecf6);--mute:light-dark(#4a5068,#a3aac2);
 --line:light-dark(#d5dcf3,#26305a);--zone:light-dark(#eef2ff,#141a36);--co:#1240e0;--co2:light-dark(#1240e0,#7c9bff);
---ok:light-dark(#0b7a43,#4fd18b);--warn:light-dark(#a35b00,#ffb547);--bad:light-dark(#b3172d,#ff7a8a)}
+--ok:light-dark(#0b7a43,#4fd18b);--warn:light-dark(#a35b00,#ffb547);--bad:light-dark(#b3172d,#ff7a8a);
+--nav:#0b1650;--navink:#c9d3ff}
+:root:has([data-palette=teal]){--bg:light-dark(#f2f8f9,#05161a);--card:light-dark(#fff,#072e33);--line:light-dark(#cfe3e6,#294d61);--zone:light-dark(#e6f1f3,#072e33);--ink:light-dark(#05161a,#e6f2f4);--mute:light-dark(#3f6670,#9cc3d3);
+--co:#0c7075;--co2:light-dark(#0c7075,#4fc3c9);--nav:#072e33;--navink:#c5e3e8}
+:root:has([data-palette=bluegray]){--bg:light-dark(#eef0f0,#06141b);--card:light-dark(#fff,#11212d);--line:light-dark(#ccd0ce,#253745);--zone:light-dark(#e4e8e8,#11212d);--ink:light-dark(#06141b,#ccd0ce);--mute:light-dark(#4a5c6a,#9ba8ab);
+--co:light-dark(#253745,#4a5c6a);--co2:light-dark(#253745,#b4c4cc);--nav:#11212d;--navink:#ccd0ce}
+:root:has([data-palette=purple]){--bg:light-dark(#fbf3f1,#190019);--card:light-dark(#fff,#2b124c);--line:light-dark(#ead3cf,#522b5b);--zone:light-dark(#f6e8e5,#2b124c);--ink:light-dark(#190019,#fbe4db);--mute:light-dark(#6b4a63,#dfb6b2);
+--co:light-dark(#522b5b,#854f6c);--co2:light-dark(#522b5b,#dfb6b2);--nav:#2b124c;--navink:#fbe4db}
+:root:has([data-palette=gray]){--bg:light-dark(#f0efef,#191d23);--card:light-dark(#fff,#232a32);--line:light-dark(#dedcdc,#3d4d57);--zone:light-dark(#e8e7e8,#232a32);--ink:light-dark(#191d23,#dedcdc);--mute:light-dark(#4a616b,#a9aebb);
+--co:#57707a;--co2:light-dark(#4a616b,#c5bac4);--nav:#232a32;--navink:#dedcdc}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.65 "IBM Plex Sans","IBM Plex Sans Arabic",system-ui,Tahoma,sans-serif}
@@ -40,14 +49,14 @@ input[dir=ltr]{text-align:left}
 
 /* dashboard shell */
 .shell{display:grid;grid-template-columns:230px minmax(0,1fr);min-height:100vh}
-.nav{background:#0b1650;color:#fff;padding:18px 12px;display:flex;flex-direction:column;gap:4px}
+.nav{background:var(--nav);color:#fff;padding:18px 12px;display:flex;flex-direction:column;gap:4px}
 .nav .logo{padding:4px 12px 18px}
-.nav a{color:#c9d3ff;text-decoration:none;padding:10px 12px;border-radius:10px;font-size:15px;display:flex;justify-content:space-between;gap:8px}
+.nav a{color:var(--navink);text-decoration:none;padding:10px 12px;border-radius:10px;font-size:15px;display:flex;justify-content:space-between;gap:8px}
 .nav a:hover{background:rgba(255,255,255,.08)}
 .nav a[aria-current=page]{background:var(--co);color:#fff}
 .nav .soon{font-size:12px;opacity:.7}
 .nav .who{margin-top:auto;border-top:1px solid rgba(255,255,255,.15);padding:14px 12px 0;font-size:14px}
-.nav .who small{display:block;color:#c9d3ff}
+.nav .who small{display:block;color:var(--navink)}
 .nav .who button{margin-top:10px;background:transparent;color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:8px;min-height:36px;padding:0 12px;font:inherit;font-size:14px;cursor:pointer}
 .main{padding:clamp(16px,3vw,32px);display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-content:start;max-width:1200px;width:100%}
 @media(max-width:860px){.shell{grid-template-columns:minmax(0,1fr)}.nav{flex-direction:row;overflow-x:auto;position:relative;align-items:center;padding:10px}.nav a{flex:none}.nav .logo{padding:0 8px}.nav .who{margin:0;border:0;padding:0 8px;display:flex;gap:8px;align-items:center;flex:none}.nav .who button{margin:0}.nav .soon{display:none}}
@@ -363,3 +372,14 @@ label.agree input{width:20px;height:20px;min-height:0;flex:none;margin-top:2px;p
 .voice{margin:-4px 0 12px}
 .voice select{width:auto;margin:0}
 .voice .hint{margin:4px 0 0}
+
+/* the colour picker in settings */
+.palettes{border:0;padding:0;margin:0 0 12px}
+.palettes legend{font-weight:500;font-size:15px;padding:0}
+.palettes .hint{margin:0 0 8px}
+.palettes div{display:flex;flex-wrap:wrap;gap:8px}
+.palettes label{display:flex;align-items:center;gap:8px;margin:0;font-weight:400;border:1px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer}
+.palettes label:has(input:checked){border-color:var(--co2);box-shadow:0 0 0 1px var(--co2)}
+.palettes input{width:auto;margin:0;min-height:0}
+.palettes i{display:inline-flex;border-radius:99px;overflow:hidden;border:1px solid var(--line);direction:ltr}
+.palettes i b{width:14px;height:18px}

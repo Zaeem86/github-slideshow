@@ -8,7 +8,7 @@ export const assistant: Record<keyof typeof base, string> = {
   "asst.invalidName": "استخدم الحروف والأرقام والمسافات فقط، حتى 20 حرفاً.",
   "asst.look": "خلفية لوحة التحكم",
   "asst.lookHint": "المجسّم المتحرك يجعل لوحة التحكم داكنة. أوقفه للعودة إلى المظهر العادي.",
-  "asst.cyan": "مجسّم أزرق",
+  "asst.cyan": "مجسّم بلون المنصة",
   "asst.violet": "مجسّم بنفسجي",
   "asst.emerald": "مجسّم أخضر",
   "asst.gold": "مجسّم ذهبي",

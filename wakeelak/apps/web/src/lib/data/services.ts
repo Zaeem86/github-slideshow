@@ -9,6 +9,13 @@ export async function createService(businessId: string, input: { name: string; p
   await db.insert(services).values({ businessId, ...input });
 }
 
+/** False when the business has no such service. Appointments already booked keep their times. */
+export async function updateService(businessId: string, serviceId: string, input: { name: string; priceMinor: number; durationMin: number }) {
+  const rows = await db.update(services).set(input)
+    .where(and(eq(services.businessId, businessId), eq(services.id, serviceId))).returning({ id: services.id });
+  return rows.length > 0;
+}
+
 export async function toggleService(businessId: string, serviceId: string) {
   await db.update(services).set({ active: not(services.active) })
     .where(and(eq(services.businessId, businessId), eq(services.id, serviceId)));

@@ -8,7 +8,7 @@ export const assistant: Record<keyof typeof base, string> = {
   "asst.invalidName": "Använd bara bokstäver, siffror och mellanslag, högst 20 tecken.",
   "asst.look": "Kontrollpanelens bakgrund",
   "asst.lookHint": "Det rörliga hologrammet gör kontrollpanelen mörk. Stäng av det för det vanliga utseendet.",
-  "asst.cyan": "Blått hologram",
+  "asst.cyan": "Hologram i plattformens färg",
   "asst.violet": "Violett hologram",
   "asst.emerald": "Grönt hologram",
   "asst.gold": "Guldfärgat hologram",

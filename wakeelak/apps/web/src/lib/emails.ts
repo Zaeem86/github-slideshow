@@ -35,3 +35,7 @@ export const feedbackEmail = (locale: Locale, p: { to: string; author: string; e
 /** The platform team's answer, to whoever wrote. */
 export const replyEmail = (locale: Locale, p: { to: string; name: string; message: string; reply: string; link: string }) =>
   compose(locale, p.to, "mail.replySubject", "mail.replyBody", "mail.replyButton", p.link, { name: p.name, message: p.message, reply: p.reply });
+
+/** To the address an account no longer signs in with. */
+export const emailChangedEmail = (locale: Locale, p: { to: string; name: string; email: string }) =>
+  compose(locale, p.to, "mail.emailChangedSubject", "mail.emailChangedBody", "mail.resetButton", "", { name: p.name, email: p.email });

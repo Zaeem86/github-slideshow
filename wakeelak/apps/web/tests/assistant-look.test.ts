@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildSystemPrompt, type BusinessContext } from "@wakeelak/agent";
-import { holoTheme } from "@/lib/backdrop";
+import { holoTheme, PALETTES } from "@/lib/backdrop";
 import { assistantSettingsSchema } from "@/lib/validation";
 
 const ctx = (assistantName: string | null) => ({
@@ -24,5 +24,18 @@ describe("the assistant's name and look", () => {
     expect(holoTheme("off")).toBeNull();
     expect(holoTheme("toString")).toBeNull();
     expect(holoTheme("cyan")).toBe("cyan");
+  });
+});
+
+describe("the platform's colour", () => {
+  it("is one of the palettes, and the default hologram follows it", () => {
+    expect(assistantSettingsSchema.parse({ name: "", backdrop: "cyan", palette: "teal" }).palette).toBe("teal");
+    expect(assistantSettingsSchema.safeParse({ name: "", backdrop: "cyan", palette: "pink" }).success).toBe(false);
+    expect(holoTheme("cyan", "teal")).toBe("teal");
+    expect(holoTheme("gold", "teal")).toBe("gold");
+    expect(holoTheme("off", "teal")).toBeNull();
+    expect(holoTheme("cyan", "nonsense")).toBe("cyan");
+    expect(holoTheme("teal", "blue")).toBeNull();
+    for (const p of PALETTES) expect(holoTheme("cyan", p)).not.toBeNull();
   });
 });

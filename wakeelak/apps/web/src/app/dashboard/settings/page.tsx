@@ -5,7 +5,7 @@ import { calendarToken, whatsappChannel } from "@/lib/data/channels";
 import { saveInvoiceSettingsAction } from "@/app/actions/invoices";
 import { BRIEF_HOURS, mailConfigured, templateBodies, HANDOFF_ALERTS } from "@wakeelak/channels";
 import { saveApprovalAction, saveBriefSettingsAction, saveReviewSettingsAction, sendBriefNowAction, saveAlertSettingsAction, saveAssistantAction } from "@/app/actions/growth";
-import { ASSISTANT_NAME_MAX, BACKDROPS, DEFAULT_ASSISTANT_NAME } from "@/lib/backdrop";
+import { ASSISTANT_NAME_MAX, BACKDROPS, DEFAULT_ASSISTANT_NAME, PALETTE_SWATCH, PALETTES, paletteOf } from "@/lib/backdrop";
 import { LOCALES, LOCALE_NAMES, toLocale } from "@wakeelak/i18n";
 import { CopyButton } from "@/components/CopyButton";
 import { ActionForm } from "@/components/ActionForm";
@@ -42,6 +42,19 @@ export default async function SettingsPage() {
           <label>{t("asst.name")}<span className="hint">{t("asst.nameHint")}</span>
             <input id="assistant-name" name="name" defaultValue={b.assistantName ?? ""} maxLength={ASSISTANT_NAME_MAX} dir="auto" autoComplete="off" placeholder={DEFAULT_ASSISTANT_NAME} />
           </label>
+          <fieldset className="palettes">
+            <legend>{t("pal.title")}</legend>
+            <p className="hint">{t("pal.hint")}</p>
+            <div>
+              {PALETTES.map((v) => (
+                <label key={v}>
+                  <input type="radio" name="palette" value={v} defaultChecked={paletteOf(b.palette) === v} />
+                  <i aria-hidden="true">{PALETTE_SWATCH[v].map((c) => <b key={c} style={{ background: c }} />)}</i>
+                  {t(`pal.${v}`)}
+                </label>
+              ))}
+            </div>
+          </fieldset>
           <label>{t("asst.look")}<span className="hint">{t("asst.lookHint")}</span>
             <select id="assistant-backdrop" name="backdrop" defaultValue={b.backdrop}>
               {BACKDROPS.map((v) => <option key={v} value={v}>{t(`asst.${v}`)}</option>)}

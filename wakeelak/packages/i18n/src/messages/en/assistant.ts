@@ -7,7 +7,7 @@ export const assistant = {
   "asst.invalidName": "Use letters, numbers and spaces only, up to 20 characters.",
   "asst.look": "Dashboard background",
   "asst.lookHint": "The moving hologram makes the dashboard dark. Turn it off for the plain look.",
-  "asst.cyan": "Blue hologram",
+  "asst.cyan": "Hologram in the platform's colour",
   "asst.violet": "Violet hologram",
   "asst.emerald": "Green hologram",
   "asst.gold": "Gold hologram",

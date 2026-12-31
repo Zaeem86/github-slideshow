@@ -1,3 +1,4 @@
+import type { Viewport } from "next";
 import Link from "next/link";
 import { logout } from "@/app/actions/auth";
 import { NavLinks, type NavItem } from "@/components/NavLinks";
@@ -8,14 +9,18 @@ import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { billingOverview } from "@/lib/data/billing";
 import { activeGrant } from "@/lib/data/support";
 import { formatter } from "@/lib/format";
-import { DEFAULT_ASSISTANT_NAME, holoTheme } from "@/lib/backdrop";
-import { INSTALL_VIEWPORT, INSTALLABLE } from "@/lib/install";
+import { DEFAULT_ASSISTANT_NAME, holoTheme, PALETTE_SWATCH, paletteOf } from "@/lib/backdrop";
+import { INSTALLABLE } from "@/lib/install";
 import { getT } from "@/lib/i18n";
 import { isPlatformAdmin } from "@/lib/platform";
 import { can, ROLE_KEYS } from "@/lib/permissions";
 
 export const metadata = INSTALLABLE;
-export const viewport = INSTALL_VIEWPORT;
+/** The phone's status bar takes the side bar's colour. */
+export async function generateViewport(): Promise<Viewport> {
+  const user = await requireUser();
+  return { themeColor: PALETTE_SWATCH[paletteOf(user.business.palette)][0] };
+}
 
 async function PlanBanner({ businessId, canBill }: { businessId: string; canBill: boolean }) {
   const { t } = await getT();
@@ -59,11 +64,12 @@ export default async function DashboardLayout({ children }: { children: React.Re
     ...(can(user.role, "settings:edit") ? [{ href: "/dashboard/settings", label: t("nav.settings") }] : []),
     ...(can(user.role, "billing:manage") ? [{ href: "/dashboard/billing", label: t("nav.billing") }] : []),
     { href: "/dashboard/support", label: t("sup.nav") },
+    ...(!user.support ? [{ href: "/dashboard/account", label: t("acct.nav") }] : []),
     ...(!user.support && isPlatformAdmin(user.email) ? [{ href: "/admin", label: t("nav.admin") }] : []),
   ];
-  const theme = holoTheme(user.business.backdrop);
+  const theme = holoTheme(user.business.backdrop, user.business.palette);
   return (
-    <div className={theme ? "shell holo-on" : "shell"}>
+    <div className={theme ? "shell holo-on" : "shell"} data-palette={paletteOf(user.business.palette)}>
       {theme && <Hologram theme={theme} name={user.business.assistantName ?? DEFAULT_ASSISTANT_NAME} className="holo-page" />}
       <nav className="nav" aria-label={t("nav.label")}>
         <Link href="/dashboard" className="logo">{t("app.name")}</Link>

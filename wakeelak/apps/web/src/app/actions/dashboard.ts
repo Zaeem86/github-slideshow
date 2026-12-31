@@ -1,10 +1,12 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { z } from "zod";
 import type { Role } from "@wakeelak/db/schema";
 import { userWith } from "@/lib/auth";
 import { EmailTakenError } from "@/lib/data/accounts";
 import { updateBusiness } from "@/lib/data/business";
-import { createService, deleteService, toggleService } from "@/lib/data/services";
+import { createService, deleteService, toggleService, updateService } from "@/lib/data/services";
 import { PlanLimitError } from "@wakeelak/agent";
 import { checkMemberLimit } from "@/lib/data/billing";
 import { cancelInvitation, createInvitation, hasOpenInvitation, INVITE_DAYS, renewInvitation } from "@/lib/data/invites";
@@ -43,6 +45,19 @@ export async function addService(_: FormState, form: FormData): Promise<FormStat
   await createService(user.business.id, { name, durationMin, priceMinor: Math.round(price * 100) });
   revalidatePath("/dashboard/services");
   return { ok: t("services.added", { name }) };
+}
+
+export async function updateServiceAction(_: FormState, form: FormData): Promise<FormState> {
+  const user = await userWith("services:manage");
+  if (!user) return denied();
+  const { t } = await getT();
+  const parsed = parseForm(serviceSchema, form, t);
+  if ("error" in parsed) return { error: parsed.error };
+  const id = z.uuid().safeParse(str(form, "id"));
+  const { name, price, durationMin } = parsed.data;
+  if (!id.success || !(await updateService(user.business.id, id.data, { name, durationMin, priceMinor: Math.round(price * 100) }))) return { error: t("svc.gone") };
+  revalidatePath("/dashboard/services");
+  redirect("/dashboard/services");
 }
 
 export async function toggleServiceAction(form: FormData) {
