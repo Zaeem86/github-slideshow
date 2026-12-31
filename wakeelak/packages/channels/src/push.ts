@@ -84,12 +84,14 @@ export async function deliverNotifications(now = new Date(), sender: PushSender 
   for (const n of due.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())) {
     const [b] = await db.select({ name: businesses.name, locale: businesses.locale, who: businesses.notifyWho }).from(businesses).where(eq(businesses.id, n.businessId)).limit(1);
     if (!b) continue;
-    const subs = await db.select({ id: pushSubscriptions.id, endpoint: pushSubscriptions.endpoint, p256dh: pushSubscriptions.p256dh, auth: pushSubscriptions.auth, locale: users.locale })
+    const subs = await db.select({ id: pushSubscriptions.id, endpoint: pushSubscriptions.endpoint, p256dh: pushSubscriptions.p256dh, auth: pushSubscriptions.auth, locale: users.locale, role: users.role })
       .from(pushSubscriptions).innerJoin(users, eq(users.id, pushSubscriptions.userId))
       .where(and(eq(users.businessId, n.businessId), b.who === "team" ? undefined : inArray(users.role, ["owner", "admin"])));
     for (const s of subs) {
       const locale = toLocale(s.locale ?? b.locale);
-      run.sent += await send([s], payloadFor(locale, b.name, translateMsg(translator(locale), n.text), n.link, n.kind === "booking" ? n.id : n.link), sender);
+      // the mailbox page is for those who manage it
+      const url = n.kind === "email" && s.role === "staff" ? "/dashboard/inbox" : n.link;
+      run.sent += await send([s], payloadFor(locale, b.name, translateMsg(translator(locale), n.text), url, n.kind === "booking" ? n.id : n.link), sender);
     }
   }
   return run;
@@ -119,5 +121,5 @@ export async function removePushSubscription(userId: string, endpoint: string) {
 /** A trial message to the member's own devices. */
 export async function sendTestPush(userId: string, locale: Locale, title: string, sender: PushSender = realSender) {
   const subs = await db.select().from(pushSubscriptions).where(eq(pushSubscriptions.userId, userId));
-  return send(subs, payloadFor(locale, title, translator(locale)("ntf.testBody"), "/dashboard/notifications", "test"), sender);
+  return send(subs, payloadFor(locale, title, translator(locale)("ntf.testBody"), "/dashboard/settings#alerts", "test"), sender);
 }

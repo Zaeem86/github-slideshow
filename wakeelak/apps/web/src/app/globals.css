@@ -394,3 +394,5 @@ label.agree input{width:20px;height:20px;min-height:0;flex:none;margin-top:2px;p
 .notices li.new a{border-color:var(--co2);font-weight:600}
 .nav .count{background:var(--bad);color:#fff;border-radius:99px;font-size:12px;padding:0 7px;margin-inline-start:6px}
 .push .inline{flex-wrap:wrap}
+#alerts h3{margin:20px 0 8px}
+#alerts form{margin-top:20px}

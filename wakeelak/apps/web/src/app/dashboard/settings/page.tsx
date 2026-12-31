@@ -10,11 +10,8 @@ import { LOCALES, LOCALE_NAMES, toLocale } from "@wakeelak/i18n";
 import { CopyButton } from "@/components/CopyButton";
 import { ActionForm } from "@/components/ActionForm";
 import { deleteAccountAction } from "@/app/actions/account";
-import { saveNotificationSettingsAction } from "@/app/actions/notifications";
-import { PushToggle } from "@/components/PushToggle";
-import { NOTIFY_EVENTS } from "@wakeelak/agent";
-import { pushAvailable, vapidKeys } from "@wakeelak/channels";
 import { Denied } from "@/components/Denied";
+import { NotificationsCard } from "@/components/NotificationsCard";
 import { requireUser } from "@/lib/auth";
 import { getBusiness } from "@/lib/data/business";
 import { getT, pageTitle } from "@/lib/i18n";
@@ -25,10 +22,18 @@ export const generateMetadata = pageTitle("nav.settings");
 
 export default async function SettingsPage() {
   const user = await requireUser();
-  if (!can(user.role, "settings:edit")) return <Denied />;
+  const { t } = await getT();
+  // every member has their notifications here; the rest is for those who may change settings
+  if (!can(user.role, "settings:edit")) {
+    return (
+      <>
+        <h1>{t("set.title")}</h1>
+        <NotificationsCard user={user} />
+      </>
+    );
+  }
   const b = await getBusiness(user.business.id);
   if (!b) return <Denied />;
-  const { t } = await getT();
   const customerLocale = toLocale(b.locale);
   const h = await headers();
   const origin = process.env.APP_URL ?? `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host")}`;
@@ -39,6 +44,8 @@ export default async function SettingsPage() {
   return (
     <>
       <h1>{t("set.title")}</h1>
+      <NotificationsCard user={user} choices={b} />
+
       <section className="card" style={{ maxWidth: 720 }} id="assistant">
         <h2>{t("asst.title")}</h2>
         <p className="mute" style={{ marginTop: 0 }}>{t("asst.body")}</p>
@@ -177,30 +184,6 @@ export default async function SettingsPage() {
           </label>
         </ActionForm>
         <p className="hint">{t("rev.needsWa")}</p>
-      </section>
-
-      <section className="card" style={{ maxWidth: 720 }} id="alerts">
-        <h2>{t("ntf.settings")}</h2>
-        <p className="mute" style={{ marginTop: 0 }}>{t("ntf.settingsBody")}</p>
-        <ActionForm action={saveNotificationSettingsAction} submit={t("common.save")} keepOnSuccess>
-          <fieldset className="perms">
-            <legend>{t("ntf.what")}</legend>
-            {NOTIFY_EVENTS.map((e) => (
-              <label key={e} className="agree">
-                <input type="checkbox" name="event" value={e} id={`ntf-${e}`} defaultChecked={b.notifyEvents.includes(e)} />
-                <span>{t(`ntf.e.${e}`)}</span>
-              </label>
-            ))}
-          </fieldset>
-          <label>{t("ntf.who")}
-            <select id="ntf-who" name="who" defaultValue={b.notifyWho}>
-              <option value="managers">{t("alert.managers")}</option>
-              <option value="team">{t("alert.team")}</option>
-            </select>
-          </label>
-        </ActionForm>
-        <h3 style={{ marginTop: 20 }}>{t("ntf.device")}</h3>
-        {pushAvailable() ? <PushToggle publicKey={(await vapidKeys()).publicKey} /> : <p className="hint">{t("ntf.notSetUp")}</p>}
       </section>
 
       <section className="card" style={{ maxWidth: 720 }} id="alert-mail">

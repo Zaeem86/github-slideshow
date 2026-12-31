@@ -56,7 +56,6 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const items: NavItem[] = internal ? [{ href: "/admin", label: t("nav.admin") }, { href: "/dashboard/account", label: t("acct.nav") }] : [
     { href: "/dashboard", label: t("nav.home") },
     { href: "/dashboard/inbox", label: t("nav.inbox") },
-    { href: "/dashboard/notifications", label: t("ntf.nav"), count: unread },
     ...(can(user.role, "email:manage") && !user.support ? [{ href: "/dashboard/email", label: t("eml.nav") }] : []),
     ...(can(user.role, "inbox:reply") && !user.support ? [{ href: "/dashboard/voice", label: t("vo.nav") }] : []),
     { href: "/dashboard/calendar", label: t("nav.calendar") },
@@ -65,7 +64,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
     { href: "/dashboard/services", label: t("nav.services") },
     { href: "/dashboard/team", label: t("nav.team") },
     ...(can(user.role, "analytics:view") ? [{ href: "/dashboard/analytics", label: t("nav.analytics") }] : []),
-    ...(can(user.role, "settings:edit") ? [{ href: "/dashboard/settings", label: t("nav.settings") }] : []),
+    { href: "/dashboard/settings", label: t("nav.settings"), count: unread },
     ...(can(user.role, "billing:manage") ? [{ href: "/dashboard/billing", label: t("nav.billing") }] : []),
     { href: "/dashboard/support", label: t("sup.nav") },
     ...(!user.support ? [{ href: "/dashboard/account", label: t("acct.nav") }] : []),
