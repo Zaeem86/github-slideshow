@@ -19,10 +19,11 @@ import { legal } from "./sv/legal";
 import { platform } from "./sv/platform";
 import { profile } from "./sv/profile";
 import { settings } from "./sv/settings";
+import { staff } from "./sv/staff";
 import { support } from "./sv/support";
 import { sync } from "./sv/sync";
 import { validation } from "./sv/validation";
 import { voice } from "./sv/voice";
 import { widget } from "./sv/widget";
 
-export const sv: Record<keyof typeof base, string> = { ...access, ...agent, ...alerts, ...analytics, ...approval, ...assistant, ...billing, ...brief, ...business, ...calendar, ...common, ...email, ...home, ...inbox, ...invoices, ...labels, ...legal, ...platform, ...profile, ...settings, ...support, ...sync, ...validation, ...voice, ...widget };
+export const sv: Record<keyof typeof base, string> = { ...access, ...agent, ...alerts, ...analytics, ...approval, ...assistant, ...billing, ...brief, ...business, ...calendar, ...common, ...email, ...home, ...inbox, ...invoices, ...labels, ...legal, ...platform, ...profile, ...settings, ...staff, ...support, ...sync, ...validation, ...voice, ...widget };

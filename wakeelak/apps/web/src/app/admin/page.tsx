@@ -11,7 +11,9 @@ import { platformBusinesses, platformFeedbackList } from "@/lib/data/platform";
 import { FEEDBACK_KIND_KEYS } from "@/lib/data/feedback";
 import { formatter } from "@/lib/format";
 import { getT } from "@/lib/i18n";
-import { isPlatformAdmin } from "@/lib/platform";
+import { logout } from "@/app/actions/auth";
+import { ownerBusinessId } from "@/lib/data/platform-team";
+import { platformCan } from "@/lib/platform";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getT();
@@ -29,11 +31,15 @@ function ago(d: Date | null, t: T, locale: Locale) {
 
 export default async function AdminPage() {
   const user = await requireUser();
-  if (!isPlatformAdmin(user.email)) notFound();
+  const access = user.platform;
+  if (user.support || !access) notFound();
   const { t, locale } = await getT();
   const { longDate } = formatter(locale);
   const TZ = user.business.timezone;
-  const [rows, feedback] = await Promise.all([platformBusinesses(), platformFeedbackList()]);
+  const can = { subscriptions: platformCan(access, "subscriptions"), suspend: platformCan(access, "suspend"), feedback: platformCan(access, "feedback"), support: platformCan(access, "support") };
+  const [rows, feedback, ownerBusiness] = await Promise.all([platformBusinesses(), can.feedback ? platformFeedbackList() : [], ownerBusinessId()]);
+  // assistants have no say over the platform owner's own business
+  const mine = (id: string) => !access.owner && id === ownerBusiness;
   const active = rows.filter((r) => r.ent.active).length;
   const paying = rows.filter((r) => r.ent.state === "active" || r.ent.state === "past_due").length;
   const quiet = rows.filter((r) => r.ent.active && (!r.lastMessage || Date.now() - r.lastMessage.getTime() > 7 * 86_400_000)).length;
@@ -41,7 +47,16 @@ export default async function AdminPage() {
 
   return (
     <main className="main admin">
-      <div className="inline"><h1>{t("nav.admin")}</h1><Link href="/dashboard">{t("adm.myDashboard")}</Link></div>
+      <div className="inline">
+        <h1>{t("nav.admin")}</h1>
+        {access.owner && <Link href="/admin/team">{t("pt.title")}</Link>}
+        {user.business.internal ? (
+          <>
+            <Link href="/dashboard/account">{t("acct.nav")}</Link>
+            <form action={logout}><button type="submit" className="btn ghost sm">{t("nav.logout")}</button></form>
+          </>
+        ) : <Link href="/dashboard">{t("adm.myDashboard")}</Link>}
+      </div>
       <div className="kpis">
         <div className="kpi"><span>{t("adm.businesses")}</span><b>{rows.length}</b></div>
         <div className="kpi"><span>{t("adm.active")}</span><b>{active}</b></div>
@@ -58,7 +73,7 @@ export default async function AdminPage() {
               {rows.map((r) => (
                 <tr key={r.b.id} data-business={r.b.name}>
                   <td><b>{r.b.name}</b><br /><small className="hint">{r.owner ?? "—"} · {r.b.type}</small><br />
-                    <Link href={`/admin/b/${r.b.id}`}>{t("adm.diagnose")}</Link>
+                    {can.support && !mine(r.b.id) && <Link href={`/admin/b/${r.b.id}`}>{t("adm.diagnose")}</Link>}
                     {r.supportAllowed && <span className="tag">{t("adm.accessAllowed")}</span>}
                   </td>
                   <td>
@@ -66,22 +81,24 @@ export default async function AdminPage() {
                     <br /><small className="hint">{r.ent.state === "trialing" || r.ent.state === "trial_ended" ? t("adm.trialUntil", { date: longDate(r.b.trialEndsAt, TZ) }) : r.b.currentPeriodEnd ? t("adm.until", { date: longDate(r.b.currentPeriodEnd, TZ) }) : ""}</small>
                   </td>
                   <td>{r.convs} / {r.ent.plan.conversations}</td>
-                  <td className="setup">
+                  <td><div className="setup">
                     <span className={r.services ? "y" : "n"}>{t("nav.services")}</span>
                     <span className={r.knowledge ? "y" : "n"}>{t("adm.knowledge")}</span>
                     <span className={r.whatsapp ? "y" : "n"}>WhatsApp</span>
                     {r.openHandoffs > 0 && <span className="n">{t("adm.openHandoffs", { count: r.openHandoffs })}</span>}
-                  </td>
+                  </div></td>
                   <td>{ago(r.lastMessage, t, locale)}</td>
-                  <td className="admin-actions">
+                  <td><div className="admin-actions">
+                    {!mine(r.b.id) && can.subscriptions && (<>
                     <form action={extendTrialAction}><input type="hidden" name="id" value={r.b.id} /><input type="hidden" name="days" value="14" /><button className="btn ghost sm">{t("adm.extend")}</button></form>
                     <form action={setPlanAction} className="inline-form">
                       <input type="hidden" name="id" value={r.b.id} />
                       <select name="plan" aria-label={t("adm.planOf", { name: r.b.name })} defaultValue="growth">{PAID_PLANS.map((p) => <option key={p} value={p}>{t(PLANS[p].name)}</option>)}</select>
                       <button className="btn ghost sm">{t("adm.activate30")}</button>
                     </form>
-                    {r.ent.active && <form action={suspendAction}><input type="hidden" name="id" value={r.b.id} /><button className="btn danger sm">{t("adm.suspend")}</button></form>}
-                  </td>
+                    </>)}
+                    {!mine(r.b.id) && can.suspend && r.ent.active && <form action={suspendAction}><input type="hidden" name="id" value={r.b.id} /><button className="btn danger sm">{t("adm.suspend")}</button></form>}
+                  </div></td>
                 </tr>
               ))}
             </tbody>
@@ -89,7 +106,7 @@ export default async function AdminPage() {
         </div>
       </section>
 
-      <section className="card">
+      {can.feedback && <section className="card">
         <h2>{t("adm.feedback")} {open > 0 && <span className="count">{open}</span>}</h2>
         {!feedback.length && <p className="hint">{t("adm.noFeedback")}</p>}
         <ul className="feedback-list">
@@ -107,7 +124,7 @@ export default async function AdminPage() {
             </li>
           ))}
         </ul>
-      </section>
+      </section>}
     </main>
   );
 }

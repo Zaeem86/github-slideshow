@@ -123,10 +123,13 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("support tools", () => {
     const sent: string[] = [];
     const log = vi.spyOn(console, "log").mockImplementation((s: string) => void sent.push(s));
     process.env.SMTP_URL = "log";
-    process.env.PLATFORM_ADMIN_EMAILS = "boss@wakeelak.fi";
+    // whoever signed up first runs the platform: make it a known account for this test
+    const boss = await business();
+    await dbm.db.delete(dbm.platformStaff);
+    await dbm.db.insert(dbm.platformStaff).values({ userId: boss.userId, owner: true });
     try {
       await feedback.notifyAdmins(f.id, "http://app.test");
-      expect(sent[0]).toContain("to=boss@wakeelak.fi");
+      expect(sent[0]).toContain(`to=${boss.email}`);
       expect(sent[0]).toContain(email);
       expect(sent[0]).toContain("Ei toimi {reply}");
       expect(await feedback.replyToFeedback(f.id, "Korjattu!", "http://app.test")).toBe("sent");
@@ -135,7 +138,6 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("support tools", () => {
       expect(sent[1]).toContain("http://app.test/dashboard/support");
     } finally {
       delete process.env.SMTP_URL;
-      delete process.env.PLATFORM_ADMIN_EMAILS;
       log.mockRestore();
     }
     const [saved] = await feedback.messagesFor(businessId, userId, false);

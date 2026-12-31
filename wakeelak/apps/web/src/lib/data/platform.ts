@@ -1,4 +1,4 @@
-import { desc, sql } from "drizzle-orm";
+import { desc, eq, sql } from "drizzle-orm";
 import { entitlements, usageMonth } from "@wakeelak/agent";
 import { businesses, db, platformFeedback } from "@wakeelak/db";
 
@@ -19,7 +19,7 @@ export async function platformBusinesses() {
     knowledge: sql<number>`(select count(*) from knowledge_chunks k where k.business_id = ${B_ID})::int`,
     supportAllowed: sql<boolean>`exists(select 1 from support_grants g where g.business_id = ${B_ID} and g.revoked_at is null and g.expires_at > now())`,
     openHandoffs: sql<number>`(select count(*) from handoffs h where h.business_id = ${B_ID} and h.resolved_at is null)::int`,
-  }).from(businesses).orderBy(desc(businesses.createdAt));
+  }).from(businesses).where(eq(businesses.internal, false)).orderBy(desc(businesses.createdAt));
   return rows.map((r) => ({
     ...r,
     lastMessage: r.lastMessage ? new Date(r.lastMessage) : null,

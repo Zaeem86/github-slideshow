@@ -43,3 +43,6 @@ export const emailChangedEmail = (locale: Locale, p: { to: string; name: string;
 /** To the new address: the sign-in email changes only when this link is used. */
 export const confirmEmailEmail = (locale: Locale, p: { to: string; name: string; link: string; minutes: number }) =>
   compose(locale, p.to, "mail.confirmEmailSubject", "mail.confirmEmailBody", "mail.confirmEmailButton", p.link, { name: p.name, minutes: p.minutes });
+
+export const platformInviteEmail = (locale: Locale, p: { to: string; name: string; inviter: string; link: string; days: number }) =>
+  compose(locale, p.to, "mail.platformInviteSubject", "mail.platformInviteBody", "mail.inviteButton", p.link, { name: p.name, inviter: p.inviter, days: p.days });

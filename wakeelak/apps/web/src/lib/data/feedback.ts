@@ -3,12 +3,12 @@ import { mailConfigured, sendMail } from "@wakeelak/channels";
 import { businesses, db, platformFeedback, users } from "@wakeelak/db";
 import { toLocale, translator, type MessageKey } from "@wakeelak/i18n";
 import { feedbackEmail, replyEmail } from "../emails";
-import { platformAdminEmails } from "../platform";
+import { staffToNotify } from "./platform-team";
 
 export const FEEDBACK_KINDS = ["idea", "bug", "praise", "other"] as const;
 export const FEEDBACK_KIND_KEYS: Record<string, MessageKey> = { idea: "fb.idea", bug: "fb.bug", praise: "fb.praise", other: "fb.other" };
 
-/** Emails every platform admin about a new message, in their language. Never fails the sender. */
+/** Emails everyone on the platform team who handles messages about a new one, in their language. Never fails the sender. */
 export async function notifyAdmins(feedbackId: string, appUrl: string) {
   if (!mailConfigured()) return;
   const [row] = await db.select({ f: platformFeedback, author: users.name, email: users.email, business: businesses.name })
@@ -17,9 +17,8 @@ export async function notifyAdmins(feedbackId: string, appUrl: string) {
     .leftJoin(users, eq(users.id, platformFeedback.userId))
     .where(eq(platformFeedback.id, feedbackId)).limit(1);
   if (!row) return;
-  for (const to of platformAdminEmails()) {
-    const [admin] = await db.select({ locale: users.locale }).from(users).where(eq(users.email, to)).limit(1);
-    const locale = toLocale(admin?.locale);
+  for (const { email: to, locale: own, bLocale } of await staffToNotify("feedback")) {
+    const locale = toLocale(own ?? bLocale);
     const kind = FEEDBACK_KIND_KEYS[row.f.kind] ?? "fb.other";
     try {
       await sendMail(feedbackEmail(locale, {

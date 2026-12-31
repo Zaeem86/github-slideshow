@@ -1,5 +1,6 @@
 import { holoTheme } from "@/lib/backdrop";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { translateMsg, type MessageKey } from "@wakeelak/i18n";
 import { requireUser } from "@/lib/auth";
 import { getDashboard } from "@/lib/data/dashboard";
@@ -17,6 +18,7 @@ const APPT: Record<string, [MessageKey, string]> = {
 
 export default async function DashboardHome() {
   const user = await requireUser();
+  if (user.business.internal) redirect("/admin");
   const { t, locale } = await getT();
   const f = formatter(locale);
   const { timezone: tz, currency } = user.business;

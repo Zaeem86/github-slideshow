@@ -1,7 +1,7 @@
 "use server";
 import { redirect } from "next/navigation";
 import { endSession, userWith } from "@/lib/auth";
-import { deleteBusiness } from "@/lib/data/account";
+import { deleteBusiness, PlatformOwnerError } from "@/lib/data/account";
 import { getT } from "@/lib/i18n";
 import type { FormState } from "@/lib/validation";
 
@@ -12,7 +12,8 @@ export async function deleteAccountAction(_: FormState, form: FormData): Promise
   if (String(form.get("confirm") ?? "").trim() !== user.business.name) return { error: t("set.deleteMismatch", { name: user.business.name }) };
   try {
     await deleteBusiness(user.business.id);
-  } catch {
+  } catch (e) {
+    if (e instanceof PlatformOwnerError) return { error: t("pt.ownerCantDelete") };
     return { error: t("set.deleteStripeFailed") };
   }
   await endSession();

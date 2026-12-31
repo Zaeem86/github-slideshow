@@ -34,6 +34,8 @@ export const businesses = pgTable("businesses", {
   phone: text("phone"),
   tone: toneEnum("tone").notNull().default("friendly"),
   agentInstructions: text("agent_instructions"),
+  /** The platform team's own workspace, where assistants' accounts live: not a customer, never listed */
+  internal: boolean("internal").notNull().default(false),
   /** Colours of the dashboard: blue | teal | bluegray | purple | gray */
   palette: text("palette").notNull().default("blue"),
   /** trial | starter | growth | business */
@@ -137,6 +139,29 @@ export const emailChanges = pgTable("email_changes", {
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   createdAt: createdAt(),
 }, (t) => [uniqueIndex("email_changes_token_uq").on(t.tokenHash), uniqueIndex("email_changes_user_uq").on(t.userId)]);
+
+/**
+ * Who runs the platform. The first account to sign up is its owner (only one, never changed by the app);
+ * the owner adds assistants and chooses what each may do.
+ */
+export const platformStaff = pgTable("platform_staff", {
+  userId: uuid("user_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),
+  owner: boolean("owner").notNull().default(false),
+  permissions: text("permissions").array().notNull().default(sql`'{}'::text[]`),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("platform_staff_one_owner_uq").on(t.owner).where(sql`${t.owner}`)]);
+
+/** An assistant invited by the owner who hasn't set a password yet. Only a hash of the link's token is stored. */
+export const platformInvites = pgTable("platform_invites", {
+  id: id(),
+  email: text("email").notNull(),
+  name: text("name").notNull(),
+  locale: text("locale").notNull(),
+  permissions: text("permissions").array().notNull().default(sql`'{}'::text[]`),
+  tokenHash: text("token_hash").notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("platform_invites_token_uq").on(t.tokenHash), uniqueIndex("platform_invites_email_uq").on(t.email)]);
 
 export const channels = pgTable("channels", {
   id: id(),

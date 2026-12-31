@@ -12,7 +12,6 @@ import { formatter } from "@/lib/format";
 import { DEFAULT_ASSISTANT_NAME, holoTheme, PALETTE_SWATCH, paletteOf } from "@/lib/backdrop";
 import { INSTALLABLE } from "@/lib/install";
 import { getT } from "@/lib/i18n";
-import { isPlatformAdmin } from "@/lib/platform";
 import { can, ROLE_KEYS } from "@/lib/permissions";
 
 export const metadata = INSTALLABLE;
@@ -50,7 +49,9 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const tz = user.business.timezone;
   // the owner and admins are told while support can look
   const grant = !user.support && can(user.role, "team:manage") ? await activeGrant(user.business.id) : null;
-  const items: NavItem[] = [
+  // the platform team's workspace is not a shop: its members need only the platform and their account
+  const internal = user.business.internal;
+  const items: NavItem[] = internal ? [{ href: "/admin", label: t("nav.admin") }, { href: "/dashboard/account", label: t("acct.nav") }] : [
     { href: "/dashboard", label: t("nav.home") },
     { href: "/dashboard/inbox", label: t("nav.inbox") },
     ...(can(user.role, "email:manage") && !user.support ? [{ href: "/dashboard/email", label: t("eml.nav") }] : []),
@@ -65,7 +66,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
     ...(can(user.role, "billing:manage") ? [{ href: "/dashboard/billing", label: t("nav.billing") }] : []),
     { href: "/dashboard/support", label: t("sup.nav") },
     ...(!user.support ? [{ href: "/dashboard/account", label: t("acct.nav") }] : []),
-    ...(!user.support && isPlatformAdmin(user.email) ? [{ href: "/admin", label: t("nav.admin") }] : []),
+    ...(user.platform ? [{ href: "/admin", label: t("nav.admin") }] : []),
   ];
   const theme = holoTheme(user.business.backdrop, user.business.palette);
   return (
@@ -101,7 +102,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
           </>
         ) : (
           <>
-            <PlanBanner businessId={user.business.id} canBill={can(user.role, "billing:manage")} />
+            {!internal && <PlanBanner businessId={user.business.id} canBill={can(user.role, "billing:manage")} />}
             {grant && (
               <div className="msg warn plan-banner" role="status">
                 <span>{t("sup.banner", { time: dateTime(grant.expiresAt, tz) })}</span>

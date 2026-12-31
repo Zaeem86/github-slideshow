@@ -1,5 +1,5 @@
 import { eq, sql } from "drizzle-orm";
-import { businesses, db, users } from "@wakeelak/db";
+import { businesses, db, platformStaff, users } from "@wakeelak/db";
 import { hashPassword, verifyPassword } from "@wakeelak/db/password";
 import { currencyFor } from "../validation";
 import { isUniqueViolation } from "./errors";
@@ -22,6 +22,8 @@ export async function createBusinessWithOwner(input: {
       const [owner] = await tx.insert(users)
         .values({ businessId: biz.id, name: input.ownerName, email: input.email, passwordHash, role: "owner" })
         .returning({ id: users.id });
+      // the very first account runs the platform: a unique index lets only one row be the owner's
+      await tx.insert(platformStaff).values({ userId: owner.id, owner: true }).onConflictDoNothing();
       return { businessId: biz.id, userId: owner.id };
     });
   } catch (e) {

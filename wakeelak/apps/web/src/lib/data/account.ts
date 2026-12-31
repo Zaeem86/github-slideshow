@@ -1,8 +1,8 @@
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { cancelSubscriptionNow, disconnectEmail, revokeCalendars } from "@wakeelak/channels";
 import {
   appointments, businesses, businessHours, calendarConnections, channels, conversations, customers, db, emailAccounts, emails, handoffs, invoices,
-  knowledgeChunks, messages, platformFeedback, reminders, replyDrafts, services, supportGrants, supportVisits, usage, users,
+  knowledgeChunks, messages, platformFeedback, platformStaff, reminders, replyDrafts, services, supportGrants, supportVisits, usage, users,
 } from "@wakeelak/db";
 
 /** كل بيانات المحل بصيغة JSON (حق المحل في نقل بياناته). لا أسرار: لا كلمات مرور ولا رموز. */
@@ -43,8 +43,18 @@ export async function exportBusiness(businessId: string) {
   };
 }
 
+export class PlatformOwnerError extends Error {}
+
+export async function runsThePlatform(businessId: string) {
+  const [r] = await db.select({ id: users.id }).from(platformStaff).innerJoin(users, eq(users.id, platformStaff.userId))
+    .where(and(eq(users.businessId, businessId), eq(platformStaff.owner, true))).limit(1);
+  return !!r;
+}
+
 /** يحذف المحل وكل بياناته نهائياً (الجداول مرتبطة بـ ON DELETE CASCADE)، ويلغي اشتراك Stripe إن وُجد. */
 export async function deleteBusiness(businessId: string) {
+  // the platform would be left without its owner, and the next person to sign up would become it
+  if (await runsThePlatform(businessId)) throw new PlatformOwnerError();
   // the mailbox first: a Google grant it shares with a calendar is then revoked with the calendar
   await disconnectEmail(businessId);
   await revokeCalendars({ businessId });

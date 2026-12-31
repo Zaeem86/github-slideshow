@@ -100,7 +100,6 @@ cp .env.example .env && chmod 600 .env
 | `POSTGRES_PASSWORD` | ناتج `openssl rand -hex 24` |
 | `ENCRYPTION_KEY` | ناتج `openssl rand -base64 32`. **احفظه خارج الخادم أيضاً:** فقدانه يعني إعادة ربط واتساب لكل المحلات |
 | `ANTHROPIC_API_KEY` | مفتاح Claude من Console. النموذج الافتراضي يتطلب احتفاظ Anthropic بالبيانات 30 يوماً؛ غيّر `AGENT_MODEL` إن كان ذلك غير مقبول لكم |
-| `PLATFORM_ADMIN_EMAILS` | بريد فريقكم. **سجّل حساباتكم بهذه العناوين فور التشغيل وقبل نشر الرابط:** التسجيل لا يتحقق من ملكية البريد، ومن يسجّل بها أولاً يصير مشرف المنصة |
 | `SUPPORT_EMAIL`، `SUPPORT_WHATSAPP` | كيف يصل إليكم أصحاب المحلات (اختياري لكن مستحسن) |
 | `WHATSAPP_APP_SECRET`، `WHATSAPP_VERIFY_TOKEN` | من تطبيق Meta (المرحلة 4). الثاني نص عشوائي تختاره أنت |
 | `STRIPE_*` | اتركها فارغة إن لم تفعّل Stripe بعد |
@@ -127,6 +126,16 @@ curl -s https://app.example.com/api/health
 > **الصفحات القانونية:** `/privacy` و`/terms` (وفيها اتفاقية معالجة البيانات) و`/cookies` باللغات الأربع، تصف ما تفعله المنصة فعلاً. لكنها نموذج كتبه مساعد برمجي، لا محامٍ: راجعها مع محامٍ مختص بحماية البيانات في فنلندا قبل استقبال المحلات. إن غيّرت نصوصها تغييراً جوهرياً فحدّث `LEGAL_VERSION` في `apps/web/src/lib/legal.ts`؛ كل محل يُسجَّل معه رقم النسخة التي وافق عليها مالكه وتاريخ الموافقة.
 
 > لا تشغّل `npm run db:seed` على الخادم: يضيف محلاً تجريبياً بكلمات مرور معروفة.
+
+### سجّل حساب المشرف فوراً
+
+**أول حساب يُسجَّل هو مشرف المنصة.** افتح `https://app.example.com/signup` وسجّل حسابك مباشرة بعد التشغيل، وقبل أن تنشر الرابط لأحد. تأكد أن «إدارة المنصة» ظهرت في القائمة، ثم أضف مساعديك من «فريق المنصة».
+
+إن سبقك أحد، أو أردت نقل الإشراف إلى حساب آخر (بعد تسجيله)، فمن الخادم:
+
+```bash
+docker compose -f docker-compose.yml -f deploy/docker-compose.prod.yml exec postgres psql -U postgres -d wakeelak -c "UPDATE platform_staff SET user_id = (SELECT id FROM users WHERE lower(email) = lower('you@example.com')) WHERE owner"
+```
 
 ## المرحلة 4: ربط الخدمات الخارجية
 

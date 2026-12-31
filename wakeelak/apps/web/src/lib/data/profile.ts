@@ -1,7 +1,6 @@
 import { and, eq, gt, isNull, ne, sql } from "drizzle-orm";
 import { businesses, db, emailChanges, passwordResets, sessions, users } from "@wakeelak/db";
 import { hashPassword, verifyPassword } from "@wakeelak/db/password";
-import { isPlatformAdmin } from "../platform";
 import { EmailTakenError } from "./accounts";
 import { isUniqueViolation } from "./errors";
 import { hashToken, newToken } from "./tokens";
@@ -34,8 +33,6 @@ export async function requestEmailChange(userId: string, email: string, password
   const u = await checkPassword(userId, password);
   const next = email.toLowerCase();
   if (u.email.toLowerCase() === next) return null;
-  // admin rights go by address, and signing up does not verify one: the team's addresses are not up for grabs
-  if (isPlatformAdmin(next)) throw new EmailTakenError();
   const [taken] = await db.select({ id: users.id }).from(users).where(eq(sql`lower(${users.email})`, next)).limit(1);
   if (taken) throw new EmailTakenError();
   const { token, hash } = newToken();

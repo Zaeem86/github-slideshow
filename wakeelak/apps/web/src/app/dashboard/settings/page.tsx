@@ -240,10 +240,10 @@ export default async function SettingsPage() {
           <details className="danger-zone">
             <summary>{t("set.delete")}</summary>
             <p className="hint">{t("set.deleteBody")}</p>
-            <ActionForm action={deleteAccountAction} submit={t("set.deleteSubmit")} pendingLabel={t("set.deleting")} danger>
+            {user.platform?.owner ? <p className="hint">{t("pt.ownerCantDelete")}</p> : (<ActionForm action={deleteAccountAction} submit={t("set.deleteSubmit")} pendingLabel={t("set.deleting")} danger>
               <label htmlFor="del-confirm">{t("set.deleteConfirm")} <b>{user.business.name}</b></label>
               <input id="del-confirm" name="confirm" autoComplete="off" required />
-            </ActionForm>
+            </ActionForm>)}
           </details>
         </section>
       )}

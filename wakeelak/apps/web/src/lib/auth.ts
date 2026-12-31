@@ -4,10 +4,11 @@ import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { and, eq, gt } from "drizzle-orm";
-import { businesses, db, sessions, users, type Role } from "@wakeelak/db";
+import { businesses, db, platformStaff, sessions, users, type Role } from "@wakeelak/db";
+import { mayTouch } from "./data/platform-team";
 import { visitedBusiness } from "./data/support";
 import { can, type Action } from "./permissions";
-import { isPlatformAdmin } from "./platform";
+import { knownPermissions, platformCan, type PlatformAccess } from "./platform";
 
 const COOKIE = "wk_session";
 /** Set while someone from the platform team looks at a business that allowed it (see src/proxy.ts). */
@@ -50,7 +51,9 @@ export type CurrentUser = {
   role: Role;
   /** Dashboard language chosen by the user, or null */
   locale: string | null;
-  business: { id: string; name: string; timezone: string; currency: string; locale: string; assistantName: string | null; backdrop: string; palette: string };
+  business: { id: string; name: string; timezone: string; currency: string; locale: string; assistantName: string | null; backdrop: string; palette: string; internal: boolean };
+  /** Rights over the platform itself, or null */
+  platform: PlatformAccess | null;
   /** A support visit: the dashboard of another business, read-only. */
   support: { until: Date; adminName: string } | null;
 };
@@ -62,17 +65,20 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   const [row] = await db
     .select({
       id: users.id, name: users.name, email: users.email, role: users.role, locale: users.locale,
-      bId: businesses.id, bName: businesses.name, tz: businesses.timezone, cur: businesses.currency, bLocale: businesses.locale, assistant: businesses.assistantName, backdrop: businesses.backdrop, palette: businesses.palette,
+      bId: businesses.id, bName: businesses.name, tz: businesses.timezone, cur: businesses.currency, bLocale: businesses.locale, assistant: businesses.assistantName, backdrop: businesses.backdrop, palette: businesses.palette, internal: businesses.internal,
+      pOwner: platformStaff.owner, pPermissions: platformStaff.permissions,
     })
     .from(sessions)
     .innerJoin(users, eq(users.id, sessions.userId))
     .innerJoin(businesses, eq(businesses.id, users.businessId))
+    .leftJoin(platformStaff, eq(platformStaff.userId, users.id))
     .where(and(eq(sessions.tokenHash, sha256(token)), gt(sessions.expiresAt, new Date())))
     .limit(1);
   if (!row) return null;
   const self: CurrentUser = {
     id: row.id, name: row.name, email: row.email, role: row.role, locale: row.locale, support: null,
-    business: { id: row.bId, name: row.bName, timezone: row.tz, currency: row.cur, locale: row.bLocale, assistantName: row.assistant, backdrop: row.backdrop, palette: row.palette },
+    platform: row.pOwner === null ? null : { owner: row.pOwner, permissions: knownPermissions(row.pPermissions ?? []) },
+    business: { id: row.bId, name: row.bName, timezone: row.tz, currency: row.cur, locale: row.bLocale, assistantName: row.assistant, backdrop: row.backdrop, palette: row.palette, internal: row.internal },
   };
   const visit = (await cookies()).get(SUPPORT_COOKIE)?.value;
   return visit ? supportView(self, visit) : self;
@@ -84,8 +90,9 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
  * ended goes to the exit route, which removes the cookie.
  */
 async function supportView(admin: CurrentUser, token: string): Promise<CurrentUser> {
-  const visit = isPlatformAdmin(admin.email) ? await visitedBusiness(token, admin.email) : null;
-  if (!visit) redirect("/api/support/exit");
+  // checked on every request: rights the owner takes away end an open visit at once
+  const visit = platformCan(admin.platform, "support") ? await visitedBusiness(token, admin.email) : null;
+  if (!visit || !(await mayTouch(admin.platform!, visit.businessId))) redirect("/api/support/exit");
   const [row] = await db
     .select({ id: users.id, name: users.name, email: users.email, bId: businesses.id, bName: businesses.name, tz: businesses.timezone, cur: businesses.currency, bLocale: businesses.locale, assistant: businesses.assistantName, backdrop: businesses.backdrop, palette: businesses.palette })
     .from(users)
@@ -94,8 +101,8 @@ async function supportView(admin: CurrentUser, token: string): Promise<CurrentUs
     .limit(1);
   if (!row) redirect("/api/support/exit");
   return {
-    id: row.id, name: row.name, email: row.email, role: "admin", locale: admin.locale,
-    business: { id: row.bId, name: row.bName, timezone: row.tz, currency: row.cur, locale: row.bLocale, assistantName: row.assistant, backdrop: row.backdrop, palette: row.palette },
+    id: row.id, name: row.name, email: row.email, role: "admin", locale: admin.locale, platform: null,
+    business: { id: row.bId, name: row.bName, timezone: row.tz, currency: row.cur, locale: row.bLocale, assistantName: row.assistant, backdrop: row.backdrop, palette: row.palette, internal: false },
     support: { until: visit.until, adminName: admin.name },
   };
 }
@@ -110,5 +117,7 @@ export async function requireUser(): Promise<CurrentUser> {
 export async function userWith(action: Action): Promise<CurrentUser | null> {
   const user = await getCurrentUser();
   // a support visit changes nothing
-  return user && !user.support && can(user.role, action) ? user : null;
+  if (!user || user.support || !can(user.role, action)) return null;
+  // the platform team's workspace is no shop: nothing to do there but look after one's own account
+  return user.business.internal && action !== "dashboard:view" ? null : user;
 }

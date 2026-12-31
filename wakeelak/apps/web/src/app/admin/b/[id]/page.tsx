@@ -8,7 +8,8 @@ import { diagnose, platformChecks, type Check } from "@/lib/data/diagnosis";
 import { activeGrant } from "@/lib/data/support";
 import { formatter } from "@/lib/format";
 import { getT } from "@/lib/i18n";
-import { isPlatformAdmin } from "@/lib/platform";
+import { mayTouch } from "@/lib/data/platform-team";
+import { platformCan } from "@/lib/platform";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getT();
@@ -31,11 +32,11 @@ function Checks({ list, t }: { list: Check[]; t: T }) {
 
 export default async function DiagnosisPage({ params }: { params: Promise<{ id: string }> }) {
   const user = await requireUser();
-  if (!isPlatformAdmin(user.email)) notFound();
+  if (user.support || !platformCan(user.platform, "support")) notFound();
   const { id } = await params;
-  if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
+  if (!/^[0-9a-f-]{36}$/.test(id) || !(await mayTouch(user.platform!, id))) notFound();
   const [result, platform, grant] = await Promise.all([diagnose(id), platformChecks(), activeGrant(id)]);
-  if (!result) notFound();
+  if (!result || result.business.internal) notFound();
   const { t, locale } = await getT();
   const { dateTime } = formatter(locale);
   return (

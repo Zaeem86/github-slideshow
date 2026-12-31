@@ -9,11 +9,9 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("my account and editing a servic
   let profile: typeof import("@/lib/data/profile");
   let resets: typeof import("@/lib/data/password-resets");
   let services: typeof import("@/lib/data/services");
-  const admins = process.env.PLATFORM_ADMIN_EMAILS;
   const mail = () => `${randomUUID()}@t.local`;
 
   beforeAll(async () => {
-    process.env.PLATFORM_ADMIN_EMAILS = "Boss@Platform.test";
     dbm = await import("@wakeelak/db");
     orm = await import("drizzle-orm");
     const { migrate } = await import("drizzle-orm/node-postgres/migrator");
@@ -23,7 +21,6 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("my account and editing a servic
     resets = await import("@/lib/data/password-resets");
     services = await import("@/lib/data/services");
   });
-  afterAll(() => { process.env.PLATFORM_ADMIN_EMAILS = admins; });
 
   async function owner() {
     const email = mail();
@@ -32,11 +29,10 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("my account and editing a servic
   }
   const session = async (userId: string, tokenHash: string) => { await dbm.db.insert(dbm.sessions).values({ userId, tokenHash, expiresAt: new Date(Date.now() + 60_000) }); };
 
-  it("asks for the email change with the password, and never for a taken or a platform address", async () => {
+  it("asks for the email change with the password, and never for a taken address", async () => {
     const a = await owner(), b = await owner();
     await expect(profile.requestEmailChange(a.userId, mail(), "wrong-password")).rejects.toBeInstanceOf(profile.WrongPasswordError);
     await expect(profile.requestEmailChange(a.userId, b.email.toUpperCase(), "12345678")).rejects.toBeInstanceOf(accounts.EmailTakenError);
-    await expect(profile.requestEmailChange(a.userId, "boss@platform.test", "12345678")).rejects.toBeInstanceOf(accounts.EmailTakenError);
     expect(await profile.requestEmailChange(a.userId, a.email.toUpperCase(), "12345678")).toBeNull();
     expect(await profile.pendingEmail(a.userId)).toBeNull();
   });
