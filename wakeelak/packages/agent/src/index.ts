@@ -13,3 +13,4 @@ export * from "./plans";
 export * from "./drafts";
 export * from "./sort-email";
 export * from "./compose";
+export * from "./notifications";

@@ -4,7 +4,7 @@ import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { and, eq, gt } from "drizzle-orm";
-import { businesses, db, platformStaff, sessions, users, type Role } from "@wakeelak/db";
+import { businesses, db, platformStaff, pushSubscriptions, sessions, users, type Role } from "@wakeelak/db";
 import { mayTouch } from "./data/platform-team";
 import { visitedBusiness } from "./data/support";
 import { can, type Action } from "./permissions";
@@ -34,7 +34,11 @@ export async function startSession(userId: string) {
 export async function endSession() {
   const jar = await cookies();
   const token = jar.get(COOKIE)?.value;
-  if (token) await db.delete(sessions).where(eq(sessions.tokenHash, sha256(token)));
+  if (token) {
+    // this browser stops being notified for whoever signs out of it
+    await db.delete(pushSubscriptions).where(eq(pushSubscriptions.sessionHash, sha256(token)));
+    await db.delete(sessions).where(eq(sessions.tokenHash, sha256(token)));
+  }
   jar.delete(COOKIE);
 }
 

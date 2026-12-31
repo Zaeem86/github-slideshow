@@ -16,6 +16,7 @@ import { inbox } from "./fi/inbox";
 import { invoices } from "./fi/invoices";
 import { labels } from "./fi/labels";
 import { legal } from "./fi/legal";
+import { notify } from "./fi/notify";
 import { platform } from "./fi/platform";
 import { profile } from "./fi/profile";
 import { settings } from "./fi/settings";
@@ -26,4 +27,4 @@ import { validation } from "./fi/validation";
 import { voice } from "./fi/voice";
 import { widget } from "./fi/widget";
 
-export const fi: Record<keyof typeof base, string> = { ...access, ...agent, ...alerts, ...analytics, ...approval, ...assistant, ...billing, ...brief, ...business, ...calendar, ...common, ...email, ...home, ...inbox, ...invoices, ...labels, ...legal, ...platform, ...profile, ...settings, ...staff, ...support, ...sync, ...validation, ...voice, ...widget };
+export const fi: Record<keyof typeof base, string> = { ...access, ...agent, ...alerts, ...analytics, ...approval, ...assistant, ...billing, ...brief, ...business, ...calendar, ...common, ...email, ...home, ...inbox, ...invoices, ...labels, ...legal, ...notify, ...platform, ...profile, ...settings, ...staff, ...support, ...sync, ...validation, ...voice, ...widget };

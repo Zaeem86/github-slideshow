@@ -10,6 +10,10 @@ import { LOCALES, LOCALE_NAMES, toLocale } from "@wakeelak/i18n";
 import { CopyButton } from "@/components/CopyButton";
 import { ActionForm } from "@/components/ActionForm";
 import { deleteAccountAction } from "@/app/actions/account";
+import { saveNotificationSettingsAction } from "@/app/actions/notifications";
+import { PushToggle } from "@/components/PushToggle";
+import { NOTIFY_EVENTS } from "@wakeelak/agent";
+import { pushAvailable, vapidKeys } from "@wakeelak/channels";
 import { Denied } from "@/components/Denied";
 import { requireUser } from "@/lib/auth";
 import { getBusiness } from "@/lib/data/business";
@@ -176,6 +180,30 @@ export default async function SettingsPage() {
       </section>
 
       <section className="card" style={{ maxWidth: 720 }} id="alerts">
+        <h2>{t("ntf.settings")}</h2>
+        <p className="mute" style={{ marginTop: 0 }}>{t("ntf.settingsBody")}</p>
+        <ActionForm action={saveNotificationSettingsAction} submit={t("common.save")} keepOnSuccess>
+          <fieldset className="perms">
+            <legend>{t("ntf.what")}</legend>
+            {NOTIFY_EVENTS.map((e) => (
+              <label key={e} className="agree">
+                <input type="checkbox" name="event" value={e} id={`ntf-${e}`} defaultChecked={b.notifyEvents.includes(e)} />
+                <span>{t(`ntf.e.${e}`)}</span>
+              </label>
+            ))}
+          </fieldset>
+          <label>{t("ntf.who")}
+            <select id="ntf-who" name="who" defaultValue={b.notifyWho}>
+              <option value="managers">{t("alert.managers")}</option>
+              <option value="team">{t("alert.team")}</option>
+            </select>
+          </label>
+        </ActionForm>
+        <h3 style={{ marginTop: 20 }}>{t("ntf.device")}</h3>
+        {pushAvailable() ? <PushToggle publicKey={(await vapidKeys()).publicKey} /> : <p className="hint">{t("ntf.notSetUp")}</p>}
+      </section>
+
+      <section className="card" style={{ maxWidth: 720 }} id="alert-mail">
         <h2>{t("alert.title")}</h2>
         <p className="mute" style={{ marginTop: 0 }}>{t("alert.body")}</p>
         {!mailConfigured() && <p className="hint">{t("alert.noMail")}</p>}

@@ -1,5 +1,5 @@
 import { and, eq, gt, isNull, sql } from "drizzle-orm";
-import { businesses, db, emailChanges, passwordResets, sessions, users } from "@wakeelak/db";
+import { businesses, db, emailChanges, passwordResets, pushSubscriptions, sessions, users } from "@wakeelak/db";
 import { hashPassword } from "@wakeelak/db/password";
 import { hashToken, newToken } from "./tokens";
 
@@ -41,6 +41,7 @@ export async function completePasswordReset(token: string, password: string) {
     await tx.update(passwordResets).set({ usedAt: new Date() }).where(eq(passwordResets.id, r.id));
     await tx.delete(sessions).where(eq(sessions.userId, r.userId));
     await tx.delete(emailChanges).where(eq(emailChanges.userId, r.userId));
+    await tx.delete(pushSubscriptions).where(eq(pushSubscriptions.userId, r.userId));
     return { userId: r.userId };
   });
 }

@@ -1,5 +1,6 @@
 import type { Viewport } from "next";
 import Link from "next/link";
+import { unreadCount } from "@/lib/data/notifications";
 import { logout } from "@/app/actions/auth";
 import { NavLinks, type NavItem } from "@/components/NavLinks";
 import { requireUser } from "@/lib/auth";
@@ -51,9 +52,11 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const grant = !user.support && can(user.role, "team:manage") ? await activeGrant(user.business.id) : null;
   // the platform team's workspace is not a shop: its members need only the platform and their account
   const internal = user.business.internal;
+  const unread = internal || user.support ? 0 : await unreadCount(user.business.id, user.id);
   const items: NavItem[] = internal ? [{ href: "/admin", label: t("nav.admin") }, { href: "/dashboard/account", label: t("acct.nav") }] : [
     { href: "/dashboard", label: t("nav.home") },
     { href: "/dashboard/inbox", label: t("nav.inbox") },
+    { href: "/dashboard/notifications", label: t("ntf.nav"), count: unread },
     ...(can(user.role, "email:manage") && !user.support ? [{ href: "/dashboard/email", label: t("eml.nav") }] : []),
     ...(can(user.role, "inbox:reply") && !user.support ? [{ href: "/dashboard/voice", label: t("vo.nav") }] : []),
     { href: "/dashboard/calendar", label: t("nav.calendar") },

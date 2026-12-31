@@ -16,6 +16,7 @@ import { inbox } from "./ar/inbox";
 import { invoices } from "./ar/invoices";
 import { labels } from "./ar/labels";
 import { legal } from "./ar/legal";
+import { notify } from "./ar/notify";
 import { platform } from "./ar/platform";
 import { profile } from "./ar/profile";
 import { settings } from "./ar/settings";
@@ -26,4 +27,4 @@ import { validation } from "./ar/validation";
 import { voice } from "./ar/voice";
 import { widget } from "./ar/widget";
 
-export const ar: Record<keyof typeof base, string> = { ...access, ...agent, ...alerts, ...analytics, ...approval, ...assistant, ...billing, ...brief, ...business, ...calendar, ...common, ...email, ...home, ...inbox, ...invoices, ...labels, ...legal, ...platform, ...profile, ...settings, ...staff, ...support, ...sync, ...validation, ...voice, ...widget };
+export const ar: Record<keyof typeof base, string> = { ...access, ...agent, ...alerts, ...analytics, ...approval, ...assistant, ...billing, ...brief, ...business, ...calendar, ...common, ...email, ...home, ...inbox, ...invoices, ...labels, ...legal, ...notify, ...platform, ...profile, ...settings, ...staff, ...support, ...sync, ...validation, ...voice, ...widget };

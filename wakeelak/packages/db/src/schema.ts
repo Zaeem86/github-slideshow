@@ -57,6 +57,10 @@ export const businesses = pgTable("businesses", {
   /** Who is emailed when a conversation needs a person: "off", "managers" (owner and admins) or "team" */
   handoffAlerts: text("handoff_alerts").notNull().default("managers"),
   handoffNoticeAt: timestamp("handoff_notice_at", { withTimezone: true }),
+  /** What the assistant tells the team about, in the app and on their devices */
+  notifyEvents: text("notify_events").array().notNull().default(sql`'{handoff,draft,booking,email}'::text[]`),
+  /** Whose devices are notified: "managers" (owner and admins) or "team" */
+  notifyWho: text("notify_who").notNull().default("managers"),
   /** What the owner calls the AI assistant; null = no name */
   assistantName: text("assistant_name"),
   /** Color of the hologram behind the dashboard, or "off" */
@@ -86,6 +90,8 @@ export const users = pgTable("users", {
   role: roleEnum("role").notNull().default("staff"),
   /** Dashboard language chosen by this user; null = the business's language */
   locale: text("locale"),
+  /** When this member last opened the notifications page */
+  notificationsSeenAt: timestamp("notifications_seen_at", { withTimezone: true }),
   createdAt: createdAt(),
 }, (t) => [uniqueIndex("users_email_uq").on(sql`lower(${t.email})`)]);
 
@@ -162,6 +168,36 @@ export const platformInvites = pgTable("platform_invites", {
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   createdAt: createdAt(),
 }, (t) => [uniqueIndex("platform_invites_token_uq").on(t.tokenHash), uniqueIndex("platform_invites_email_uq").on(t.email)]);
+
+/** What the assistant told a business's team. `text` is a translatable message, without customers' names or words. */
+export const notifications = pgTable("notifications", {
+  id: id(),
+  businessId: businessId(),
+  /** handoff | draft | booking | email */
+  kind: text("kind").notNull(),
+  text: text("text").notNull(),
+  link: text("link").notNull(),
+  createdAt: createdAt(),
+  /** When it was sent to devices (or found to have none to go to) */
+  pushedAt: timestamp("pushed_at", { withTimezone: true }),
+}, (t) => [index("notifications_business_idx").on(t.businessId, t.createdAt), index("notifications_unpushed_idx").on(t.createdAt).where(sql`${t.pushedAt} is null`)]);
+
+/** A browser or phone that asked to be notified. Tied to the sign-in it was made in, so signing out ends it. */
+export const pushSubscriptions = pgTable("push_subscriptions", {
+  id: id(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  sessionHash: text("session_hash").notNull(),
+  endpoint: text("endpoint").notNull(),
+  p256dh: text("p256dh").notNull(),
+  auth: text("auth").notNull(),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("push_subscriptions_endpoint_uq").on(t.endpoint), index("push_subscriptions_user_idx").on(t.userId)]);
+
+/** Keys the platform makes for itself, stored encrypted with ENCRYPTION_KEY. */
+export const appSecrets = pgTable("app_secrets", {
+  name: text("name").primaryKey(),
+  value: text("value").notNull(),
+});
 
 export const channels = pgTable("channels", {
   id: id(),

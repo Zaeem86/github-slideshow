@@ -1,3 +1,4 @@
+import { noteBooking } from "./notifications";
 import { msg } from "@wakeelak/i18n";
 import type { Feature } from "./plans";
 import type Anthropic from "@anthropic-ai/sdk";
@@ -21,6 +22,8 @@ export type ToolContext = {
   dryRun?: boolean;
   /** Approval mode: calendar changes are checked but not made; they are returned as actions to run on approval */
   defer?: boolean;
+  /** A member approved this action: they need no notification of it */
+  byStaff?: boolean;
   now?: Date;
   /** The business's plan features. Without them every tool is available (tests). */
   features?: ReadonlySet<Feature>;
@@ -232,6 +235,7 @@ export async function executeTool(ctx: ToolContext, name: string, input: unknown
     try {
       if (isStr(args.customer_name)) await rememberCustomerName(businessId, ctx.customerId, args.customer_name);
       const appt = await bookAppointment({ businessId, customerId: ctx.customerId, serviceId: service.id, startsAt, source: "agent", conversationId: ctx.conversationId, enforceHours: true, now });
+      if (!ctx.byStaff) await noteBooking(businessId, "booked", { service: appt.serviceName, date, time });
       return { content: `Booked. Booking id: ${appt.id}\nService: ${appt.serviceName}\nTime: ${when}${appt.staffName ? `\nWith: ${appt.staffName}` : ""}\nConfirm the details to the customer briefly, and tell them they will get a reminder before the appointment.` };
     } catch (e) {
       if (e instanceof SlotUnavailableError) {
@@ -261,7 +265,9 @@ export async function executeTool(ctx: ToolContext, name: string, input: unknown
       return { content: deferred(`Prepared: cancelling the appointment on ${humanDate(appt.date)} ${appt.date} at ${appt.time}.`), action: { name: "cancel_appointment", input: args, info: { service: appt.service, date: appt.date, time: appt.time } } };
     }
     try {
+      const was = await upcoming(businessId, ctx.customerId, id, now);
       await cancelAppointment({ businessId, id, customerId: ctx.customerId, note: msg("note.cancelledByCustomer") });
+      if (was && !ctx.byStaff) await noteBooking(businessId, "cancelled", was);
       return { content: "The appointment was cancelled and its reminders stopped. Confirm the cancellation to the customer briefly." };
     } catch (e) {
       if (e instanceof BookingNotFoundError) return { content: "This customer has no upcoming appointment with that id.", isError: true };
@@ -320,7 +326,9 @@ async function reschedule(ctx: ToolContext, args: Record<string, unknown>, date:
     return { content: deferred(`Prepared: moving the appointment to ${when}.`), action: { name: "reschedule_appointment", input: args, info: { service: appt.service, date, time, fromDate: appt.date, fromTime: appt.time } } };
   }
   try {
+    const was = await upcoming(ctx.businessId, ctx.customerId, id, now);
     await rescheduleAppointment({ businessId: ctx.businessId, id, customerId: ctx.customerId, startsAt: zonedTime(date, time, tz), enforceHours: true, now });
+    if (!ctx.byStaff) await noteBooking(ctx.businessId, "moved", { service: was?.service, date, time });
     return { content: `The appointment was moved to ${when}. Confirm the new time to the customer.` };
   } catch (e) {
     if (e instanceof BookingNotFoundError) return { content: "This customer has no upcoming appointment with that id.", isError: true };

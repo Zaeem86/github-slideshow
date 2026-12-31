@@ -42,7 +42,7 @@ export async function approveDraft(businessId: string, draftId: string, body: st
       if (!last || now.getTime() - last.at.getTime() > WINDOW_MS) return { ok: false, why: "window" };
     }
     const [b] = await db.select().from(businesses).where(eq(businesses.id, businessId)).limit(1);
-    const ctx = { businessId, customerId: d.customerId, conversationId, features: entitlements(b, now).features, now };
+    const ctx = { businessId, customerId: d.customerId, conversationId, features: entitlements(b, now).features, now, byStaff: true };
     // claim the draft, so a second click or a colleague can't send it too
     const [claimed] = await db.delete(replyDrafts).where(eq(replyDrafts.id, draftId)).returning();
     if (!claimed) return { ok: false, why: "gone" };

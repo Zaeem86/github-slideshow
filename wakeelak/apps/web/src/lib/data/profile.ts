@@ -1,5 +1,5 @@
 import { and, eq, gt, isNull, ne, sql } from "drizzle-orm";
-import { businesses, db, emailChanges, passwordResets, sessions, users } from "@wakeelak/db";
+import { businesses, db, emailChanges, passwordResets, pushSubscriptions, sessions, users } from "@wakeelak/db";
 import { hashPassword, verifyPassword } from "@wakeelak/db/password";
 import { EmailTakenError } from "./accounts";
 import { isUniqueViolation } from "./errors";
@@ -95,6 +95,7 @@ export async function changePassword(userId: string, current: string, next: stri
     await tx.delete(passwordResets).where(unusedResets(userId));
     // a new password also drops a change of address someone else may have asked for
     await tx.delete(emailChanges).where(eq(emailChanges.userId, userId));
+    await tx.delete(pushSubscriptions).where(and(eq(pushSubscriptions.userId, userId), keepSession ? ne(pushSubscriptions.sessionHash, keepSession) : undefined));
     await tx.delete(sessions).where(and(eq(sessions.userId, userId), keepSession ? ne(sessions.tokenHash, keepSession) : undefined));
   });
 }

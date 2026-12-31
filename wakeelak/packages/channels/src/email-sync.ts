@@ -6,7 +6,7 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 import type Anthropic from "@anthropic-ai/sdk";
 import MailComposer from "nodemailer/lib/mail-composer";
 import { and, desc, eq, inArray, isNull, lt, ne, or, sql } from "drizzle-orm";
-import { entitlements, sortEmail, usageMonth, type EmailCategory } from "@wakeelak/agent";
+import { entitlements, sortEmail, usageMonth, type EmailCategory, noteNewMail } from "@wakeelak/agent";
 import { businesses, calendarConnections, channels, conversations, customers, db, emailAccounts, emails, messages, usage, users } from "@wakeelak/db";
 import { dirOf, msg, toLocale, translator, type Locale, type MessageKey } from "@wakeelak/i18n";
 import { authorizeUrl, exchangeCode, providerConfigured, refreshAccess, revokeToken, CalendarAuthError } from "./calendar-api";
@@ -221,6 +221,7 @@ async function takeIn(client: Anthropic, a: EmailAccount, b: typeof businesses.$
     category: sorted.category, summary: sorted.summary, automated: p.automated, receivedAt: f.receivedAt,
   }).onConflictDoNothing({ target: [emails.accountId, emails.remoteId] }).returning();
   if (!saved || saved.category !== "customer" || p.automated || now.getTime() - f.receivedAt.getTime() > ANSWER_WITHIN_MS) return;
+  await noteNewMail(a.businessId, now).catch((e) => console.error("[notify]", (e as Error).message));
   const conversationId = await toConversation(a, saved);
   if (conversationId) await onCustomerMail(conversationId);
 }
