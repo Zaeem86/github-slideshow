@@ -17,6 +17,9 @@ async function findConversation(businessId: string, visitorId: string) {
   return row ?? null;
 }
 
+/** Whether this visitor has a conversation under way. */
+export const hasConversation = async (businessId: string, visitorId: string) => !!(await findConversation(businessId, visitorId));
+
 /** يحفظ رسالة الزائر (وينشئ القناة والعميل والمحادثة عند أول رسالة). */
 export async function addVisitorMessage(businessId: string, visitorId: string, text: string) {
   return db.transaction(async (tx) => {

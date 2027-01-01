@@ -11,7 +11,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { Queue, Worker } from "bullmq";
 import { ConversationBusyError, noteDraft, noteHandoff, processConversation } from "@wakeelak/agent";
 import { cleanNotifications, deliverMessage, deliverNotifications, graphSender, notifyDraftWaiting, notifyHandoffsFor, processCalendarSync, processEmailSync, processDailyBriefs, processDueReminders, processHandoffAlerts } from "@wakeelak/channels";
-import { conversations, db, emailAccounts, handoffs, pool } from "@wakeelak/db";
+import { conversations, db, emailAccounts, handoffs, lockPool, pool } from "@wakeelak/db";
 import {
   beatWorker, enqueueInbound, enqueueOutbound, INBOUND_QUEUE, OUTBOUND_QUEUE, redisConnection, REMINDERS_QUEUE, type InboundJob, type OutboundJob,
 } from "@wakeelak/queue";
@@ -151,7 +151,7 @@ async function shutdown() {
   await Promise.all([inbound.close(), outbound.close(), reminderWorker.close(), remindersQueue.close()]);
   await Promise.all([briefs, calendars, alerts, mailboxes, pushes]);
   heartbeat.disconnect();
-  await pool.end();
+  await Promise.all([pool.end(), lockPool.end()]);
   process.exit(0);
 }
 process.on("SIGINT", shutdown);

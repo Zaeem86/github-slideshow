@@ -1,6 +1,6 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { and, asc, desc, eq, sql } from "drizzle-orm";
-import { channels, conversations, customers, db, emailAccounts, emails, handoffs, messages, pool, replyDrafts, usage } from "@wakeelak/db";
+import { channels, conversations, customers, db, emailAccounts, emails, handoffs, messages, lockPool, replyDrafts, usage } from "@wakeelak/db";
 import { canStartConversation, entitlements, usageMonth } from "./plans";
 import { normalizeArabic } from "@wakeelak/db/arabic";
 import { loadBusinessContext } from "./context";
@@ -44,7 +44,7 @@ export async function processConversation(client: Anthropic, conversationId: str
 
 /** Runs fn holding the conversation's advisory lock, or throws ConversationBusyError. */
 export async function withConversationLock<R>(conversationId: string, fn: () => Promise<R>): Promise<R> {
-  const lockConn = await pool.connect();
+  const lockConn = await lockPool.connect();
   try {
     const { rows } = await lockConn.query<{ ok: boolean }>("select pg_try_advisory_lock(hashtext($1)) as ok", [conversationId]);
     if (!rows[0]?.ok) throw new ConversationBusyError();

@@ -1,8 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { enqueueInbound } from "@wakeelak/queue";
-import { addVisitorMessage, visitorMessages, widgetBusiness } from "@/lib/data/widget";
-import { tooManyAttempts } from "@/lib/rate-limit";
+import { addVisitorMessage, hasConversation, visitorMessages, widgetBusiness } from "@/lib/data/widget";
+import { admitWidgetMessage, clientAddress } from "@/lib/widget-limits";
 
 const uuid = z.string().uuid();
 const visitor = z.string().regex(/^[A-Za-z0-9-]{16,64}$/);
@@ -21,8 +21,8 @@ export async function POST(req: NextRequest, ctx: Ctx) {
   if (!b) return NextResponse.json({ error: "not_found" }, { status: 404 });
   const parsed = postBody.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "invalid" }, { status: 400 });
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
-  if (tooManyAttempts(`widget:${ip}:${parsed.data.visitorId}`, 20, 5 * 60_000)) {
+  const from = { address: clientAddress(req.headers.get("x-forwarded-for")), businessId: b.id, visitorId: parsed.data.visitorId };
+  if (!(await admitWidgetMessage(from, async () => !(await hasConversation(b.id, parsed.data.visitorId))))) {
     return NextResponse.json({ error: "rate_limited" }, { status: 429 });
   }
   const saved = await addVisitorMessage(b.id, parsed.data.visitorId, parsed.data.text);

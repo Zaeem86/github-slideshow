@@ -11,7 +11,7 @@ import { and, eq, gt, inArray, isNull, lt, ne, or } from "drizzle-orm";
 import {
   ACTIVE_STATUSES, BookingNotFoundError, cancelAppointment, entitlements, rescheduleAppointment, SlotUnavailableError, zonedTime,
 } from "@wakeelak/agent";
-import { appointments, businesses, businessHours, calendarBusy, calendarConnections, calendarLinks, customers, db, pool, services, users, type Business, emailAccounts } from "@wakeelak/db";
+import { appointments, businesses, businessHours, calendarBusy, calendarConnections, calendarLinks, customers, db, lockPool, services, users, type Business, emailAccounts } from "@wakeelak/db";
 import { msg, toLocale, translator } from "@wakeelak/i18n";
 import {
   authorizeUrl, CalendarAuthError, createEvent, deleteEvent, exchangeCode, getEvent, grantedCalendar, listEvents, providerConfigured, refreshAccess,
@@ -126,7 +126,7 @@ export async function revokeCalendars(o: { businessId: string; userId?: string }
 
 /** One sync per calendar at a time, across the worker and the web app. Returns null if it is busy. */
 async function locked<R>(connectionId: string, wait: boolean, fn: () => Promise<R>): Promise<R | null> {
-  const conn = await pool.connect();
+  const conn = await lockPool.connect();
   try {
     const key = `calendar:${connectionId}`;
     const { rows } = await conn.query(wait ? "select pg_advisory_lock(hashtext($1)), true as ok" : "select pg_try_advisory_lock(hashtext($1)) as ok", [key]);
