@@ -1,0 +1,28 @@
+import type { home as en } from "../en/home";
+
+export const home: Record<keyof typeof en, string> = {
+  "home.hello": "أهلاً {name}",
+  "home.customer": "عميل",
+  "home.kpiReplies": "ردود الوكيل اليوم",
+  "home.kpiAppts": "مواعيد اليوم",
+  "home.kpiDue": "فواتير تستحق خلال 7 أيام",
+  "home.kpiHandoffs": "تحتاج تدخلك",
+  "home.setup": "جهّز محلك ({done} من {total})",
+  "home.stepServices": "أضف خدماتك وأسعارها",
+  "home.stepKnowledge": "علّم الوكيل عن محلك (قاعدة المعرفة)",
+  "home.stepWidget": "ركّب ودجت المحادثة في موقعك",
+  "home.stepTeam": "أضف موظفيك",
+  "home.stepHours": "حدد ساعات العمل ليحجز الوكيل المواعيد",
+  "home.stepWhatsapp": "اربط واتساب للأعمال",
+  "home.todayAppts": "مواعيد اليوم",
+  "home.noAppts": "لا مواعيد اليوم.",
+  "home.openInvoices": "فواتير مفتوحة",
+  "home.noInvoices": "لا فواتير مفتوحة.",
+  "home.overdueCount": "other:{count} فاتورة متأخرة عن موعدها",
+  "home.handoffs": "محادثات حُوّلت إليك",
+  "home.noHandoffs": "لا شيء ينتظرك. الوكيل يتولى الأمر.",
+  "settings.saved": "تم حفظ الإعدادات.",
+  "services.added": "أُضيفت خدمة «{name}».",
+  "team.cantAssign": "لا يمكنك منح هذا الدور.",
+  "team.emailTaken": "هذا البريد مستخدم في حساب آخر.",
+};

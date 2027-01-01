@@ -1,0 +1,12 @@
+# Caddy يصدر شهادة HTTPS ويجددها تلقائياً للنطاق في DOMAIN.
+{$DOMAIN} {
+	encode zstd gzip
+	reverse_proxy web:3000
+	# لا تضف X-Frame-Options هنا: نافذة المحادثة (/w/...) تُعرض داخل مواقع المحلات
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+}

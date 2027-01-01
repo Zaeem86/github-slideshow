@@ -1,0 +1,21 @@
+{
+  "name": "wakeelak",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @wakeelak/web",
+    "build": "npm run build -w @wakeelak/web",
+    "start": "npm run start -w @wakeelak/web",
+    "db:generate": "npm run generate -w @wakeelak/db",
+    "db:migrate": "npm run migrate -w @wakeelak/db",
+    "db:seed": "npm run seed -w @wakeelak/db",
+    "try:claude": "tsx --env-file-if-exists=.env scripts/try-claude.mts",
+    "test": "npm run test -w @wakeelak/web",
+    "typecheck": "npm run typecheck -w @wakeelak/web && npm run typecheck -w @wakeelak/worker",
+    "worker": "npm run start -w @wakeelak/worker",
+    "worker:dev": "npm run dev -w @wakeelak/worker"
+  }
+}

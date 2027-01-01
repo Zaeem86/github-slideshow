@@ -1,0 +1,1 @@
+ALTER TABLE "businesses" ADD COLUMN "palette" text DEFAULT 'blue' NOT NULL;
